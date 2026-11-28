@@ -10,7 +10,8 @@ my $root = "$FindBin::Bin/..";
 require "$root/web-lib-funcs.pl";
 require "$root/ui-lib.pl";
 $INC{'./acl-lib.pl'} = $INC{'./proc-lib.pl'} = 1;
-*main::ReadParse = *main::switch_acl_uid = *main::webmin_log = sub { };
+*main::ReadParse = *main::switch_acl_uid = sub { };
+*main::webmin_log = sub { };
 *main::error_setup = *main::get_miniserv_config = sub { };
 *main::error = sub { die $_[0]."\n" };
 *main::get_module_variable = sub { return \%main::text };
@@ -92,28 +93,61 @@ subtest 'single-process permission error heading' => sub {
 	};
 
 subtest 'process output and return link' => sub {
-	my @signals;
-	local *main::list_processes = sub { return map { +{user => 'fixture'} } @_ };
-	local *main::can_edit_process = sub { 1 };
-	local *main::kill_logged = sub { push @signals, [@_]; return 1 };
+	my (@signals, @logs);
+	my @processes = (
+		{ pid => 12346, user => 'fixture', args => 'second worker' },
+		{ pid => 12347, user => 'other',   args => 'other worker' },
+		{ pid => 12348, user => 'fixture', args => 'exiting worker' },
+		{ pid => 12345, user => 'fixture', args => 'first worker' },
+		{ pid => 12349, user => 'fixture', args => 'unselected worker' },
+		);
+	# Model a backend that can look up only one specified PID.
+	local *main::list_processes = sub {
+		return @_ ? grep { $_->{'pid'} == $_[0] } @processes : @processes;
+		};
+	local *main::can_edit_process = sub { $_[0] eq 'fixture' };
+	local *main::kill_logged = sub {
+		push @signals, [@_];
+		return $_[1] != 12348;
+		};
+	local *main::webmin_log = sub { push @logs, $_[3] };
 	my $query = 'search=worker%20name&match=1';
 	my ($html, $error) = render_cgi('proc/kill_proc_list.cgi',
-		{pidlist => '12345 12346', signal => 'TERM', args => $query});
+		{pidlist => '12345 12347 12348 12346 12345', signal => 'TERM',
+		 args => $query});
 	is($error, '', 'ordinary request renders successfully');
-	is_deeply(\@signals, [['TERM', '12345'], ['TERM', '12346']],
-		'signal and PID arguments are unchanged');
+	is_deeply(\@signals, [['TERM', 12345], ['TERM', 12348], ['TERM', 12346]],
+		'only permitted, selected PIDs are signaled, once each');
+	is_deeply(\@logs, [{ signal => 'TERM', pidlist => '12345 12346',
+		args0 => 'first worker', args1 => 'second worker' }],
+		'the log pairs each successful PID with its command');
 	$html =~ /href="(index_search\.cgi\?[^"]+)"/;
 	is(main::html_unescape($1), "index_search.cgi?$query",
 		'HTML escaping preserves the return query');
 
 	my $payload = '<script>alert(1)</script>';
 	($html, $error) = render_cgi('proc/kill_proc_list.cgi',
-		{pidlist => $payload, signal => $payload, args => '">'.$payload});
+		{pidlist => '12345', signal => $payload, args => '">'.$payload});
 	is($error, '', 'hostile values render successfully');
-	unlike($html, qr/\Q$payload\E/, 'PID, signal and return link cannot inject scripts');
+	unlike($html, qr/\Q$payload\E/, 'signal and return link cannot inject scripts');
 	like($html, qr/SIG&lt;script&gt;/, 'signal output is escaped');
 	like($html, qr/href="index_search.cgi\?&quot;&gt;&lt;script&gt;/,
 		'return link cannot escape its quoted attribute');
+
+	@logs = @signals = ();
+	($html, $error) = render_cgi('proc/kill_proc_list.cgi',
+		{pidlist => '12347 12350', signal => 'TERM'});
+	is($error, '', 'denied and vanished processes are handled');
+	is_deeply(\@signals, [], 'no signal for denied or vanished processes');
+	is_deeply(\@logs, [], 'no successful action is logged');
+
+	local *main::list_processes = sub { die "unexpected process lookup\n" };
+	for my $selection (undef, '', " \t ", '0', 'invalid') {
+		($html, $error) = render_cgi('proc/kill_proc_list.cgi',
+			{pidlist => $selection, signal => 'TERM'});
+		is($error, "$main::text{'search_none'}\n",
+			'a selection without a positive PID stops before lookup');
+		}
 	};
 
 done_testing();
