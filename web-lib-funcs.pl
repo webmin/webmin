@@ -8579,7 +8579,8 @@ return link($src, $dst);
 Creates a directory and sets permissions on it, unless in read-only mode.
 The perms parameter sets the octal permissions to apply, which unlike Perl's
 mkdir will really get set. The recursive flag can be set to 1 to have the
-function create parent directories too.
+function create parent directories too. Returns false if creation fails.
+A directory that exists when the call begins keeps its permissions.
 
 =cut
 sub make_dir
@@ -8590,11 +8591,15 @@ if (&is_readonly_mode()) {
 	return 1;
 	}
 $dir = &translate_filename($dir);
-my $exists = -d $dir ? 1 : 0;
-return 1 if ($exists && $recur);	# already exists
+return 1 if ($recur && -d $dir);	# already exists
 &webmin_debug_log('MKDIR', $dir) if ($gconfig{'debug_what_ops'});
-my $rv = mkdir($dir, $perms);
-if (!$rv && $recur) {
+if (!mkdir($dir, $perms)) {
+	if (!$recur || $! == EEXIST) {
+		# Another caller may have created the directory. Keep mkdir's
+		# error if the path isn't a directory.
+		local $!;
+		return -d $dir ? 1 : 0;
+		}
 	# Failed .. try mkdir -p
 	my $param = $gconfig{'os_type'} eq 'windows' ? "" : "-p";
 	my $ex = &execute_command("mkdir $param ".&quote_path($dir));
@@ -8602,9 +8607,7 @@ if (!$rv && $recur) {
 		return 0;
 		}
 	}
-if (!$exists) {
-	chmod($perms, $dir);
-	}
+chmod($perms, $dir);
 return 1;
 }
 
