@@ -292,9 +292,9 @@ $_[0] =~ /^(.*)\/([^\/]+)$/;
 local $dir = $1;
 local $base = $2;
 local ($f, @rv);
-opendir(DIR, &translate_filename($dir));
+opendir(DIR, $dir);
 foreach $f (readdir(DIR)) {
-	local $trans = &translate_filename("$dir/$f");
+	local $trans = "$dir/$f";
 	if ($f =~ /^\Q$base\E/ && -f $trans && $f !~ /\.offset$/) {
 		push(@rv, "$dir/$f");
 		$mtime{"$dir/$f"} = [ stat($trans) ];

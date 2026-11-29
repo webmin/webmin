@@ -13,7 +13,7 @@ sub boot_interfaces
 {
 local(@rv, $f);
 local @active = &active_interfaces();
-opendir(CONF, &translate_filename($net_scripts_dir));
+opendir(CONF, $net_scripts_dir);
 while($f = readdir(CONF)) {
 	if ($f =~ /^ifcfg-eth-id-([a-f0-9:]+)$/i) {
 		# An interface identified by MAC address!

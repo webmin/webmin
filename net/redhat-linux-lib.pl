@@ -64,7 +64,7 @@ sub boot_interfaces
 my (@rv, $f);
 my %bridge_map;
 my @active;
-opendir(CONF, &translate_filename($net_scripts_dir));
+opendir(CONF, $net_scripts_dir);
 while($f = readdir(CONF)) {
 	my (%conf, $b);
 	if ($f =~ /^ifcfg-([a-z0-9:\.]+)\-range([a-z0-9\.\_]+)$/) {
@@ -377,7 +377,7 @@ else {
 		}
 
 	# Link to devices directory
-	if (-d &translate_filename($devices_dir)) {
+	if (-d $devices_dir) {
 		&link_file($file, "$devices_dir/ifcfg-$name");
 		}
 	&unlock_file($file);
@@ -427,7 +427,7 @@ else {
 					 : $b->{'name'};
 	&lock_file($file);
 	&unlink_file("$net_scripts_dir/ifcfg-$name");
-	if (-d &translate_filename($devices_dir)) {
+	if (-d $devices_dir) {
 		&unlink_file("$devices_dir/ifcfg-$name");
 		}
 	&unlock_file($file);
@@ -551,7 +551,7 @@ if (!$supports_dev_routes) {
 	}
 else {
 	foreach my $dir ($devices_dir, $net_scripts_dir) {
-		opendir(DIR, &translate_filename($dir));
+		opendir(DIR, $dir);
 		while(my $f = readdir(DIR)) {
 			if ($f =~ /^([a-z]+\d*(\.\d+)?(:\d+)?)\.route$/ ||
 			    $f =~ /^route\-([a-z]+\d*(\.\d+)?(:\d+)?)$/) {
@@ -649,9 +649,8 @@ if (!$supports_dev_routes) {
 	}
 else {
 	# get static routes from per-interface files
-	my $f;
-	opendir(DIR, &translate_filename($route_files_dir));
-	while($f = readdir(DIR)) {
+	opendir(DIR, $route_files_dir);
+	while(my $f = readdir(DIR)) {
 		if ($f =~ /^([a-z]+\d*(\.\d+)?(:\d+)?)\.route$/ ||
 		    $f =~ /^route\-([a-z]+\d*(\.\d+)?(:\d+)?)$/) {
 			my $dev = $1;
@@ -817,9 +816,8 @@ if (!$supports_dev_routes) {
 	}
 else {
 	# Write to one file per interface (delete old, then save new/updated)
-	my $f;
-	opendir(DIR, &translate_filename($route_files_dir));
-	while($f = readdir(DIR)) {
+	opendir(DIR, $route_files_dir);
+	while(my $f = readdir(DIR)) {
 		if (($f =~ /^([a-z]+\d*(\.\d+)?(:\d+)?)\.route$/ ||
 		     $f =~ /^route\-([a-z]+\d*(\.\d+)?(:\d+)?)$/) && !$st{$1}) {
 			&unlink_logged("$devices_dir/$f");
@@ -827,8 +825,8 @@ else {
 			}
 		}
 	closedir(DIR);
-	foreach $dev (keys %st) {
-		$f = $supports_route_dev ? "route-$dev" : "$dev.route";
+	foreach my $dev (keys %st) {
+		my $f = $supports_route_dev ? "route-$dev" : "$dev.route";
 		my (%rfile, $i);
 		for($i=0; $i<@{$st{$dev}}; $i++) {
 			$rfile{"ADDRESS$i"} = $st{$dev}->[$i]->[0];
@@ -1132,9 +1130,9 @@ sub save_dhcp_hostname
 # Gets the teamingpartners of a configured bond interface
 sub get_teaming_partner
 {
-my ($g, $return);
-opendir(CONF2, &translate_filename($net_scripts_dir));
-while($g = readdir(CONF2)) {
+my $return = "";
+opendir(CONF2, $net_scripts_dir);
+while(my $g = readdir(CONF2)) {
         my %conf2;
         if ($g !~ /\.(bak|old)$/i && $g =~ /^ifcfg-([a-z0-9:\.]+)$/) {
                 &read_env_file("$net_scripts_dir/$g", \%conf2);
