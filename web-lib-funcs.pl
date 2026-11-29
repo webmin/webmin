@@ -12566,8 +12566,8 @@ else {
 		if (!$ok && !$noerror) {
 			&error(&text("efileopen", html_escape($file), $!));
 			}
-		binmode($fh);
-		if (@oldst && !$directopen) {
+		binmode($fh) if ($ok);
+		if ($ok && @oldst && !$directopen) {
 			# Use same permissions as the file being overwritten
 			chmod($oldst[2], $tmp);
 			}

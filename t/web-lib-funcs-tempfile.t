@@ -110,4 +110,23 @@ foreach my $opener (qw(open_tempfile open_lock_tempfile)) {
 		}
 	}
 
+subtest 'temporary name already in use' => sub {
+	my $dir = abs_path(tempdir(CLEANUP => 1));
+	my $file = "$dir/config";
+	open(my $original, '>', $file) or die $!;
+	close($original) or die $!;
+	chmod(0644, $file) or die $!;
+	plan skip_all => 'requires Unix file permissions'
+		unless ((stat($file))[2] & 07777) == 0644;
+
+	# An exclusive open can fail because the temporary name is in use.
+	my $tmp = main::open_tempfile($file);
+	open(my $existing, '>', $tmp) or die $!;
+	close($existing) or die $!;
+	chmod(0600, $tmp) or die $!;
+	my $opened = main::open_tempfile('main::TESTFILE', ">$file", 1);
+	ok(!$opened && $!{EEXIST}, 'a name collision reports the open error');
+	is((stat($tmp))[2] & 07777, 0600, 'existing file keeps its permissions');
+};
+
 done_testing();
