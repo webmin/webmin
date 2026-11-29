@@ -12550,9 +12550,10 @@ else {
 		my @oldst = stat($file);
 		my $directopen = 0;
 		my $tmp = &open_tempfile($file);
+		# A new file has no permissions to copy, so the umask applies
 		my $ok = sysopen($fh, $tmp,
 			Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL(),
-			@oldst ? $oldst[2] : 0600);
+			@oldst ? $oldst[2] : 0666);
 		if (!$ok && $! =~ /permission/i && $> != 0) {
 			# Could not open temp file .. try opening actual file
 			# instead directly

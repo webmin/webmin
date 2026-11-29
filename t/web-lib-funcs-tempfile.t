@@ -129,4 +129,30 @@ subtest 'temporary name already in use' => sub {
 	is((stat($tmp))[2] & 07777, 0600, 'existing file keeps its permissions');
 };
 
+subtest 'permissions of a new file' => sub {
+	my $dir = abs_path(tempdir(CLEANUP => 1));
+	my $file = "$dir/config";
+	open(my $probe, '>', "$dir/probe") or die $!;
+	close($probe) or die $!;
+	chmod(0640, "$dir/probe") or die $!;
+	plan skip_all => 'requires Unix file permissions'
+		unless ((stat("$dir/probe"))[2] & 07777) == 0640;
+
+	# With no file to copy permissions from, the umask decides.
+	my $mask = umask(0027);
+	my $opened = main::open_tempfile('main::TESTFILE', ">$file", 1);
+	umask($mask);
+	$opened or die $!;
+	main::print_tempfile('main::TESTFILE', "new\n");
+	main::close_tempfile('main::TESTFILE') or die $!;
+	is((stat($file))[2] & 07777, 0640, 'new file follows the umask');
+
+	# Replacing it copies its permissions, whatever the umask is.
+	chmod(0600, $file) or die $!;
+	main::open_tempfile('main::TESTFILE', ">$file", 1) or die $!;
+	main::print_tempfile('main::TESTFILE', "again\n");
+	main::close_tempfile('main::TESTFILE') or die $!;
+	is((stat($file))[2] & 07777, 0600, 'replaced file keeps its permissions');
+};
+
 done_testing();
