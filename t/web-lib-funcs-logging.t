@@ -108,4 +108,55 @@ for my $layout ('old', 'new') {
             "$module keeps formatting but removes markup from names");
     }
 }
+# Action scripts receive both forms of repeated CGI fields as plain text.
+{
+    local $main::gconfig{'action_script_dir'} = "$tmp/hooks";
+    local $main::null_file = '/dev/null';
+    make_path("$tmp/hooks");
+    write_text("$tmp/hooks/record", <<'HOOK');
+#!/usr/bin/env perl
+open(my $out, '>', "$ENV{WEBMIN_VAR}/hook.out") or die $!;
+print {$out} "$ENV{ACTION_PARAM_DB}\n$ENV{ACTION_PARAM_TABLE}\n";
+open(my $calls, '>>', "$ENV{WEBMIN_VAR}/hook.calls") or die $!;
+my @null = stat('/dev/null');
+my @streams = map {
+    my @st = stat($_);
+    @st && $st[0] == $null[0] && $st[1] == $null[1] ? 'null' : 'other';
+} (\*STDIN, \*STDOUT, \*STDERR);
+print {$calls} join('|', @streams, @ARGV), "\n";
+HOOK
+    chmod(0700, "$tmp/hooks/record") or die $!;
+    local $ENV{'QUERY_STRING'} = 'db=Sales+%26+Ops&table=one&table=two';
+    for my $array_mode (0, 1) {
+        my %fields;
+        main::ReadParse(\%fields, 'GET', 0, $array_mode);
+        main::webmin_log('create', 'table', 'fixture', \%fields);
+        is(read_text("$tmp/hook.out"), "Sales & Ops\none two\n",
+            "hook receives decoded parameters in array mode $array_mode");
+        unlink("$tmp/hook.out") or die $!;
+    }
+    # A long SQL command can exceed the OS limit for a child environment.
+    SKIP: {
+        my $limit = eval { POSIX::sysconf(POSIX::_SC_ARG_MAX()) };
+        skip 'no argument size limit available', 1 unless $limit && $limit > 0;
+        local $main::gconfig{'logmodules'} = 'other';
+        main::webmin_log('exec', 'table', 'fixture', { cmd => 'x' x $limit });
+        ok(-e "$tmp/hook.out", 'an oversized parameter still allows the hook to run');
+    }
+
+    # An untyped action visits the base once and only scalar arguments reach it.
+    write_text("$tmp/hook.calls", '');
+    main::webmin_log('kill', undef, undef, { signal => 'TERM' });
+    my @calls = split(/\n/, read_text("$tmp/hook.calls"));
+    is(scalar(@calls), 1, 'an untyped action runs the base hook once');
+    is($calls[0], 'null|null|null|kill||', 'hook streams and local arguments');
+
+    write_text("$tmp/hook.calls", '');
+    main::webmin_log('save', 'table', 'name with spaces', { db => 'fixture' },
+                     'module', 'host', 'remote.cgi', '127.0.0.1');
+    is(read_text("$tmp/hook.calls"),
+        "null|null|null|save|table|name with spaces||module|host|remote.cgi|127.0.0.1\n",
+        'remote hook arguments keep their original positions');
+}
+
 done_testing();

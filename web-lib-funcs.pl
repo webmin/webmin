@@ -7828,27 +7828,59 @@ if ($gconfig{'logclear'}) {
 
 # If an action script directory is defined, call the appropriate scripts
 if ($gconfig{'action_script_dir'}) {
+    require IPC::Open3;
     my ($action, $type, $object) = ($param_action, $param_type, $param_object);
     my ($basedir) = $gconfig{'action_script_dir'};
-    for my $dir ("$basedir/$type/$action", "$basedir/$type", $basedir) {
+    # Visit the most specific hook directory first. An untyped action uses
+    # just its action directory and the base directory.
+    my @dirs = ($basedir);
+    unshift(@dirs, "$basedir/$type") if (length($type));
+    unshift(@dirs, "$dirs[0]/$action") if (length($action));
+    # The parameter hash is exported below. Keep later arguments in place.
+    my @args = @_;
+    pop(@args) if (@args == 4);
+    $args[3] = "" if (@args > 4);
+    my %hook_params;
+    foreach my $p (keys %{$params_hash}) {
+        next if ($p =~ /[=\0]/);
+        my $v = $params_hash->{$p} // "";
+        if (ref($v) eq 'ARRAY') {
+            $v = join(" ", grep { defined && !ref } @$v);
+            }
+        next if (ref($v));
+        # Repeated form values use NULs, which the environment cannot hold.
+        $v =~ tr/\0/ /;
+        $hook_params{'ACTION_PARAM_'.uc($p)} = $v;
+        }
+    for my $dir (@dirs) {
         next if (!-d $dir);
         my ($file);
         opendir(DIR, $dir) or die "Can't open $dir: $!";
         while (defined($file = readdir(DIR))) {
             next if ($file =~ /^\.\.?$/); # skip . and ..
-            next if (!-x "$dir/$file");
-            my %OLDENV = %ENV;
+            next if (!-f "$dir/$file" || !-x _);
+            local *ACTION_NULL;
+            open(ACTION_NULL, "+<", $null_file) || next;
+            local %ENV = %ENV;
             $ENV{'ACTION_MODULE'} = &get_module_name();
             $ENV{'ACTION_ACTION'} = $param_action;
             $ENV{'ACTION_TYPE'} = $param_type;
             $ENV{'ACTION_OBJECT'} = $param_object;
             $ENV{'ACTION_SCRIPT'} = $scriptname;
-            foreach my $p (keys %param) {
-                $ENV{'ACTION_PARAM_'.uc($p)} = $param{$p};
+            # Give the child null streams without changing the CGI's handles.
+            my @cmd = ("<&ACTION_NULL", ">&ACTION_NULL", undef, "$dir/$file", @args);
+            my ($pid, $too_big);
+            local $@;
+            {
+                local @ENV{keys %hook_params} = values %hook_params;
+                $pid = eval { IPC::Open3::open3(@cmd) };
+                $too_big = !$pid && $! == E2BIG;
                 }
-            system("$dir/$file", @_,
-               "<$null_file", ">$null_file", "2>&1");
-            %ENV = %OLDENV;
+            # Still notify the script if the parameters exceed the OS limit.
+            $pid = eval { IPC::Open3::open3(@cmd) } if ($too_big);
+            if ($pid) {
+                1 while (waitpid($pid, 0) < 0 && $! == EINTR);
+                }
             }
         }
     }
@@ -8580,7 +8612,8 @@ return link($src, $dst);
 Creates a directory and sets permissions on it, unless in read-only mode.
 The perms parameter sets the octal permissions to apply, which unlike Perl's
 mkdir will really get set. The recursive flag can be set to 1 to have the
-function create parent directories too.
+function create parent directories too. Returns false if creation fails.
+A directory that exists when the call begins keeps its permissions.
 
 =cut
 sub make_dir
@@ -8591,11 +8624,15 @@ if (&is_readonly_mode()) {
 	return 1;
 	}
 $dir = &translate_filename($dir);
-my $exists = -d $dir ? 1 : 0;
-return 1 if ($exists && $recur);	# already exists
+return 1 if ($recur && -d $dir);	# already exists
 &webmin_debug_log('MKDIR', $dir) if ($gconfig{'debug_what_ops'});
-my $rv = mkdir($dir, $perms);
-if (!$rv && $recur) {
+if (!mkdir($dir, $perms)) {
+	if (!$recur || $! == EEXIST) {
+		# Another caller may have created the directory. Keep mkdir's
+		# error if the path isn't a directory.
+		local $!;
+		return -d $dir ? 1 : 0;
+		}
 	# Failed .. try mkdir -p
 	my $param = $gconfig{'os_type'} eq 'windows' ? "" : "-p";
 	my $ex = &execute_command("mkdir $param ".&quote_path($dir));
@@ -8603,9 +8640,7 @@ if (!$rv && $recur) {
 		return 0;
 		}
 	}
-if (!$exists) {
-	chmod($perms, $dir);
-	}
+chmod($perms, $dir);
 return 1;
 }
 
