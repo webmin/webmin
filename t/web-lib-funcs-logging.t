@@ -108,4 +108,33 @@ for my $layout ('old', 'new') {
             "$module keeps formatting but removes markup from names");
     }
 }
+# Action scripts receive both forms of repeated CGI fields as plain text.
+{
+    local $main::gconfig{'action_script_dir'} = "$tmp/hooks";
+    local $main::null_file = '/dev/null';
+    make_path("$tmp/hooks");
+    write_text("$tmp/hooks/record", <<'HOOK');
+#!/bin/sh
+printf '%s\n' "$ACTION_PARAM_DB" "$ACTION_PARAM_TABLE" > "$WEBMIN_VAR/hook.out"
+HOOK
+    chmod(0700, "$tmp/hooks/record") or die $!;
+    local $ENV{'QUERY_STRING'} = 'db=Sales+%26+Ops&table=one&table=two';
+    for my $array_mode (0, 1) {
+        my %fields;
+        main::ReadParse(\%fields, 'GET', 0, $array_mode);
+        main::webmin_log('create', 'table', 'fixture', \%fields);
+        is(read_text("$tmp/hook.out"), "Sales & Ops\none two\n",
+            "hook receives decoded parameters in array mode $array_mode");
+        unlink("$tmp/hook.out") or die $!;
+    }
+    # A long SQL command can exceed the OS limit for a child environment.
+    SKIP: {
+        my $limit = eval { POSIX::sysconf(POSIX::_SC_ARG_MAX()) };
+        skip 'no argument size limit available', 1 unless $limit && $limit > 0;
+        local $main::gconfig{'logmodules'} = 'other';
+        main::webmin_log('exec', 'table', 'fixture', { cmd => 'x' x $limit });
+        ok(-e "$tmp/hook.out", 'an oversized parameter still allows the hook to run');
+    }
+}
+
 done_testing();

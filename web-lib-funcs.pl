@@ -7829,6 +7829,18 @@ if ($gconfig{'logclear'}) {
 if ($gconfig{'action_script_dir'}) {
     my ($action, $type, $object) = ($param_action, $param_type, $param_object);
     my ($basedir) = $gconfig{'action_script_dir'};
+    my %hook_params;
+    foreach my $p (keys %{$params_hash}) {
+        next if ($p =~ /[=\0]/);
+        my $v = $params_hash->{$p} // "";
+        if (ref($v) eq 'ARRAY') {
+            $v = join(" ", grep { defined && !ref } @$v);
+            }
+        next if (ref($v));
+        # Repeated form values use NULs, which the environment cannot hold.
+        $v =~ tr/\0/ /;
+        $hook_params{'ACTION_PARAM_'.uc($p)} = $v;
+        }
     for my $dir ("$basedir/$type/$action", "$basedir/$type", $basedir) {
         next if (!-d $dir);
         my ($file);
@@ -7842,11 +7854,14 @@ if ($gconfig{'action_script_dir'}) {
             $ENV{'ACTION_TYPE'} = $param_type;
             $ENV{'ACTION_OBJECT'} = $param_object;
             $ENV{'ACTION_SCRIPT'} = $scriptname;
-            foreach my $p (keys %param) {
-                $ENV{'ACTION_PARAM_'.uc($p)} = $param{$p};
+            my @cmd = ("$dir/$file", @_, "<$null_file", ">$null_file", "2>&1");
+            my $too_big;
+            {
+                local @ENV{keys %hook_params} = values %hook_params;
+                $too_big = system(@cmd) == -1 && $! == E2BIG;
                 }
-            system("$dir/$file", @_,
-               "<$null_file", ">$null_file", "2>&1");
+            # Still notify the script if the parameters exceed the OS limit.
+            system(@cmd) if ($too_big);
             %ENV = %OLDENV;
             }
         }
