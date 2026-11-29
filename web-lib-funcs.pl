@@ -4202,6 +4202,11 @@ foreach my $lookup (@lookups) {
 	my @ips = &$lookup($host);
 	foreach my $ip (@ips) {
 		$msg = undef;
+		# Text such as 0177.0.0.1 can connect to another address than
+		# it reads as, so use the address it really stands for
+		if (&check_ipaddress($ip) && (my $real = inet_aton($ip))) {
+			$ip = inet_ntoa($real);
+			}
 		# Let the caller refuse this address before anything connects
 		&$check($ip) if ($check);
 		if (&check_ipaddress($ip)) {

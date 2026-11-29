@@ -8,12 +8,15 @@ use Errno ();
 use File::Basename qw(dirname);
 use File::Spec;
 use File::Temp qw(tempdir);
+use Socket ();
 
-# Count connection attempts and keep every one of them off the network.
-my $connects = 0;
+# Record connection attempts and keep every one of them off the network.
+my ($connects, @dests) = (0);
 BEGIN {
 	*CORE::GLOBAL::connect = sub (*$) {
 		$connects++;
+		push(@dests, Socket::inet_ntoa(
+			(Socket::unpack_sockaddr_in($_[1]))[1]));
 		$! = Errno::ECONNREFUSED();
 		return 0;
 		};
@@ -51,7 +54,7 @@ my ($proto, $host) = @_;
 my %down = ( url_0 => "$proto://$host/file", proto_0 => $proto,
 	     host_0 => $host, port_0 => 80, page_0 => '/file', ssl_0 => 0,
 	     dir => $dir, webmin_user => 'fixture' );
-$connects = 0;
+($connects, @dests) = (0);
 my $err = eval { main::do_download(\%down) };
 # The refusal ended the download while its timeout was still running.
 alarm(0);
@@ -72,5 +75,12 @@ is((try_download('http', '8.8.8.8'))[1], 1, 'public address is connected to');
 $mode = 'all';
 is((try_download('http', '127.0.0.1'))[1], 1,
    'private address is connected to when all addresses are allowed');
+
+# Some systems read a leading zero as octal, making this text 127.0.0.1. The
+# policy must judge the address that the connection would really go to.
+$mode = 'public';
+try_download('http', '0177.0.0.1');
+is_deeply([ grep { main::is_non_public_ipaddress($_) } @dests ], [ ],
+	  'no connection goes to a private address written with a zero');
 
 done_testing();
