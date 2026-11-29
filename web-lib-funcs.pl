@@ -7828,7 +7828,6 @@ if ($gconfig{'logclear'}) {
 
 # If an action script directory is defined, call the appropriate scripts
 if ($gconfig{'action_script_dir'}) {
-    require IPC::Open3;
     my ($action, $type, $object) = ($param_action, $param_type, $param_object);
     my ($basedir) = $gconfig{'action_script_dir'};
     # Visit the most specific hook directory first. An untyped action uses
@@ -7859,28 +7858,32 @@ if ($gconfig{'action_script_dir'}) {
         while (defined($file = readdir(DIR))) {
             next if ($file =~ /^\.\.?$/); # skip . and ..
             next if (!-f "$dir/$file" || !-x _);
-            local *ACTION_NULL;
-            open(ACTION_NULL, "+<", $null_file) || next;
-            local %ENV = %ENV;
-            $ENV{'ACTION_MODULE'} = &get_module_name();
-            $ENV{'ACTION_ACTION'} = $param_action;
-            $ENV{'ACTION_TYPE'} = $param_type;
-            $ENV{'ACTION_OBJECT'} = $param_object;
-            $ENV{'ACTION_SCRIPT'} = $scriptname;
-            # Give the child null streams without changing the CGI's handles.
-            my @cmd = ("<&ACTION_NULL", ">&ACTION_NULL", undef, "$dir/$file", @args);
-            my ($pid, $too_big);
-            local $@;
-            {
-                local @ENV{keys %hook_params} = values %hook_params;
-                $pid = eval { IPC::Open3::open3(@cmd) };
-                $too_big = !$pid && $! == E2BIG;
+            my $pid = fork();
+            next if (!defined($pid));
+            if (!$pid) {
+                # MiniServ can tie the CGI streams. Redirect only the child.
+                untie(*STDIN);
+                untie(*STDOUT);
+                open(STDIN, "<", $null_file) && open(STDOUT, ">", $null_file) &&
+                    open(STDERR, ">&", \*STDOUT) or POSIX::_exit(1);
+                $ENV{'ACTION_MODULE'} = &get_module_name();
+                $ENV{'ACTION_ACTION'} = $param_action;
+                $ENV{'ACTION_TYPE'} = $param_type;
+                $ENV{'ACTION_OBJECT'} = $param_object;
+                $ENV{'ACTION_SCRIPT'} = $scriptname;
+                my $hook = "$dir/$file";
+                my $err;
+                {
+                    local @ENV{keys %hook_params} = values %hook_params;
+                    exec { $hook } $hook, @args or $err = $!;
+                    }
+                # Still notify the script if the parameters exceed the OS limit.
+                if ($err == E2BIG) {
+                    exec { $hook } $hook, @args;
+                    }
+                POSIX::_exit(1);
                 }
-            # Still notify the script if the parameters exceed the OS limit.
-            $pid = eval { IPC::Open3::open3(@cmd) } if ($too_big);
-            if ($pid) {
-                1 while (waitpid($pid, 0) < 0 && $! == EINTR);
-                }
+            while (waitpid($pid, 0) < 0 && $! == EINTR) { }
             }
         }
     }
