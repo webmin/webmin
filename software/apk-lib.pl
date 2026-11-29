@@ -165,7 +165,7 @@ my @pkgfiles = &package_files($name);
 %files = ( );
 for(my $i=0; $i<@pkgfiles; $i++) {
 	my $path = $pkgfiles[$i];
-	my $real = &translate_filename($path);
+	my $real = $path;
 	my @st = stat($real);
 	$files{$i,'path'} = $path;
 	$files{$i,'type'} = -l $real ? 3 : -d $real ? 1 : 0;
@@ -188,7 +188,7 @@ my $qpath = quotemeta($path);
 my $out = &backquote_command("apk info -W $qpath 2>&1", 1);
 return 0 if ($? || $out !~ / is owned by (\S+)/);
 my ($pkg, $ver) = &split_apk_name_version($1);
-my $real = &translate_filename($path);
+my $real = $path;
 my @st = stat($real);
 %file = ( );
 $file{'path'} = $path;

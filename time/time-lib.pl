@@ -135,13 +135,14 @@ else {
 # Finds an identical timezone file to the one specified
 sub find_same_zone
 {
-my @st = stat(&translate_filename($_[0]));
+my @st = stat($_[0]);
 my $z;
 foreach $z (&list_timezones()) {
-	my $zf = &translate_filename("$timezones_dir/$z->[0]");
+	my $zf = "$timezones_dir/$z->[0]";
 	my @zst = stat($zf);
 	if ($zst[7] == $st[7]) {
-		my $ex = system("diff ".&translate_filename($currentzone_link)." $zf >/dev/null 2>&1");
+		my $ex = system("diff ".quotemeta($currentzone_link)." ".
+					quotemeta($zf)." >/dev/null 2>&1");
 		if (!$ex) {
 			return $z->[0];
 			}
@@ -163,8 +164,7 @@ return 1 if (grep { $_->[0] eq $zone } &list_timezones());
 # directory, and quotes or line breaks cannot reach config files
 return 0 if ($zone !~ /^[A-Za-z0-9_+\-][A-Za-z0-9_+.\-]*
 		      (\/[A-Za-z0-9_+\-][A-Za-z0-9_+.\-]*)*\z/x);
-return 1 if ($timezones_dir &&
-	     -f &translate_filename("$timezones_dir/$zone"));
+return 1 if ($timezones_dir && -f "$timezones_dir/$zone");
 my $cz = &get_current_timezone();
 return defined($cz) && $cz eq $zone ? 1 : 0;
 }

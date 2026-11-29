@@ -11,7 +11,7 @@ sub get_pam_config
 {
 local @rv;
 local @ignore = split(/\s+/, $config{'ignore'});
-opendir(DIR, &translate_filename($config{'pam_dir'}));
+opendir(DIR, $config{'pam_dir'});
 FILE: foreach $f (readdir(DIR)) {
 	next if ($f =~ /^\./);
 	foreach $i (@ignore) {
@@ -116,10 +116,10 @@ else {
 sub list_modules
 {
 local (@rv, %done, %hasmod);
-foreach $d (map { glob($_) } split(/\s+/, $config{'lib_dirs'})) {
-	opendir(DIR, &translate_filename($d));
+foreach my $d (map { glob($_) } split(/\s+/, $config{'lib_dirs'})) {
+	opendir(DIR, $d);
 	foreach $f (sort { $a cmp $b } readdir(DIR)) {
-		local @st = stat(&translate_filename("$d/$f"));
+		local @st = stat("$d/$f");
 		push(@rv, $f) if (!$done{$st[1]}++ && $f =~ /^pam_.*\.so$/);
 		$hasmod{$f}++ if ($f =~ /^pam_.*\.so$/);
 		}

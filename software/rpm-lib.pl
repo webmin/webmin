@@ -101,7 +101,7 @@ return (@fields[0, 1], join('', @tmp), @fields[2, 3, 4], &make_date($fields[5]))
 sub is_package
 {
 local($out);
-local $real = &translate_filename($_[0]);
+local $real = $_[0];
 if (-d $real) {
 	# a directory .. see if it contains any .rpm files
 	opendir(DIR, $real);
@@ -139,7 +139,7 @@ else {
 #  package-version description
 sub file_packages
 {
-local $real = &translate_filename($_[0]);
+local $real = $_[0];
 local $qm = quotemeta($_[0]);
 if (-d $real) {
 	local @rv;
@@ -211,7 +211,7 @@ return &ui_table_row(&hlink($_[0], $_[1]),
 sub install_package
 {
 local $file = $_[0];
-local $real = &translate_filename($file);
+local $real = $file;
 local $in = $_[2] ? $_[2] : \%in;
 local $opts;
 foreach $o ('oldpackage', 'replacefiles', 'replacepkgs', 'noscripts',
@@ -292,7 +292,7 @@ if ($in->{'root'} =~ /^\/.+/) {
 		}
 	$opts .= " --root ".quotemeta($in->{'root'});
 	}
-if (-d &translate_filename($file)) {
+if (-d $file) {
 	# Install everything in a directory
 	$file = "$file/*.rpm";
 	}
@@ -344,7 +344,7 @@ while(<RPM>) {
 	$files{$i,'path'} = $w[0];
 	if ($w[10] ne "X") { $files{$i,'link'} = $w[10]; }
 	$files{$i,'type'} = $w[10] ne "X" ? 3 :
-			    (-d &translate_filename($w[0])) ? 1 :
+			    (-d $w[0]) ? 1 :
 			    $w[7] ? 5 : 0;
 	$files{$i,'user'} = $w[5];
 	$files{$i,'group'} = $w[6];
@@ -403,7 +403,7 @@ while(<RPM>) {
 		$file{'path'} = $w[0];
 		if ($w[10] ne "X") { $files{$i,'link'} = $w[10]; }
 		$file{'type'} = $w[10] ne "X" ? 3 :
-				(-d &translate_filename($w[0])) ? 1 :
+				(-d $w[0]) ? 1 :
 				$w[7] ? 5 : 0;
 		$file{'user'} = $w[5];
 		$file{'group'} = $w[6];

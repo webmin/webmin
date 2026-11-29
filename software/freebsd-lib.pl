@@ -68,7 +68,7 @@ push(@rv, $out =~ /Description:\n([\0-\177]*\S)/i ? $1 : $text{'bsd_unknown'});
 push(@rv, $system_arch);
 push(@rv, $out =~ /Information\s+for\s+(\S+)\-(\d\S+)/ ? $2 : $ver);
 push(@rv, "FreeBSD");
-local @st = stat(&translate_filename("$package_dir/$name-$ver"));
+local @st = stat("$package_dir/$name-$ver");
 push(@rv, @st ? ctime($st[9]) : $text{'bsd_unknown'});
 return @rv;
 }
@@ -94,7 +94,7 @@ local $qm = quotemeta($name.($ver ? '='.$ver : '>=0'));
 while($file = <PKGINFO>) {
 	$file =~ s/\r|\n//g;
 	next if ($file !~ /^\//);
-	local $real = &translate_filename($file);
+	local $real = $file;
 	local @st = stat($real);
 	$files{$i,'path'} = $file;
 	$files{$i,'type'} = -l $real ? 3 :
@@ -148,7 +148,7 @@ for($i=0; $i<$n; $i++) {
 	close(PKGINFO);
 	}
 if (@pkgin) {
-	local $real = &translate_filename($_[0]);
+	local $real = $_[0];
 	local @st = stat($real);
 	$file{'path'} = $_[0];
 	$file{'type'} = -l $real ? 3 :
@@ -169,7 +169,7 @@ else {
 # is_package(file)
 sub is_package
 {
-local $real = &translate_filename($_[0]);
+local $real = $_[0];
 local $qm = quotemeta($_[0]);
 if (-d $_[0]) {
 	# A directory .. see if it contains any tgz files
@@ -206,7 +206,7 @@ else {
 #  package description
 sub file_packages
 {
-local $real = &translate_filename($_[0]);
+local $real = $_[0];
 local $qm = quotemeta($_[0]);
 if (-d $real) {
 	# Scan directory for packages
