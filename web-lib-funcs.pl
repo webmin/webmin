@@ -3505,7 +3505,7 @@ additional args. The mode will be one of :
 
 =item 6 - Data was found in cache, arg is the full cached URL
 
-=item 7 - TCP connection made, arg is the remote IP (if known)
+=item 7 - About to connect directly, arg is the remote IP. Calling error stops the download before anything is sent.
 
 =cut
 sub http_download
@@ -3567,8 +3567,10 @@ $main::download_timed_out = undef;
 local $SIG{ALRM} = \&download_timeout;
 $timeout = 60 if (!defined($timeout));
 alarm($timeout) if ($timeout);
+# The callback sees each address before anything connects to it
 my $h = &make_http_connection($host, $port, $ssl, "GET", $page, \@headers,
-			      undef, undef, $family);
+			      undef, undef, $family,
+			      $cbfunc && sub { &$cbfunc(7, $_[0]) });
 alarm(0) if ($timeout);
 $h = $main::download_timed_out if ($main::download_timed_out);
 if (!ref($h)) {
@@ -3576,7 +3578,6 @@ if (!ref($h)) {
 	if ($error) { $$error = $h; return; }
 	else { &error(&html_escape($h)); }
 	}
-&$cbfunc(7, $h->{'ip'}) if ($cbfunc);
 &complete_http_download($h, $dest, $error, $cbfunc, $osdn, $host, $port,
 			$headers, $ssl, $nocache, $timeout, $response_headers,
 			$family);
@@ -3923,8 +3924,8 @@ if ($gconfig{'ftp_proxy'} =~ /^http:\/\/(\S+):(\d+)/ && !&no_proxy($_[0])) {
 
 if (!$connected) {
 	# connect to host and login with real FTP protocol
-	my $ip = &open_socket($host, $port, "SOCK", $_[3]) || return 0;
-	&$cbfunc(7, $ip) if ($cbfunc);
+	&open_socket($host, $port, "SOCK", $_[3], undef, undef,
+		     $cbfunc && sub { &$cbfunc(7, $_[0]) }) || return 0;
 	alarm(0) if ($timeout);
 	if ($main::download_timed_out) {
 		if ($error) {
@@ -4159,7 +4160,7 @@ foreach my $n (split(/\s+/, $gconfig{'noproxy'})) {
 return 0;
 }
 
-=head2 open_socket(host, port, handle, [&error], [bind-ip], [address-family])
+=head2 open_socket(host, port, handle, [&error], [bind-ip], [address-family], [&check])
 
 Open a TCP connection to some host and port, using a file handle. The
 parameters are :
@@ -4176,12 +4177,14 @@ parameters are :
 
 =item address-family - If set to 4 or 6, connects only using that IP family.
 
+=item check - A function called with each IP address before connecting to it. It can refuse the address by calling error.
+
 Returns the IP to which the connection was actually made.
 
 =cut
 sub open_socket
 {
-my ($host, $port, $fh, $err, $bindip, $family) = @_;
+my ($host, $port, $fh, $err, $bindip, $family, $check) = @_;
 $fh = &callers_package($fh);
 $bindip ||= $gconfig{'bind_proxy'};
 
@@ -4199,6 +4202,13 @@ foreach my $lookup (@lookups) {
 	my @ips = &$lookup($host);
 	foreach my $ip (@ips) {
 		$msg = undef;
+		# Text such as 0177.0.0.1 can connect to another address than
+		# it reads as, so use the address it really stands for
+		if (&check_ipaddress($ip) && (my $real = inet_aton($ip))) {
+			$ip = inet_ntoa($real);
+			}
+		# Let the caller refuse this address before anything connects
+		&$check($ip) if ($check);
 		if (&check_ipaddress($ip)) {
 			# Create IPv4 socket and connection
 			if (!socket($fh, PF_INET(), SOCK_STREAM, $proto)) {
@@ -10622,7 +10632,7 @@ return $can_use_http_ssl_cache;
 }
 
 =head2 make_http_connection(host, port, ssl, method, page, [&headers],
-			    [bind-ip], [&certreqs], [address-family])
+			    [bind-ip], [&certreqs], [address-family], [&check])
 
 Opens a connection to some HTTP server, maybe through a proxy, and returns
 a handle object. The handle can then be used to send additional headers
@@ -10650,11 +10660,14 @@ nocheckhost skips hostname matching without disabling the fingerprint check.
 
 =item address-family - If set to 4 or 6, connects only using that IP family.
 
+=item check - A function called with each IP address of the webserver before
+connecting to it directly. It can refuse the address by calling error.
+
 =cut
 sub make_http_connection
 {
 my ($host, $port, $ssl, $method, $page, $headers, $bindip, $certreqs,
-    $family) = @_;
+    $family, $check) = @_;
 # A caller cannot bypass a required certificate check by disabling SSL.
 return "SSL is required for a pinned certificate"
 	if (!$ssl && $certreqs && $certreqs->{'fingerprint'});
@@ -10719,7 +10732,7 @@ if ($ssl) {
 		# Direct connection
 		my $error;
 		my $ip = &open_socket($host, $port, $rv->{'fh'}, \$error, $bindip,
-				      $family);
+				      $family, $check);
 		return $error if ($error);
 		$rv->{'ip'} = $ip;
 		}
@@ -10760,7 +10773,7 @@ else {
 		# Connecting directly
 		my $error;
 		my $ip = &open_socket($host, $port, $rv->{'fh'}, \$error, $bindip,
-				      $family);
+				      $family, $check);
 		return $error if ($error);
 		my $fh = $rv->{'fh'};
 		$rv->{'ip'} = $ip;
