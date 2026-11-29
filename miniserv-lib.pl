@@ -687,13 +687,13 @@ if ($config{'session'} && !$deny_authentication &&
 		$in{'user'} =~ s/^\s+|\s+$//g;
 
 		# Validate the user
-		if ($in{'user'} =~ /\r|\n|\s/) {
+		if ($in{'user'} =~ /\r|\n|\0|\s/) {
 			&run_failed_script($in{'user'}, 'baduser',
 					   $loghost, $localip);
 			&http_error(500, "Invalid username",
 			    "Username contains invalid characters");
 			}
-		if ($in{'pass'} =~ /\r|\n/) {
+		if ($in{'pass'} =~ /\r|\n|\0/) {
 			&run_failed_script($in{'user'}, 'badpass',
 					   $loghost, $localip);
 			&http_error(500, "Invalid password",
@@ -746,6 +746,10 @@ if ($config{'session'} && !$deny_authentication &&
 
 	if (!$in{'cid'}) {
 		# Start of a new conversation - answer must be username
+		if ($in{'answer'} =~ /\r|\n|\0|\s/) {
+			&http_error(500, "Invalid username",
+			    "Username contains invalid characters");
+			}
 		$cid = &generate_random_id();
 		print $PASSINw "pamstart $cid $host $in{'answer'}\n";
 		}
