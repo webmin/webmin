@@ -10904,7 +10904,6 @@ if ($rv->{'timeout'}) {
 	local $SIG{'PIPE'} = 'IGNORE';
 	# Nonblocking handshakes and later I/O share the caller's timeout.
 	my $ok = eval {
-		require Fcntl;
 		my $fh = $rv->{'fh'};
 		my $flags = fcntl($fh, Fcntl::F_GETFL(), 0);
 		defined($flags) && fcntl($fh, Fcntl::F_SETFL(),
