@@ -1195,7 +1195,9 @@ while(1) {
 				local ($realuser, $canlogin) =
 					&can_user_login($user, undef, $host);
 				local $conv;
-				if ($canlogin == 0) {
+				# The reply is a line of words, so whitespace
+				# in the name would be read as extra fields
+				if ($canlogin == 0 || $realuser =~ /\s/) {
 					# Cannot even login!
 					print $outfd "0 Invalid username\n";
 					}
