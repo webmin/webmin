@@ -96,7 +96,7 @@ else {
 # Save root password
 $in{'rootbindpw_def'} || $in{'rootbindpw'} =~ /\S/ ||
 	&error($text{'server_erootbindpw'});
-if (&find_svalue("rootpwmoddn", $conf), 2) {
+if ($rootdir eq "rootpwmoddn") {
 	# New format can put the password in the config file
 	&save_directive($conf, "rootpwmodpw",
 		$in{'rootbindpw_def'} ? undef : $in{'rootbindpw'});

@@ -158,7 +158,11 @@ sub save_rootbinddn_secret
 local @secrets = split(/\t+/, $config{'secret'});
 if (defined($_[0])) {
 	foreach my $secret (@secrets) {
+		# Keep the password private from the moment it is written
+		&set_ownership_permissions(0, 0, 0600, $secret);
+		my $oldumask = umask(0077);
 		&open_tempfile(SECRET, ">$secret");
+		umask($oldumask);
 		&print_tempfile(SECRET, $_[0],"\n");
 		&close_tempfile(SECRET);
 		&set_ownership_permissions(0, 0, 0600, $secret);
