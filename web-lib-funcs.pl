@@ -18,6 +18,7 @@ use POSIX;
 use IO::Handle;
 use bytes ();
 use feature 'state';
+require Fcntl;
 eval "use Socket6";
 $ipv6_module_error = $@;
 our $error_handler_funcs = [ ];
@@ -8665,7 +8666,6 @@ If opening a newly created directory fails, the directory remains on disk.
 sub open_beneath
 {
 my ($base, $path, $flags, $perms) = @_;
-require Fcntl;
 my ($nofollow, $isdir) = eval { (Fcntl::O_NOFOLLOW(), Fcntl::O_DIRECTORY()) };
 my ($creat, $excl) = (Fcntl::O_CREAT(), Fcntl::O_EXCL());
 
@@ -12513,7 +12513,9 @@ else {
 		my @oldst = stat($file);
 		my $directopen = 0;
 		my $tmp = &open_tempfile($file);
-		my $ok = open($fh, ">$tmp");
+		my $ok = sysopen($fh, $tmp,
+			Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL(),
+			@oldst ? $oldst[2] : 0600);
 		if (!$ok && $! =~ /permission/i && $> != 0) {
 			# Could not open temp file .. try opening actual file
 			# instead directly
