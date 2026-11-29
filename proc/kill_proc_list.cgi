@@ -13,10 +13,8 @@ my @pids = grep { /\A[1-9][0-9]*\z/ } split(' ', $in{'pidlist'} // '');
 @pids || &error($text{'search_none'});
 &ui_print_unbuffered_header(undef, $text{'proc_kill'}, "");
 
-# Some systems can look up only one PID at a time. For a batch, take one
-# snapshot and match each selected PID to its own process record.
-my %process = map { $_->{'pid'} => $_ }
-		  &list_processes(@pids == 1 ? @pids : ());
+# Match selected PIDs to their owners before sending signals.
+my %process = map { $_->{'pid'} => $_ } &list_processes();
 my @sent;
 my %log = ( signal => $in{'signal'} );
 foreach my $pid (@pids) {
