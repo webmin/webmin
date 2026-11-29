@@ -7827,8 +7827,18 @@ if ($gconfig{'logclear'}) {
 
 # If an action script directory is defined, call the appropriate scripts
 if ($gconfig{'action_script_dir'}) {
+    require IPC::Open3;
     my ($action, $type, $object) = ($param_action, $param_type, $param_object);
     my ($basedir) = $gconfig{'action_script_dir'};
+    # Visit the most specific hook directory first. An untyped action uses
+    # just its action directory and the base directory.
+    my @dirs = ($basedir);
+    unshift(@dirs, "$basedir/$type") if (length($type));
+    unshift(@dirs, "$dirs[0]/$action") if (length($action));
+    # The parameter hash is exported below. Keep later arguments in place.
+    my @args = @_;
+    pop(@args) if (@args == 4);
+    $args[3] = "" if (@args > 4);
     my %hook_params;
     foreach my $p (keys %{$params_hash}) {
         next if ($p =~ /[=\0]/);
@@ -7841,28 +7851,35 @@ if ($gconfig{'action_script_dir'}) {
         $v =~ tr/\0/ /;
         $hook_params{'ACTION_PARAM_'.uc($p)} = $v;
         }
-    for my $dir ("$basedir/$type/$action", "$basedir/$type", $basedir) {
+    for my $dir (@dirs) {
         next if (!-d $dir);
         my ($file);
         opendir(DIR, $dir) or die "Can't open $dir: $!";
         while (defined($file = readdir(DIR))) {
             next if ($file =~ /^\.\.?$/); # skip . and ..
-            next if (!-x "$dir/$file");
-            my %OLDENV = %ENV;
+            next if (!-f "$dir/$file" || !-x _);
+            local *ACTION_NULL;
+            open(ACTION_NULL, "+<", $null_file) || next;
+            local %ENV = %ENV;
             $ENV{'ACTION_MODULE'} = &get_module_name();
             $ENV{'ACTION_ACTION'} = $param_action;
             $ENV{'ACTION_TYPE'} = $param_type;
             $ENV{'ACTION_OBJECT'} = $param_object;
             $ENV{'ACTION_SCRIPT'} = $scriptname;
-            my @cmd = ("$dir/$file", @_, "<$null_file", ">$null_file", "2>&1");
-            my $too_big;
+            # Give the child null streams without changing the CGI's handles.
+            my @cmd = ("<&ACTION_NULL", ">&ACTION_NULL", undef, "$dir/$file", @args);
+            my ($pid, $too_big);
+            local $@;
             {
                 local @ENV{keys %hook_params} = values %hook_params;
-                $too_big = system(@cmd) == -1 && $! == E2BIG;
+                $pid = eval { IPC::Open3::open3(@cmd) };
+                $too_big = !$pid && $! == E2BIG;
                 }
             # Still notify the script if the parameters exceed the OS limit.
-            system(@cmd) if ($too_big);
-            %ENV = %OLDENV;
+            $pid = eval { IPC::Open3::open3(@cmd) } if ($too_big);
+            if ($pid) {
+                1 while (waitpid($pid, 0) < 0 && $! == EINTR);
+                }
             }
         }
     }

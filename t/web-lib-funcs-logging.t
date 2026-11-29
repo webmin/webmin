@@ -114,8 +114,16 @@ for my $layout ('old', 'new') {
     local $main::null_file = '/dev/null';
     make_path("$tmp/hooks");
     write_text("$tmp/hooks/record", <<'HOOK');
-#!/bin/sh
-printf '%s\n' "$ACTION_PARAM_DB" "$ACTION_PARAM_TABLE" > "$WEBMIN_VAR/hook.out"
+#!/usr/bin/env perl
+open(my $out, '>', "$ENV{WEBMIN_VAR}/hook.out") or die $!;
+print {$out} "$ENV{ACTION_PARAM_DB}\n$ENV{ACTION_PARAM_TABLE}\n";
+open(my $calls, '>>', "$ENV{WEBMIN_VAR}/hook.calls") or die $!;
+my @null = stat('/dev/null');
+my @streams = map {
+    my @st = stat($_);
+    @st && $st[0] == $null[0] && $st[1] == $null[1] ? 'null' : 'other';
+} (\*STDIN, \*STDOUT, \*STDERR);
+print {$calls} join('|', @streams, @ARGV), "\n";
 HOOK
     chmod(0700, "$tmp/hooks/record") or die $!;
     local $ENV{'QUERY_STRING'} = 'db=Sales+%26+Ops&table=one&table=two';
@@ -135,6 +143,20 @@ HOOK
         main::webmin_log('exec', 'table', 'fixture', { cmd => 'x' x $limit });
         ok(-e "$tmp/hook.out", 'an oversized parameter still allows the hook to run');
     }
+
+    # An untyped action visits the base once and only scalar arguments reach it.
+    write_text("$tmp/hook.calls", '');
+    main::webmin_log('kill', undef, undef, { signal => 'TERM' });
+    my @calls = split(/\n/, read_text("$tmp/hook.calls"));
+    is(scalar(@calls), 1, 'an untyped action runs the base hook once');
+    is($calls[0], 'null|null|null|kill||', 'hook streams and local arguments');
+
+    write_text("$tmp/hook.calls", '');
+    main::webmin_log('save', 'table', 'name with spaces', { db => 'fixture' },
+                     'module', 'host', 'remote.cgi', '127.0.0.1');
+    is(read_text("$tmp/hook.calls"),
+        "null|null|null|save|table|name with spaces||module|host|remote.cgi|127.0.0.1\n",
+        'remote hook arguments keep their original positions');
 }
 
 done_testing();
