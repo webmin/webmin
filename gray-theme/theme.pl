@@ -738,19 +738,14 @@ else {
 }
 
 # theme_ui_alert(content, [type], [icon], [&attrs])
-# Returns HTML for an alert with an icon and a title, like the core
+# Returns HTML for an alert with an icon and optional title, like the core
 # ui_alert but drawn with the theme's SVG icons. The icon can be a Font
 # Awesome class name, or an array of [ class, title, no-line-break ].
 sub theme_ui_alert
 {
 my ($content, $type, $icon, $attrs) = @_;
 $type ||= 'info';
-my %titles = ( 'success' => $text{'ui_success'},
-	       'info' => $text{'ui_info'},
-	       'warning' => $text{'ui_warning'},
-	       'danger' => $text{'ui_error'},
-	       'danger-fatal' => $text{'ui_error_fatal'} );
-my ($fa, $title, $br) = (undef, $titles{$type}, 1);
+my ($fa, $title, $br) = (undef, '', 1);
 if (ref($icon)) {
 	# Icon given with its own title and line break flag
 	$fa = $icon->[0];

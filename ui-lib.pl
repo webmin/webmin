@@ -3046,11 +3046,11 @@ return "<span class='ui_alert_icon'>".
 =head2 ui_alert_box(message, type, [style], [new-line], [title], [icon])
 
 Returns an alert containing text or HTML, including forms. The type sets
-the default title and icon. Supported types are C<success>, C<info>, C<warn>,
+the colour and default icon. Supported types are C<success>, C<info>, C<warn>,
 C<warning>, C<danger> and C<danger-fatal>.
 
 The optional style is inline CSS. Set new-line to 1 to put the message below
-the title. Pass a title to replace the default, or an empty string to omit it.
+the title, if one is supplied. Alerts have no title by default.
 The icon accepts Font Awesome classes and falls back to the type's icon
 when none of the supplied classes match.
 
@@ -3060,16 +3060,11 @@ sub ui_alert_box
 {
 return &theme_ui_alert_box(@_) if (defined(&theme_ui_alert_box));
 my ($msg, $class, $style, $new_line, $desc_to_title, $desc_icon) = @_;
-my %types = ( 'success' => [ 'success', $text{'ui_success'} ],
-	      'info' => [ 'info', $text{'ui_info'} ],
-	      'warn' => [ 'warning', $text{'ui_warning'} ],
-	      'warning' => [ 'warning', $text{'ui_warning'} ],
-	      'danger' => [ 'danger', $text{'ui_error'} ],
-	      'danger-fatal' => [ 'danger-fatal', $text{'ui_error_fatal'} ] );
-my ($type, $title) = @{$types{$class} || $types{'info'}};
-# The default titles end in an exclamation mark, as in the Authentic theme
-$title .= "!" if ($title ne '');
-$title = $desc_to_title if (defined($desc_to_title));
+my %types = ( 'success' => 'success', 'info' => 'info',
+	      'warn' => 'warning', 'warning' => 'warning',
+	      'danger' => 'danger', 'danger-fatal' => 'danger-fatal' );
+my $type = $types{$class} || $types{'info'};
+my $title = $desc_to_title // '';
 my $lead = $title =~ /\S/ ?
 	"<strong>$title</strong>".($new_line ? "<br>" : " ") : "";
 if ($msg =~ s/^(.*?)<p>\s*(<form\b.*?<\/form>)/<span class='ui_alert_text'>$lead$1<\/span><span class='ui_alert_actions'>$2<\/span>/is) {
@@ -4060,11 +4055,11 @@ return $rv;
 #   content - The main message/body of the alert
 #   type    - Alert style: "success", "info", "warning", "danger", "danger-fatal"
 #   icon    - Optional. Controls icon and title display:
-#             - If undefined: uses default icon and title for the alert type
-#             - If string: uses as icon class with default title
+#             - If undefined: uses the default icon without a title
+#             - If string: uses as icon class without a title
 #             - If array ref [icon, title, no_break]:
 #               - icon: Icon class
-#               - title: Custom title (if undef, uses default for type)
+#               - title: Optional custom title
 #               - no_break: If 1, no line break after title (space instead)
 #   attrs   - Optional hash ref of additional HTML attributes for the alert div
 #
@@ -4081,27 +4076,22 @@ my ($content, $type, $icon, $attrs) = @_;
 # Default alert type
 $type ||= 'info';
 
-# Default icons and titles based on type
+# Default icons based on type
 my %type_defaults = (
 	'success' => {
-		'icon' => 'fa-check-circle',
-		'title' => $text{'ui_success'}
+		'icon' => 'fa-check-circle'
 	},
 	'info' => {
-		'icon' => 'fa-info-circle',
-		'title' => $text{'ui_info'}
+		'icon' => 'fa-info-circle'
 	},
 	'warning' => {
-		'icon' => 'fa-exclamation-triangle',
-		'title' => $text{'ui_warning'}
+		'icon' => 'fa-exclamation-triangle'
 	},
 	'danger' => {
-		'icon' => 'fa-bolt',
-		'title' => $text{'ui_error'}
+		'icon' => 'fa-bolt'
 	},
 	'danger-fatal' => {
-		'icon' => 'fa-exclamation-triangle',
-		'title' => $text{'ui_error_fatal'}
+		'icon' => 'fa-exclamation-triangle'
 	}
 );
 
@@ -4114,7 +4104,6 @@ if (!defined($icon)) {
 	# Use defaults based on type
 	if ($type_defaults{$type}) {
 		$use_icon = $type_defaults{$type}{'icon'};
-		$use_title = $type_defaults{$type}{'title'};
 		}
 	}
 elsif (ref($icon)) {
@@ -4126,12 +4115,9 @@ elsif (ref($icon)) {
 		$use_icon = $type_defaults{$type}{'icon'};
 		}
 
-	# Title: if provided use it, else use default for type
+	# Use a title only when supplied
 	if (defined($icon->[1])) {
 		$use_title = $icon->[1];
-		}
-	elsif ($type_defaults{$type}) {
-		$use_title = $type_defaults{$type}{'title'};
 		}
 
 	# Line break flag: 1 = no break, anything else = break
@@ -4140,7 +4126,6 @@ elsif (ref($icon)) {
 else {
 	# String format: just the icon class
 	$use_icon = $icon;
-	$use_title = $type_defaults{$type} ? $type_defaults{$type}{'title'} : '';
 	}
 
 # Prepare attributes for the alert div
@@ -4173,8 +4158,8 @@ if ($use_icon || $use_title) {
 		$rv .= ui_tag('strong', $use_title);
 		}
 
-	# Add line break if needed
-	if ($use_br) {
+	# Put the message below an explicit title when requested
+	if ($use_title && $use_br) {
 		$rv .= '<br>';
 		}
 	else {

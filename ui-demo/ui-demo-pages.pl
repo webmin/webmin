@@ -1647,8 +1647,8 @@ return $rv;
 # demo_alerts_tab()
 # Returns the alerts panel : the existing ui_alert(text, type, [icon],
 # [attrs]) in every type. The type is success, info, warning, danger or
-# danger-fatal, and the theme adds the icon and the title that go with
-# it. The icon argument may be an icon class from the theme's icon set,
+# danger-fatal, and the theme adds the matching icon.
+# The icon argument may be an icon class from the theme's icon set,
 # or [ icon, title, no-break ] to use a custom icon and title and keep
 # the message on the same line as the title.
 sub demo_alerts_tab
