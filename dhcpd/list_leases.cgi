@@ -272,14 +272,14 @@ else {
 				$e = &make_date($lease->{'etime'});
 				}
 			else {
-				$s = $starts->{'values'}->[1]." ".
-				     $starts->{'values'}->[2];
-				$e = $ends->{'values'}->[1]." ".
-				     $ends->{'values'}->[2];
+				$s = &html_escape($starts->{'values'}->[1]." ".
+						  $starts->{'values'}->[2]);
+				$e = &html_escape($ends->{'values'}->[1]." ".
+						  $ends->{'values'}->[2]);
 				}
 
-			push(@cols, "<tt>".&html_escape($s)."</tt>");
-			push(@cols, "<tt>".&html_escape($e)."</tt>");
+			push(@cols, "<tt>$s</tt>");
+			push(@cols, "<tt>$e</tt>");
 			if ($candelete) {
 				print &ui_checked_columns_row(\@cols, \@tds,
 					"d", $lease->{'index'});
@@ -313,7 +313,7 @@ sub lease_time
 {
 local ($l) = @_;
 if ($l->{'values'}->[0] eq 'epoch') {
-	return $l->{'values'}->[1];
+	return int($l->{'values'}->[1]);
 	}
 else {
 	local @d = split(/\//, $l->{'values'}->[1]);
