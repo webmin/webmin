@@ -204,7 +204,8 @@ if ($_[0]->{'fs'} eq 'tar') {
 					 $_[0]->{'hfile'} =~ /^\/dev/));
 	$cmd .= " --rsh-command=".quotemeta($_[0]->{'rsh'})
 		if ($_[0]->{'rsh'} && $_[0]->{'host'});
-	$cmd .= " $_[0]->{'extra'}" if ($_[0]->{'extra'});
+	my @extra = &split_shell_words($_[0]->{'extra'});
+	$cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 	$cmd .= " ".quotemeta(&date_subs($_[0]->{'dir'}));
 	}
 else {
@@ -218,7 +219,8 @@ else {
 		$cmd .= " -a";
 		}
 	$cmd .= " -h 0" if ($_[0]->{'honour'});
-	$cmd .= " $_[0]->{'extra'}" if ($_[0]->{'extra'});
+	my @extra = &split_shell_words($_[0]->{'extra'});
+	$cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 	$cmd .= " ".quotemeta(&date_subs($_[0]->{'dir'}));
 	}
 
@@ -380,7 +382,8 @@ if ($_[0] eq 'tar') {
 	if ($rsh) {
 		$cmd .= " --rsh-command=".quotemeta($rsh);
 		}
-	$cmd .= " $in{'extra'}" if ($in{'extra'});
+	my @extra = &split_shell_words($_[0]->{'extra'});
+        $cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 	if (!$in{'files_def'}) {
 		$in{'files'} || &error($text{'restore_efiles'});
 		$cmd .= " $in{'files'}";
@@ -394,7 +397,8 @@ if ($_[0] eq 'tar') {
 else {
 	# parse ufs options
 	$cmd .= " -N" if ($in{'nothing'});
-	$cmd .= " $in{'extra'}" if ($in{'extra'});
+	my @extra = &split_shell_words($_[0]->{'extra'});
+        $cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 	if (!$in{'files_def'}) {
 		$in{'files'} || &error($text{'restore_efiles'});
 		$cmd .= " $in{'files'}";

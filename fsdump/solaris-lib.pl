@@ -102,7 +102,8 @@ elsif ($_[0]->{'host'}) {
 else {
 	$cmd .= "f ".quotemeta(&date_subs($_[0]->{'file'}, $_[4]));
 	}
-$cmd .= " $_[0]->{'extra'}" if ($_[0]->{'extra'});
+my @extra = &split_shell_words($_[0]->{'extra'});
+$cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 local @dirs = $_[0]->{'tabs'} ? split(/\t+/, $_[0]->{'dir'})
 			      : split(/\s+/, $_[0]->{'dir'});
 @dirs = map { &date_subs($_) } @dirs;
@@ -199,7 +200,8 @@ else {
 		}
 	}
 
-$cmd .= " $in{'extra'}" if ($in{'extra'});
+my @extra = &split_shell_words($_[0]->{'extra'});
+$cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 if (!$in{'files_def'}) {
 	$in{'files'} || &error($text{'restore_efiles'});
 	$cmd .= " $in{'files'}";

@@ -142,7 +142,8 @@ $cmd .= " -J" if ($_[0]->{'noinvent'});
 $cmd .= " -o" if ($_[0]->{'overwrite'});
 $cmd .= " -c ".quotemeta("$_[3] $_[0]->{'id'}") if ($_[3]);
 $cmd .= " -E -F" if ($_[0]->{'erase'});
-$cmd .= " $_[0]->{'extra'}" if ($_[0]->{'extra'});
+my @extra = &split_shell_words($_[0]->{'extra'});
+$cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 $cmd .= " ".quotemeta(&date_subs($_[0]->{'dir'}));
 
 &system_logged("sync");
@@ -250,7 +251,8 @@ $cmd .= " -e" if ($in{'over'} == 2);
 $cmd .= " -A" if ($in{'noattribs'});
 $cmd .= " -L ".quotemeta($in{'label'}) if ($in{'label'});
 $cmd .= " -F";
-$cmd .= " $in{'extra'}" if ($in{'extra'});
+my @extra = &split_shell_words($_[0]->{'extra'});
+$cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 if (!$in{'test'}) {
 	-d $in{'dir'} || &error($text{'restore_edir'});
 	$cmd .= " ".quotemeta($in{'dir'});
