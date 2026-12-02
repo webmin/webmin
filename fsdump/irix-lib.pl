@@ -251,7 +251,7 @@ $cmd .= " -e" if ($in{'over'} == 2);
 $cmd .= " -A" if ($in{'noattribs'});
 $cmd .= " -L ".quotemeta($in{'label'}) if ($in{'label'});
 $cmd .= " -F";
-my @extra = &split_shell_words($_[0]->{'extra'});
+my @extra = &split_shell_words($in{'extra'});
 $cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 if (!$in{'test'}) {
 	-d $in{'dir'} || &error($text{'restore_edir'});

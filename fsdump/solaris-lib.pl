@@ -200,7 +200,7 @@ else {
 		}
 	}
 
-my @extra = &split_shell_words($_[0]->{'extra'});
+my @extra = &split_shell_words($in{'extra'});
 $cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 if (!$in{'files_def'}) {
 	$in{'files'} || &error($text{'restore_efiles'});

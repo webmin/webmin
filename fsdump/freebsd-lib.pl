@@ -382,7 +382,7 @@ if ($_[0] eq 'tar') {
 	if ($rsh) {
 		$cmd .= " --rsh-command=".quotemeta($rsh);
 		}
-	my @extra = &split_shell_words($_[0]->{'extra'});
+	my @extra = &split_shell_words($in{'extra'});
         $cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 	if (!$in{'files_def'}) {
 		$in{'files'} || &error($text{'restore_efiles'});
@@ -397,7 +397,7 @@ if ($_[0] eq 'tar') {
 else {
 	# parse ufs options
 	$cmd .= " -N" if ($in{'nothing'});
-	my @extra = &split_shell_words($_[0]->{'extra'});
+	my @extra = &split_shell_words($in{'extra'});
         $cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 	if (!$in{'files_def'}) {
 		$in{'files'} || &error($text{'restore_efiles'});
