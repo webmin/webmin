@@ -2981,40 +2981,52 @@ for(my $i = 0; $i < 20; $i++) {
 return undef;
 }
 
-# validate_ssh_pubkey(pubkey, [run-as-user])
-# Returns an error message if a public key does not look usable.
+# validate_ssh_pubkey(pubkey, [run-as-user], [&imported-key])
+# Returns an error on failure. For RFC4716 input, pass a reference to receive
+# the OpenSSH key for authorized_keys.
 sub validate_ssh_pubkey
 {
-my ($pubkey, $run_as) = @_;
+my ($pubkey, $run_as, $imported) = @_;
 
 # Callers pass empty string only when they mean "remove"; validation is for add.
 return $text{'sshkey_eempty'} if (!$pubkey);
 my $ssh_keygen = &has_command("ssh-keygen");
 my $validation_user = &ssh_pubkey_validation_user($run_as);
+if ($imported) {
+	# ssh-keygen can silently take the first of two pasted keys.
+	$pubkey =~ s/^\s+|\s+$//g;
+	my @lines = split(/\n/, $pubkey);
+	return &text('sshkey_einvalid', $text{'sshkey_eformat'})
+		if (shift(@lines) ne '---- BEGIN SSH2 PUBLIC KEY ----' ||
+		    pop(@lines) ne '---- END SSH2 PUBLIC KEY ----' ||
+		    grep { /^---- / } @lines);
+	}
 if ($ssh_keygen && $validation_user) {
 	# Prefer OpenSSH's parser when available, but keep it unprivileged.
 	my $pubkeyfile = &ssh_pubkey_validation_tempfile($pubkey);
-	if (!$pubkeyfile) {
-		$ssh_keygen = undef;
-		}
-	else {
+	if ($pubkeyfile) {
 		my ($out, $err);
+		my @args = $imported ? ("-i", "-m", "RFC4716") : ("-l");
 		my $cmd = &command_as_user($validation_user, 0,
-					   $ssh_keygen, "-l", "-f",
+					   $ssh_keygen, @args, "-f",
 					   $pubkeyfile);
-		&execute_command($cmd, undef, \$out, \$err);
+		my $status = &execute_command($cmd, undef, \$out, \$err);
 		&unlink_file($pubkeyfile);
-		if ($?) {
+		if ($status || ($imported && !$out)) {
 			# Strip the temp path from ssh-keygen errors before showing them.
 			$err =~ s/\s+$//g;
 			return &text('sshkey_einvalid',
 				     &html_escape($err || $text{'sshkey_eformat'}));
 			}
+		if ($imported) {
+			chomp($out);
+			$$imported = $out;
+			}
+		return undef;
 		}
 	}
-if ((!$ssh_keygen || !$validation_user) && $pubkey !~
-	/^(ssh-rsa|ssh-dss|ecdsa-sha2-nistp256|rsa-sha2-512|rsa-sha2-256|ecdsa-sha2-nistp384|ecdsa-sha2-nistp521|ssh-ed25519|sk-ecdsa-sha2-nistp256|sk-ssh-ed25519)\s+\S+(?:\s+.*)?$/ &&
-	$pubkey !~ /^----\s+BEGIN\s+SSH2\s+PUBLIC\s+KEY\s+----/) {
+if ($imported || $pubkey !~
+	/^(ssh-rsa|ssh-dss|ecdsa-sha2-nistp256|rsa-sha2-512|rsa-sha2-256|ecdsa-sha2-nistp384|ecdsa-sha2-nistp521|ssh-ed25519|sk-ecdsa-sha2-nistp256|sk-ssh-ed25519)\s+\S+(?:\s+.*)?$/) {
 	# Minimal fallback for systems without ssh-keygen.
 	return &text('sshkey_einvalid', $text{'sshkey_eformat'});
 	}

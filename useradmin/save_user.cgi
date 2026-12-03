@@ -254,11 +254,14 @@ if (!$access{'autohome'}) {
 		}
 	}
 
-# Normalize and validate once, before any user/group changes are committed.
-my $sshkey = &normalize_ssh_pubkey($in{'sshkey'});
+# Keep RFC4716 line breaks until ssh-keygen imports the key.
+my $sshkey = $in{'sshkey'};
+my $rfc4716 = $sshkey =~ /^\s*---- BEGIN SSH2 PUBLIC KEY ----/;
+$sshkey = &normalize_ssh_pubkey($sshkey) if (!$rfc4716);
 if ($sshkey) {
 	# Empty field means "remove the Webmin-managed key"; non-empty must parse.
-	my $sshkeyerr = &validate_ssh_pubkey($sshkey, $user{'user'});
+	my $sshkeyerr = &validate_ssh_pubkey($sshkey, $user{'user'},
+					     $rfc4716 ? \$sshkey : undef);
 	&error($sshkeyerr) if ($sshkeyerr);
 	}
 $user{'shell'} = $in{'shell'};
