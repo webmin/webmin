@@ -777,20 +777,20 @@ while(1) {
 				split(/\s+/, $sessiondb{$s});
 			if ($ltime && $time_now - $ltime > 7*24*60*60) {
 				# Notify hooks before deleting the session.
-				&run_logout_script($user, $s, $lip, undef);
-				&write_logout_utmp($user, $lip);
-				if ($user =~ /^\!/ || $sessiondb{$s} eq '') {
-					# Don't log anything for logged out
-					# sessions or those with no data
-					}
-				elsif ($use_syslog && $user) {
-					syslog("info", "%s",
-					      "Timeout of session for $user");
-					}
-				elsif ($use_syslog) {
-					syslog("info", "%s",
-					      "Timeout of unknown session $s ".
-					      "with value $sessiondb{$s}");
+				if ($user !~ /^\!/ && $sessiondb{$s} ne '') {
+					# Only log for valid sessions that
+					# haven't been logged out already
+					&run_logout_script($user, $s, $lip, undef);
+					&write_logout_utmp($user, $lip);
+					if ($use_syslog && $user) {
+						syslog("info", "%s",
+						      "Timeout of session for $user");
+						}
+					elsif ($use_syslog) {
+						syslog("info", "%s",
+						      "Timeout of unknown session $s ".
+						      "with value $sessiondb{$s}");
+						}
 					}
 				delete($sessiondb{$s});
 				}
