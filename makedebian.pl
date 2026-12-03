@@ -325,7 +325,7 @@ nodepsmsg=1
 export config_dir var_dir perl autoos port login crypt host ssl nochown autothird noperlpath nouninstall nostart allow atboot makeboot nostop nodepsmsg
 tempdir=/tmp/.webmin
 if [ ! -d \$tempdir ]; then
-	mkdir -p $tempdir
+	mkdir -p \$tempdir
 fi
 ./setup.sh >\$tempdir/$product-setup.out 2>&1
 if [ "$product" = "webmin" ]; then
