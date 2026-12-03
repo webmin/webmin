@@ -5771,6 +5771,18 @@ if (!$foundindb) {
 	}
 }
 
+=head2 absolute_search_dirs(path, ...)
+
+Returns the absolute directories in the given program or library search
+paths, in order.
+
+=cut
+sub absolute_search_dirs
+{
+my $absolute = $path_separator eq ';' ? qr{^"?(?:[a-z]:)?[/\\]}i : qr{^/};
+return grep { /$absolute/ } map { split(/\Q$path_separator\E/, $_) } @_;
+}
+
 =head2 init_config
 
 This function must be called by all Webmin CGI scripts, either directly or
@@ -5912,20 +5924,15 @@ if (($ENV{'WEBMIN_DEBUG'} || $gconfig{'debug_enabled'}) &&
 	}
 
 # Set PATH and LD_LIBRARY_PATH
-if ($gconfig{'path'}) {
-	if ($gconfig{'syspath'}) {
-		# Webmin only
-		$ENV{'PATH'} = $gconfig{'path'};
-		}
-	else {
-		# Include OS too
-		$ENV{'PATH'} = $gconfig{'path'}.$path_separator.$ENV{'PATH'};
-		}
-	$ENV{'PATH'} = join($path_separator,
-			&unique(split($path_separator, $ENV{'PATH'})));
-	}
+my @dirs = &absolute_search_dirs($gconfig{'path'});
+$gconfig{'path'} = join($path_separator, @dirs) if (defined($gconfig{'path'}));
+push(@dirs, &absolute_search_dirs($ENV{'PATH'})) if (!$gconfig{'syspath'});
+$ENV{'PATH'} = join($path_separator, &unique(@dirs));
 $ENV{'PATH'} ||= join($path_separator, "/usr/local/sbin", "/usr/local/bin",
 		      "/usr/sbin", "/usr/bin", "/sbin", "/bin");
+$gconfig{'ld_path'} = join($path_separator,
+			   &absolute_search_dirs($gconfig{'ld_path'}))
+	if (defined($gconfig{'ld_path'}));
 $ENV{$gconfig{'ld_env'}} = $gconfig{'ld_path'} if ($gconfig{'ld_env'});
 
 # Set http_proxy and ftp_proxy environment variables, based on Webmin settings

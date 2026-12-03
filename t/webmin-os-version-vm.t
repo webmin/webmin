@@ -29,7 +29,7 @@ my $major = $1;
 my %base = (os_type => 'debian-linux', os_version => $major,
 	   real_os_type => 'Debian Linux', real_os_version => $major);
 
-# Use installed Webmin helpers with private configuration and cache files.
+# Use the source helpers with the installed module data and private config.
 make_path("$tmp/config/webmin", "$tmp/var/webmin", "$tmp/root");
 write_text("$tmp/config/config", "lang=en\ntempdir=$tmp/work\n" .
 	join('', map { "$_=$base{$_}\n" } sort keys %base));
@@ -39,8 +39,8 @@ write_text("$tmp/config/webmin/config", '');
 @ENV{qw(WEBMIN_CONFIG WEBMIN_VAR SERVER_ROOT LIBROOT SCRIPT_NAME REMOTE_USER)} =
 	("$tmp/config", "$tmp/var", $installed, $installed,
 	 '/webmin/test.cgi', 'root');
-unshift(@INC, $installed, "$installed/vendor_perl");
-chdir("$installed/webmin") or die "chdir: $!";
+unshift(@INC, $source, $installed, "$installed/vendor_perl");
+chdir("$source/webmin") or die "chdir: $!";
 do "$source/webmin/webmin-lib.pl";
 die $@ if ($@);
 ok(defined(&detect_operating_system), 'loads the changed detection library');
@@ -246,12 +246,16 @@ foreach my $distro ([ 'Rocky Linux', 'rocky' ], [ 'AlmaLinux', 'almalinux' ]) {
 	local *webmin::detect_operating_system = \&detect_operating_system;
 	foreach my $module ('webmin', 'usermin') {
 		foreach my $mode ('automatic', 'manual', 'unchanged') {
-			local %gconfig = (%gconfig, %base, real_os_version_full => $release);
+			local %gconfig = (%gconfig, %base, real_os_version_full => $release,
+					  ld_env => 'LD_LIBRARY_PATH');
 			local %uconfig = %gconfig;
 			my $version = $mode eq 'manual' ? $major - 1 : $major;
 			local %in = (update => $mode eq 'automatic',
 				type => 'Debian Linux', version => $version,
-				itype => 'debian-linux', iversion => $version);
+				itype => 'debian-linux', iversion => $version,
+				path => "\r\n/bin\r\n.\r\nbin\r\n/usr/bin",
+				ld_path => "\r\n/lib\r\nlib",
+				syspath => $mode eq 'automatic');
 			do "$source/$module/change_os.cgi";
 			die $@ if ($@);
 			my %stored;
@@ -260,6 +264,10 @@ foreach my $distro ([ 'Rocky Linux', 'rocky' ], [ 'AlmaLinux', 'almalinux' ]) {
 			is($stored{'real_os_version_full'},
 				$mode eq 'manual' ? $version : $release,
 				"$module $mode settings keep the full version consistent");
+			is($stored{'path'}, '/bin:/usr/bin', "$module saves absolute paths");
+			is($stored{'ld_path'}, '/lib', "$module saves absolute library paths");
+			is($stored{'syspath'}, $mode ne 'automatic',
+				"$module saves the system path selection");
 		}
 	}
 }

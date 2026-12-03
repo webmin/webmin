@@ -36,8 +36,11 @@ elsif ($in{'type'} ne $uconfig{'real_os_type'} ||
 	$in{'iversion'} || &error($text{'os_eiversion'});
 	$uconfig{'os_version'} = $in{'iversion'};
 	}
-$uconfig{'path'} = join(":", split(/[\r\n]+/, $in{'path'}));
-$uconfig{'ld_path'} = join(":", split(/[\r\n]+/, $in{'ld_path'}));
+$uconfig{'path'} = join($path_separator,
+			&absolute_search_dirs(split(/[\r\n]+/, $in{'path'})));
+$uconfig{'syspath'} = !$in{'syspath'};
+$uconfig{'ld_path'} = join(":",
+		&absolute_search_dirs(split(/[\r\n]+/, $in{'ld_path'})));
 &put_usermin_config(\%uconfig);
 &unlock_file($usermin_config);
 

@@ -50,7 +50,7 @@ print &ui_table_hr();
 # Search path
 print &ui_table_row($text{'os_path'},
 	&ui_textarea("path",
-	  join("\n", split($path_separator, $uconfig{'path'})),
+	  join("\n", &absolute_search_dirs($uconfig{'path'})),
 	  5, 30)."<br>".
 	&ui_checkbox(
 	  "syspath", 1, $text{'os_syspath'}, !$uconfig{'syspath'}));
@@ -59,7 +59,7 @@ print &ui_table_row($text{'os_path'},
 if ($uconfig{'ld_env'}) {
 	print &ui_table_row($text{'os_ld_path'},
 	        &ui_textarea("ld_path",
-	          join("\n", split($path_separator, $uconfig{'ld_path'})),
+	          join("\n", &absolute_search_dirs($uconfig{'ld_path'})),
 	          5, 30));
         }
 

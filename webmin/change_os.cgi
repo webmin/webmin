@@ -44,11 +44,12 @@ if (defined($in{'os_eol_before'}) &&
 		}
 	}
 # Path
-$gconfig{'path'} = join($path_separator, split(/[\r\n]+/, $in{'path'}));
+$gconfig{'path'} = join($path_separator,
+			&absolute_search_dirs(split(/[\r\n]+/, $in{'path'})));
 $gconfig{'syspath'} = !$in{'syspath'};
 if ($gconfig{'ld_env'}) {
 	$gconfig{'ld_path'} = join($path_separator,
-				   split(/[\r\n]+/, $in{'ld_path'}));
+		&absolute_search_dirs(split(/[\r\n]+/, $in{'ld_path'})));
 	}
 &write_file("$config_directory/config", \%gconfig);
 &unlock_file("$config_directory/config");
