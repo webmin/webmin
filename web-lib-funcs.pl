@@ -7852,10 +7852,6 @@ if ($gconfig{'action_script_dir'}) {
     my @dirs = ($basedir);
     unshift(@dirs, "$basedir/$type") if (length($type));
     unshift(@dirs, "$dirs[0]/$action") if (length($action));
-    # The parameter hash is exported below. Keep later arguments in place.
-    my @args = @_;
-    pop(@args) if (@args == 4);
-    $args[3] = "" if (@args > 4);
     my %hook_params;
     foreach my $p (keys %{$params_hash}) {
         next if ($p =~ /[=\0]/);
@@ -7867,6 +7863,9 @@ if ($gconfig{'action_script_dir'}) {
         # Repeated form values use NULs, which the environment cannot hold.
         $v =~ tr/\0/ /;
         $hook_params{'ACTION_PARAM_'.uc($p)} = $v;
+        # Some shells drop names like BIND's transfer-source, so add _ aliases.
+        (my $alias = uc($p)) =~ tr/.-/_/;
+        $hook_params{'ACTION_PARAM_'.$alias} //= $v;
         }
     for my $dir (@dirs) {
         next if (!-d $dir);
@@ -7875,32 +7874,26 @@ if ($gconfig{'action_script_dir'}) {
         while (defined($file = readdir(DIR))) {
             next if ($file =~ /^\.\.?$/); # skip . and ..
             next if (!-f "$dir/$file" || !-x _);
-            my $pid = fork();
-            next if (!defined($pid));
-            if (!$pid) {
-                # MiniServ can tie the CGI streams. Redirect only the child.
-                untie(*STDIN);
-                untie(*STDOUT);
-                open(STDIN, "<", $null_file) && open(STDOUT, ">", $null_file) &&
-                    open(STDERR, ">&", \*STDOUT) or POSIX::_exit(1);
-                $ENV{'ACTION_MODULE'} = &get_module_name();
-                $ENV{'ACTION_ACTION'} = $param_action;
-                $ENV{'ACTION_TYPE'} = $param_type;
-                $ENV{'ACTION_OBJECT'} = $param_object;
-                $ENV{'ACTION_SCRIPT'} = $scriptname;
-                my $hook = "$dir/$file";
-                my $err;
-                {
-                    local @ENV{keys %hook_params} = values %hook_params;
-                    exec { $hook } $hook, @args or $err = $!;
-                    }
-                # Still notify the script if the parameters exceed the OS limit.
-                if ($err == E2BIG) {
-                    exec { $hook } $hook, @args;
-                    }
-                POSIX::_exit(1);
+            my %OLDENV = %ENV;
+            $ENV{'ACTION_MODULE'} = &get_module_name();
+            $ENV{'ACTION_ACTION'} = $param_action;
+            $ENV{'ACTION_TYPE'} = $param_type;
+            $ENV{'ACTION_OBJECT'} = $param_object;
+            $ENV{'ACTION_SCRIPT'} = $scriptname;
+            # Quote each shell argument, including empty ones.
+            my $cmd = join(" ", map {
+                my $arg = $_ // "";
+                $arg =~ s/'/'\\''/g;
+                "'$arg'";
+                } "$dir/$file", @_);
+            my $too_big;
+            {
+                local @ENV{keys %hook_params} = values %hook_params;
+                $too_big = &execute_command($cmd) == -1 && $! == E2BIG;
                 }
-            while (waitpid($pid, 0) < 0 && $! == EINTR) { }
+            # Still notify the script if the parameters exceed the OS limit.
+            &execute_command($cmd) if ($too_big);
+            %ENV = %OLDENV;
             }
         }
     }

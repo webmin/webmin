@@ -117,6 +117,7 @@ for my $layout ('old', 'new') {
 #!/usr/bin/env perl
 open(my $out, '>', "$ENV{WEBMIN_VAR}/hook.out") or die $!;
 print {$out} "$ENV{ACTION_PARAM_DB}\n$ENV{ACTION_PARAM_TABLE}\n";
+print {$out} "$ENV{ACTION_PARAM_TRANSFER_SOURCE}\n$ENV{ACTION_PARAM_DATE_TIMEZONE}\n";
 open(my $calls, '>>', "$ENV{WEBMIN_VAR}/hook.calls") or die $!;
 my @null = stat('/dev/null');
 my @streams = map {
@@ -126,12 +127,14 @@ my @streams = map {
 print {$calls} join('|', @streams, @ARGV), "\n";
 HOOK
     chmod(0700, "$tmp/hooks/record") or die $!;
-    local $ENV{'QUERY_STRING'} = 'db=Sales+%26+Ops&table=one&table=two';
+    # BIND and PHP forms submit names that some shells do not pass on.
+    local $ENV{'QUERY_STRING'} = 'db=Sales+%26+Ops&table=one&table=two'.
+        '&transfer-source=192.0.2.4&date.timezone=UTC';
     for my $array_mode (0, 1) {
         my %fields;
         main::ReadParse(\%fields, 'GET', 0, $array_mode);
         main::webmin_log('create', 'table', 'fixture', \%fields);
-        is(read_text("$tmp/hook.out"), "Sales & Ops\none two\n",
+        is(read_text("$tmp/hook.out"), "Sales & Ops\none two\n192.0.2.4\nUTC\n",
             "hook receives decoded parameters in array mode $array_mode");
         unlink("$tmp/hook.out") or die $!;
     }
@@ -144,18 +147,19 @@ HOOK
         ok(-e "$tmp/hook.out", 'an oversized parameter still allows the hook to run');
     }
 
-    # An untyped action visits the base once and only scalar arguments reach it.
+    # An untyped action visits the base once and keeps its empty arguments.
     write_text("$tmp/hook.calls", '');
-    main::webmin_log('kill', undef, undef, { signal => 'TERM' });
+    main::webmin_log('kill', undef, undef);
     my @calls = split(/\n/, read_text("$tmp/hook.calls"));
     is(scalar(@calls), 1, 'an untyped action runs the base hook once');
     is($calls[0], 'null|null|null|kill||', 'hook streams and local arguments');
 
     write_text("$tmp/hook.calls", '');
-    main::webmin_log('save', 'table', 'name with spaces', { db => 'fixture' },
+    my $name = q{O'Brien & Sons ($5)};
+    main::webmin_log('save', 'table', $name, undef,
                      'module', 'host', 'remote.cgi', '127.0.0.1');
     is(read_text("$tmp/hook.calls"),
-        "null|null|null|save|table|name with spaces||module|host|remote.cgi|127.0.0.1\n",
+        "null|null|null|save|table|$name||module|host|remote.cgi|127.0.0.1\n",
         'remote hook arguments keep their original positions');
 }
 
