@@ -99,6 +99,7 @@ if (&show_section('host')) {
 	eval "use DateTime; use DateTime::Locale; use DateTime::TimeZone;";
 	if (!$@ && $] > 5.011) {
 		$tm = make_date(time(), {get => 'complete'});
+		utf8::encode($tm) if (utf8::is_utf8($tm));
 		}
 	if (&foreign_available("time")) {
 		$tm = &ui_link(&get_webprefix().'/time/', $tm);
