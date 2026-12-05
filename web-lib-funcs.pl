@@ -7881,12 +7881,8 @@ if ($gconfig{'action_script_dir'}) {
             $ENV{'ACTION_OBJECT'} = $param_object;
             $ENV{'ACTION_SCRIPT'} = $scriptname;
             # Quote each shell argument, including empty ones.
-            my $cmd = join(" ", map {
-                my $arg = $_ // "";
-                $arg =~ s/\0.*//s;  # Command arguments cannot contain a NUL.
-                $arg =~ s/'/'\\''/g;
-                "'$arg'";
-                } "$dir/$file", @_);
+	    my $cmd = join(" ", map { $_ eq '' ? "''" : quotemeta($_) }
+				    ("$dir/$file", @_));
             my $too_big;
             {
                 local @ENV{keys %hook_params} = values %hook_params;
