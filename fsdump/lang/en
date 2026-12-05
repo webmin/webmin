@@ -192,6 +192,7 @@ restore_rsh=Remote restore command
 restore_ersh=Missing or invalid remote restore command
 restore_essh=SSH cannot be used for remote restores unless the <tt>ssh</tt> command is installed on your system
 restore_ecannot=You are not allowed to restore backups
+restore_ecannot2=You are not allowed to add extra flags when restoring backups
 restore_perms=Restore file permissions?
 restore_gzip=Uncompress archive?
 restore_keep=Don't overwrite files?

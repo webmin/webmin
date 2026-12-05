@@ -6,6 +6,9 @@ require './fsdump-lib.pl';
 &ReadParse();
 &error_setup($text{'restore_err'});
 $access{'restore'} || &error($text{'restore_ecannot'});
+if (!$access{'extra'} && defined($in{'extra'})) {
+	&error($text{'restore_ecannot2'});
+	}
 
 $cmd = &parse_restore($in{'fs'});
 
