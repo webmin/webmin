@@ -2346,7 +2346,7 @@ elsif (@_) {
 	}
 else {
 	# Keep alive determined by browser
-	$mode = $header{'connection'} =~ /keep-alive/i;
+	$mode = lc($header{'connection'}) eq 'keep-alive';
 	}
 &write_data("Connection: ".($mode ? "Keep-Alive" : "close")."\r\n");
 return $mode;
