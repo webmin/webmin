@@ -156,7 +156,7 @@ HOOK
 
     write_text("$tmp/hook.calls", '');
     my $name = q{O'Brien & Sons ($5)};
-    main::webmin_log('save', 'table', $name, undef,
+    main::webmin_log('save', 'table', "$name\0second\nvalue", undef,
                      'module', 'host', 'remote.cgi', '127.0.0.1');
     is(read_text("$tmp/hook.calls"),
         "null|null|null|save|table|$name||module|host|remote.cgi|127.0.0.1\n",

@@ -7883,6 +7883,7 @@ if ($gconfig{'action_script_dir'}) {
             # Quote each shell argument, including empty ones.
             my $cmd = join(" ", map {
                 my $arg = $_ // "";
+                $arg =~ s/\0.*//s;  # Command arguments cannot contain a NUL.
                 $arg =~ s/'/'\\''/g;
                 "'$arg'";
                 } "$dir/$file", @_);
