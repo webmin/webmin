@@ -156,11 +156,13 @@ HOOK
 
     write_text("$tmp/hook.calls", '');
     my $name = q{O'Brien & Sons ($5)};
-    main::webmin_log('save', 'table', "$name\0second\nvalue", undef,
+    main::webmin_log('save', 'table', "$name\nNorth\0second\nvalue", undef,
                      'module', 'host', 'remote.cgi', '127.0.0.1');
     is(read_text("$tmp/hook.calls"),
-        "null|null|null|save|table|$name||module|host|remote.cgi|127.0.0.1\n",
+        "null|null|null|save|table|$name North||module|host|remote.cgi|127.0.0.1\n",
         'remote hook arguments keep their original positions');
+    like((split(/\n/, read_text($main::webmin_logfile)))[-1], qr/"\Q$name\E North/,
+         'a line break in the object stays on one log line');
 }
 
 done_testing();

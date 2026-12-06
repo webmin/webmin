@@ -7799,6 +7799,9 @@ parameters are :
 sub webmin_log
 {
 return if (!$gconfig{'log'} || &is_readonly_mode());
+
+my @args = @_;
+$args[2] =~ tr/\n/ / if defined($args[2]);
 my ($param_action,
     $param_type,
     $param_object,
@@ -7806,7 +7809,7 @@ my ($param_action,
     $param_module,
     $param_host,
     $param_script_on_host,
-    $param_client_ip) = @_;
+    $param_client_ip) = @args;
 
 my $m = $param_module ? $param_module : &get_module_name();
 
@@ -7880,9 +7883,8 @@ if ($gconfig{'action_script_dir'}) {
             $ENV{'ACTION_TYPE'} = $param_type;
             $ENV{'ACTION_OBJECT'} = $param_object;
             $ENV{'ACTION_SCRIPT'} = $scriptname;
-            # Quote each shell argument, including empty ones.
-	    my $cmd = join(" ", map { $_ eq '' ? "''" : quotemeta($_) }
-				    ("$dir/$file", @_));
+	    my $cmd = join(" ", map { /^([^\0]+)/ ? quotemeta($1) : "''" }
+				    ("$dir/$file", @args));
             my $too_big;
             {
                 local @ENV{keys %hook_params} = values %hook_params;
