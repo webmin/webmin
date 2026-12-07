@@ -882,12 +882,20 @@ div.ui_form_end_buttons { padding: 6px 0; }
 
 /* Rows of action buttons with a description (ui_buttons_start) */
 table.ui_buttons_table {
+	display: block;
+	box-sizing: border-box;
+	container: action-rows / inline-size;
 	width: 100%;
 	margin: 0 0 var(--card-gap);
 	background: var(--main-content);
 	border: 1px solid var(--border-color-light);
 	border-radius: var(--radius);
 	box-shadow: var(--shadow);
+}
+/* The card supplies the query width. Its body keeps the columns aligned. */
+table.ui_buttons_table > tbody {
+	display: table;
+	width: 100%;
 }
 tr.ui_buttons_row > td {
 	padding: 6px 16px;
@@ -918,6 +926,26 @@ td.ui_buttons_value {
 	color: var(--text-color-desc);
 }
 tr.ui_buttons_row.disabled > td { opacity: 0.6; }
+
+/* Put each description below its controls when the card gets narrow. */
+@container action-rows (max-width: 36rem) {
+	table.ui_buttons_table > tbody,
+	tr.ui_buttons_row, tr.ui_buttons_hr, tr.ui_buttons_hr > td {
+		display: block;
+	}
+	tr.ui_buttons_row > td {
+		display: block;
+		width: auto;
+		padding-inline: var(--card-inset);
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	tr.ui_buttons_row > td.ui_buttons_value {
+		padding-top: 0;
+		border-top: 0;
+	}
+	td.ui_buttons_value:empty { display: none; }
+}
 
 /* Rows of links above or below tables (ui_links_row): each link is a
  * small button, styled with the header buttons below, and the bar
