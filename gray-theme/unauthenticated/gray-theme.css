@@ -496,13 +496,20 @@ details[open].menu-cat > summary::after {
 
 /* ---- Form controls ---- */
 
+/* Single-line controls in module pages and the dashboard share one height. */
+body:has(> .page-panel), body.right-frame {
+	--control-height: 24px;
+	--control-pad-y: 0px;
+	--radio-row-height: calc(var(--control-height) + 4px);
+}
+
 /* Forms and their controls shrink inside the content column. */
 form.ui_form {
 	min-width: 0;
 	max-width: 100%;
 }
 
-/* Text fields, menus and text areas share one height, edge and radius */
+/* Text fields and menus share an edge and radius with multiline controls. */
 input[type="text"], input[type="password"], input[type="email"],
 input[type="number"], input[type="search"], input[type="url"],
 input[type="tel"], input[type="date"], input[type="time"],
@@ -510,7 +517,7 @@ input[type="datetime-local"], input:not([type]), select, textarea {
 	box-sizing: border-box;
 	max-width: 100%;
 	min-height: var(--control-height);
-	padding: 4px 10px;
+	padding: var(--control-pad-y, 4px) 10px;
 	border: 1px solid var(--border-color-input);
 	border-radius: var(--radius-sm);
 	background: var(--bg-color-input);
@@ -518,7 +525,11 @@ input[type="datetime-local"], input:not([type]), select, textarea {
 	font: inherit;
 	line-height: 1.45;
 }
-select { padding: 4px 8px; }
+select { padding: var(--control-pad-y, 4px) 8px; }
+/* The search widget reserves horizontal space for its icons. */
+:is(.page-panel, .right-frame) .ui_search input.ui_search_input {
+	padding-block: var(--control-pad-y);
+}
 /* Drop-down selects draw their own arrow, inset from the edge */
 select:not([multiple]):not([size]), select[size="1"]:not([multiple]) {
 	appearance: none;
@@ -579,10 +590,10 @@ input:disabled, select:disabled, textarea:disabled {
 }
 /* Checkboxes and radios in the accent color, with room after a label */
 input[type="checkbox"], input[type="radio"] {
-	width: 15px;
-	height: 15px;
+	width: 13px;
+	height: 13px;
 	margin: 0 5px 0 0;
-	vertical-align: -3px;
+	vertical-align: -2px;
 	accent-color: var(--accent-color);
 }
 input[type="checkbox"] + label, input[type="radio"] + label {
@@ -621,7 +632,7 @@ input.ui_submit, input.ui_button, input.ui_reset {
 	box-sizing: border-box;
 	min-height: var(--control-height);
 	margin: 1px 0;
-	padding: 5px 14px;
+	padding: var(--control-pad-y, 5px) 14px;
 	border: 1px solid var(--border-color-darker);
 	border-radius: var(--radius-sm);
 	background: var(--main-content);
@@ -737,7 +748,7 @@ input[type="reset"]:disabled, button:disabled {
 }
 :is(button, a, summary).ui_action.ui_action_large > .ui_action_content {
 	min-height: var(--control-height);
-	padding: 4px 12px;
+	padding: var(--control-pad-y, 4px) 12px;
 	font-size: 1em;
 }
 /* Interaction colors belong to the visible inner surface. */
@@ -828,6 +839,11 @@ input.ui_submit.danger:hover, button.danger:hover {
  * them as the footer bar keeps above and below them, whatever alignment
  * the core gave their cells; the spacer cells between them are dropped */
 table.ui_form_end_buttons { margin: 4px 0 var(--card-gap); }
+:where(.page-panel) :is(.ui_form_end_buttons, .ui_form_grouped_buttons)
+	:is(input[type="submit"], input[type="reset"], input[type="button"], button:not(.ui_action)) {
+	min-height: max(26px, var(--control-height));
+	padding-block-end: 1px;
+}
 table.ui_form_end_buttons > tbody > tr {
 	display: flex;
 	flex-wrap: wrap;
@@ -981,14 +997,13 @@ table.header > tbody > tr > td {
 }
 #headln2l br, #headln2r br { display: none; }
 #headln2l:empty, #headln2r:empty { display: none; }
-/* The module links beside the title are small buttons; the flex box
- * centers the icon and the text in the 26px height */
+/* Center the icon and label in header and toolbar buttons. */
 #headln2l a, #headln2r a, .page-action, .ui_links_row > a {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
 	box-sizing: border-box;
-	min-height: 26px;
+	min-height: min(26px, var(--control-height));
 	padding: 0 10px;
 	border: 1px solid var(--border-color-darker);
 	border-radius: var(--radius-sm);
@@ -999,6 +1014,10 @@ table.header > tbody > tr > td {
 	line-height: 1.333;
 	white-space: nowrap;
 	text-decoration: none;
+}
+.ui_links_row > a {
+	min-height: 21px;
+	padding-inline: 8px;
 }
 #headln2l a:hover, #headln2r a:hover, .page-action:hover,
 .ui_links_row > a:hover {
@@ -1228,7 +1247,7 @@ table.header:has(+ .ui_post_header) {
  * the icon and the text line are both as tall as one, so the three
  * center on one another whether the buttons share the text line or sit
  * under it */
-.ui_alert_box { --alert-button-height: 26px; }
+.ui_alert_box { --alert-button-height: min(26px, var(--control-height)); }
 .ui_alert_box:has(.ui_alert_actions) > .ui_alert_icon {
 	height: var(--alert-button-height);
 }
@@ -1436,7 +1455,7 @@ tr.ui_form_pair:has(> td.ui_form_value > .ui_select_switch:first-child > select:
  * Table row height is a minimum, so wrapped text and textareas can grow. */
 .ui_radio_table:has(input:not([type="radio"], [type="checkbox"], [type="hidden"]),
 	select, textarea, button) > tbody > tr {
-	height: 36px;
+	height: var(--radio-row-height, 36px);
 }
 .ui_radio_table:has(input:not([type="radio"], [type="checkbox"], [type="hidden"]),
 	select, textarea, button) > tbody > tr > td {
