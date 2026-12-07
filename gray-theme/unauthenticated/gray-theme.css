@@ -22,6 +22,9 @@
 	--font-size: 13px;
 	--radius: 8px;
 	--radius-sm: 6px;
+	/* The menu panel and the page panel beside it */
+	--radius-panel: 14px;
+	--panel-gutter: 10px;
 	--control-height: 32px;
 	/* Shared gap around the menu and between cards, buttons and blocks.
 	 * Light surfaces use a slightly tighter gap than dark surfaces.
@@ -1043,6 +1046,120 @@ table.header:has(+ .ui_post_header) {
 .ui_nav_link svg { vertical-align: middle; }
 .ui_nav_link_disabled { color: var(--text-color-disabled); }
 
+/* ---- Page panel ---- */
+/* A page with a title sits in one panel beside the menu panel, with the
+ * same edge and corners. The panel ends with the page content, and the
+ * return links stay on the ground under it. theme_prebody opens the panel
+ * and theme_footer closes it. */
+
+.page-panel {
+	/* Inset headings separately from the cards below them. */
+	--panel-pad-x: 20px;
+	--card-gap: 8px;
+	/* Cards inside the panel are outlined, not lifted */
+	--shadow: none;
+	box-sizing: border-box;
+	padding: 0 var(--panel-gutter) calc(var(--panel-gutter) - var(--card-gap));
+	background: var(--bg-color-frame);
+	border: 1px solid var(--border-color-panel);
+	border-radius: var(--radius-panel);
+}
+@media (max-width: 520px) {
+	.page-panel { --panel-pad-x: 12px; }
+}
+/* The title stays at the top as the page scrolls. Its divider spans the
+ * panel below the title and any subtitle. */
+.page-panel > table.header {
+	margin-top: 0;
+	margin-right: calc(-1 * var(--panel-gutter));
+	margin-bottom: var(--panel-gutter);
+	margin-left: calc(-1 * var(--panel-gutter));
+	padding: 12px var(--panel-pad-x) 8px;
+	background: var(--bg-color-frame);
+	border-radius: calc(var(--radius-panel) - 1px) calc(var(--radius-panel) - 1px) 0 0;
+}
+.page-panel > table.header:has(+ .ui_post_header) {
+	margin-bottom: 0;
+	padding-bottom: 2px;
+}
+.page-panel > .ui_post_header {
+	margin: 0 calc(-1 * var(--panel-gutter)) var(--panel-gutter);
+	padding: 0 var(--panel-pad-x) 8px calc(var(--panel-pad-x) + var(--title-inset) + 2px);
+}
+.page-panel > table.header:not(:has(+ .ui_post_header)),
+.page-panel > table.header + .ui_post_header {
+	border-bottom: 1px solid var(--border-color-light);
+}
+.page-panel > hr.ui_hr { margin-block: var(--card-gap); }
+/* Tabs run across the whole panel, so their line divides the title part
+ * from the page. The first tab's text lines up with the title. */
+:is(.page-panel, .page-panel > form) > div.ui_tabs {
+	margin-left: calc(-1 * var(--panel-gutter));
+	margin-right: calc(-1 * var(--panel-gutter));
+	margin-bottom: var(--panel-gutter);
+	padding: 0 calc(var(--panel-pad-x) + var(--title-inset) - 12px);
+	border-bottom-color: var(--border-color-light);
+}
+/* The open tab is part of the panel, never a box of its own */
+:is(.page-panel, .page-panel > form) > div.ui_tabs_box {
+	padding: 0;
+	background: none;
+	border: 0;
+}
+/* Forms with a heading and collapsible sections that are not inside
+ * another table are parts of the panel, not boxes in it: they reach its
+ * edges, a line above each divides them, and their headings line up with
+ * the title. Tables of rows keep their outlined card. */
+.page-panel :is(table.shrinkwrapper, details.ui_hidden_table_start):not(table *, details *, .ui_page *) {
+	box-sizing: border-box;
+	width: calc(100% + 2 * var(--panel-gutter));
+	margin: 0 calc(-1 * var(--panel-gutter));
+	background: none;
+	border: 0;
+	border-top: 1px solid var(--border-color-light);
+	border-radius: 0;
+}
+/* The first full-width form section sits directly against the title divider. */
+.page-panel > :is(table.header, table.header + p:empty, .ui_post_header) {
+	& + table.shrinkwrapper,
+	& + form.ui_form > table.shrinkwrapper:nth-child(1 of :not(input[type="hidden"], script, style)),
+	& + form.ui_form > div:nth-child(1 of :not(input[type="hidden"], script, style)) > details.ui_hidden_table_start:first-child {
+		margin-top: calc(-1 * var(--panel-gutter));
+		border-top: 0;
+	}
+}
+.page-panel table.shrinkwrapper:not(table *, details *, .ui_page *) > tbody > tr > td > table.ui_table > thead > tr > td {
+	padding: 9px var(--panel-pad-x) 6px calc(var(--panel-pad-x) + var(--title-inset));
+	border-bottom: 0;
+}
+.page-panel table.shrinkwrapper:not(table *, details *, .ui_page *) > tbody > tr > td > table.ui_table > tbody > tr.ui_table_body > td {
+	padding: 4px var(--panel-pad-x) 14px;
+}
+.page-panel details.ui_hidden_table_start:not(table *, details *, .ui_page *) > summary {
+	padding-inline: var(--panel-pad-x);
+	border-radius: 0;
+}
+.page-panel details[open].ui_hidden_table_start:not(table *, details *, .ui_page *) > summary {
+	border-bottom: 0;
+}
+.page-panel details.ui_hidden_table_start:not(table *, details *, .ui_page *) > table {
+	padding: 4px var(--panel-pad-x) 14px;
+}
+/* Buttons right after such parts end the form under a line of their own */
+.page-panel :is(table.shrinkwrapper, div:not([class]):has(> details.ui_hidden_table_start)):not(table *, details *, .ui_page *) + table.ui_form_end_buttons {
+	box-sizing: border-box;
+	width: calc(100% + 2 * var(--panel-gutter));
+	margin: 0 calc(-1 * var(--panel-gutter)) var(--card-gap);
+	padding: var(--card-gap) var(--panel-gutter) 0;
+	border-top: 1px solid var(--border-color-light);
+}
+/* A final button row already leaves space below the controls. Webmin can
+ * append scripts and an empty paragraph after the form. */
+.page-panel:has(> form.ui_form:nth-last-child(1 of :not(script, style, p:empty)) > table.ui_form_end_buttons:last-child) {
+	padding-bottom: 0;
+}
+.page-panel ~ .ui_footer_links { padding-inline-end: calc(var(--panel-gutter) + 1px); }
+
 /* ---- Notices ---- */
 
 .ui_alert_box, .alert {
@@ -1182,8 +1299,6 @@ table.header:has(+ .ui_post_header) {
 }
 
 /* ---- Cards ---- */
-/* Forms with a heading, tables of rows, collapsible sections, tab boxes
- * and icon grids all sit in the same card */
 
 /* Give modern widgets the theme's card spacing. Add the same gap after a
  * widget group followed by legacy page content. */
@@ -2031,7 +2146,7 @@ body.left-frame {
 	overflow-y: auto;
 	background: var(--bg-color-frame);
 	border: 1px solid var(--border-color-panel);
-	border-radius: 14px;
+	border-radius: var(--radius-panel);
 	box-shadow: 0 2px 6px var(--shadow-color);
 	color: var(--text-color);
 }
@@ -2889,21 +3004,24 @@ form.ui_form[action="uconfig.cgi"] {
 	gap: 6px 8px;
 	margin: 0 0 8px;
 }
-/* The terminal fills the frame under the header, and the page does not
- * scroll. The module sizes the terminal from the whole viewport with no
- * room for the header, so the page scrolled, and the scrollbar widened
- * the terminal past the frame. The 66px are the sticky header and its
- * margin; the rules outrank the module's own by specificity. */
+/* The terminal fills the page panel under the title, and the page does
+ * not scroll. The module sizes the terminal from the whole viewport with
+ * no room for the header, so the page scrolled, and the scrollbar widened
+ * the terminal past the frame. The 62px are the panel's two borders, the
+ * title and the gap under it; the page padding is above and under the
+ * panel, and the panel's side padding under the terminal, part of it as
+ * the terminal's own margin. The rules outrank the module's own by
+ * specificity. */
 body.xterm { overflow: hidden; }
 body.xterm #terminal {
 	box-sizing: border-box;
 	width: auto;
 	min-width: 0;
 	max-width: none;
-	height: calc(100vh - 66px - var(--card-gap));
+	height: calc(100vh - 2 * var(--page-pad-top) - 62px - var(--panel-pad-x));
 	min-height: 0;
 	max-height: none;
-	margin: 0;
+	margin: 0 0 var(--card-gap);
 	padding: 6px;
 	border: 0;
 	border-radius: var(--radius);
@@ -3084,8 +3202,9 @@ form[action="config_save.cgi"] #sortableTable2 > thead > tr > td {
 
 @media print {
 	body { background: #fff; color: #000; }
-	body > .header,
-	body > .header ~ center,
+	.page-panel { padding: 0; background: none; border: 0; }
+	:is(body, .page-panel) > .header,
+	:is(body, .page-panel) > .header ~ center,
 	.ui_form ~ a,
 	.ui_table a[href*=".cgi"],
 	.ui_form .ui_link,
@@ -3105,7 +3224,7 @@ form[action="config_save.cgi"] #sortableTable2 > thead > tr > td {
 		border-bottom: 2px solid #d9d9d9;
 		text-align: center;
 	}
-	body > .header ~ .ui_form[action*=".cgi"]:first-of-type { margin-top: -50px; }
+	:is(body, .page-panel) > .header ~ .ui_form[action*=".cgi"]:first-of-type { margin-top: -50px; }
 	pre { white-space: pre-wrap; }
 	a { word-break: break-word; }
 	a[href]:after { content: none; }

@@ -229,12 +229,18 @@ EOF
 
 # theme_prebody(header-args...)
 # Hides the module index link on Virtualmin pages, whose menu is already
-# in the left frame
+# in the left frame, and opens the panel of a page with a title
 sub theme_prebody
 {
 if (get_module_name() eq "virtual-server") {
 	# No need for Module Index link, as we have the left-side frame
 	$tconfig{'nomoduleindex'} = 1;
+	}
+if (@_ > 1) {
+	# The title and the page under it sit in one panel, which
+	# theme_footer closes before the return links
+	print "<div class='page-panel'>\n";
+	$main::gray_theme_page_panel = 1;
 	}
 }
 
@@ -622,6 +628,11 @@ for($i=0; $i+1<@_; $i+=2) {
 		push(@links, "<a href=\"$url\">".
 			     &text('main_return', $_[$i+1])."</a>");
 		}
+	}
+if ($main::gray_theme_page_panel) {
+	# The panel ends with the page, and the return links sit under it
+	print "</div>\n";
+	$main::gray_theme_page_panel = 0;
 	}
 if (@links) {
 	# Return links, with a chevron before the first
