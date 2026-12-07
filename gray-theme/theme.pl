@@ -625,8 +625,9 @@ for($i=0; $i+1<@_; $i+=2) {
 			$url = "/".get_module_name()."/$url";
 			}
 		$url = "@{[&get_webprefix()]}$url" if ($url =~ /^\//);
-		push(@links, "<a href=\"$url\">".
-			     &text('main_return', $_[$i+1])."</a>");
+		push(@links, "<a class='page-action' href=\"$url\">".
+			     &ui_svg_icon("chevron-left", { 'size' => 14 }).
+			     "<span>".&text('main_return', $_[$i+1])."</span></a>");
 		}
 	}
 if ($main::gray_theme_page_panel) {
@@ -635,10 +636,8 @@ if ($main::gray_theme_page_panel) {
 	$main::gray_theme_page_panel = 0;
 	}
 if (@links) {
-	# Return links, with a chevron before the first
 	print "<div class='ui_footer_links'>\n";
-	print &ui_svg_icon("chevron-left", { 'size' => 14 }),"\n";
-	print join(" <span class='ui_footer_sep'>|</span>\n", @links),"\n";
+	print join("\n", @links),"\n";
 	print "</div>\n";
 	}
 if (!$_[$i]) {
