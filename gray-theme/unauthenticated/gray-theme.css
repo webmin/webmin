@@ -1763,14 +1763,6 @@ tr.ui_radio_columns:has(> td > input:checked) > td {
 table.ui_columns.no-hover > tbody > tr:hover > td { background: transparent; }
 .ui_checked_columns .ui_checked_checkbox { min-width: 20px; }
 .ui_emptymsg { color: var(--text-color-muted); }
-/* The icon grid table, which also carries the main id, and the compact
- * tables some modules mark as simple */
-table#main {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-table#main td { padding: 4px; }
 .table-simple {
 	width: auto !important;
 	max-width: 100%;
@@ -1921,7 +1913,7 @@ form.ui_form > :is(input[type="submit"], input[type="button"], input[type="reset
  * editor, is one row of controls with the card gap under it, so it
  * never touches what follows. The core prints a script right after
  * every form end, so the next block may come after that script. */
-form:not(.menu-form):not(:has(table)):has(+ form, + table.wrapper, + table.shrinkwrapper, + script + form, + script + table.wrapper, + script + table.shrinkwrapper) {
+form:not(.menu-form):not(:has(table, .icons_table)):has(+ form, + table.wrapper, + table.shrinkwrapper, + script + form, + script + table.wrapper, + script + table.shrinkwrapper) {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -1929,57 +1921,57 @@ form:not(.menu-form):not(:has(table)):has(+ form, + table.wrapper, + table.shrin
 	margin: 0 0 var(--card-gap);
 }
 
-/* Icon grids (icons_table): the table is a grid of equal columns and
- * its cells the items, so the icons reflow as the page narrows instead
- * of squeezing their columns, and a partly filled last row keeps the
- * columns of the rows above; the empty cells that fill the last row are
- * dropped */
-div.wrapper:has(> table.icons_table) { padding: 8px; }
-table.icons_table {
+/* Up to four tiles per row. Short final rows keep the same column width. */
+.wrapper.icons_table {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-	box-sizing: border-box;
-	width: 100%;
+	--icon-column: max(180px, (100% - 3 * var(--panel-gutter)) / 4);
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--icon-column)), 1fr));
+	gap: var(--panel-gutter);
+	background: none;
+	border: 0;
+	box-shadow: none;
 }
-table.icons_table > tbody, table.icons_table > tbody > tr {
-	display: contents;
-}
-/* Each cell stacks the icon over its name, centered. The name is small
- * text in the text color, balanced over two lines when it wraps, and
- * takes the link color only on hover */
-table.icons_table > tbody > tr > td {
+[data-icon-tile] {
 	display: flex;
-	flex-direction: column;
 	align-items: center;
-	gap: 6px;
+	gap: 12px;
 	box-sizing: border-box;
-	/* The cell's own width attribute is a share of the old table, and
-	 * would shrink the cell to a sliver of its grid column */
-	width: auto;
 	min-width: 0;
-	padding: 12px 8px 14px;
-	text-align: center;
-}
-table.icons_table > tbody > tr > td:empty { display: none; }
-table.icons_table table {
-	display: table;
-	margin: 0;
-}
-table.icons_table a {
-	max-width: 100%;
+	min-height: 54px;
+	padding: 8px 12px;
+	border: 1px solid var(--border-color-light);
+	border-radius: var(--radius);
+	background: var(--main-content);
 	color: var(--text-color);
 	font-size: 13px;
 	font-weight: 500;
 	line-height: 1.35;
-	text-decoration: none;
-	text-wrap: balance;
-	overflow-wrap: break-word;
+	text-align: start;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
-table.icons_table a:hover {
+[data-icon-tile] img {
+	display: block;
+	flex: none;
+	object-fit: contain;
+}
+[data-icon-tile] img {
+	filter: grayscale(1) contrast(.75) brightness(1.15);
+	transition: filter .15s ease;
+}
+
+[data-icon-tile]:is(:hover, :focus-visible, :focus-within) img {
+	filter: none;
+}
+a[data-icon-tile]:hover {
+	background: var(--bg-color-hover);
 	color: var(--link-color);
 	text-decoration: none;
 }
-table.icons_table img { display: block; }
+a[data-icon-tile]:focus-visible {
+	outline: 2px solid var(--accent-color);
+	outline-offset: 2px;
+}
 
 /* ---- Tabs (ui_tabs_start) ---- */
 

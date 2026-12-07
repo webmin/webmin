@@ -53,49 +53,46 @@ EOL
 &footer(@args);
 }
 
+# theme_icons_table(&links, &titles, &icons, [columns], [attrs], [width],
+#                  [height], [&befores], [&afters])
+# Let the grid choose its columns from the space available in the module.
 sub theme_icons_table
 {
-my ($i, $need_tr);
-my $cols = $_[3] ? $_[3] : 4;
-my $per = int(100.0 / $cols);
-print "<div class='wrapper'>\n";
-print "<table id='main' width=100% cellpadding=5 class='icons_table'>\n";
-for($i=0; $i<@{$_[0]}; $i++) {
-	if ($i%$cols == 0) { print "<tr>\n"; }
-	print "<td width=$per% align=center valign=top>\n";
-	&generate_icon($_[2]->[$i], $_[1]->[$i], $_[0]->[$i],
-		       $_[4], $_[5], $_[6], $_[7]->[$i], $_[8]->[$i]);
-	print "</td>\n";
-        if ($i%$cols == $cols-1) { print "</tr>\n"; }
-        }
-while($i++%$cols) { print "<td width=$per%></td>\n"; $need_tr++; }
-print "</tr>\n" if ($need_tr);
-print "</table>\n";
+my ($links, $titles, $icons, $cols, $attrs, $width, $height, $befores, $afters) = @_;
+print "<div class='wrapper icons_table'>\n";
+for (my $i = 0; $i < @$links; $i++) {
+	&generate_icon($icons->[$i], $titles->[$i], $links->[$i],
+		       ref($attrs) ? $attrs->[$i] : $attrs, $width, $height,
+		       $befores->[$i], $afters->[$i]);
+	}
 print "</div>\n";
 }
 
+# theme_generate_icon(image, title, [link], [attrs], [width], [height],
+#                     [before-title], [after-title])
+# Render the same tile in module grids and individually placed icons.
 sub theme_generate_icon
 {
-my $w = !defined($_[4]) ? "width=48" : $_[4] ? "width=$_[4]" : "";
-my $h = !defined($_[5]) ? "height=48" : $_[5] ? "height=$_[5]" : "";
-if ($tconfig{'noicons'}) {
-	if ($_[2]) {
-		print "$_[6]<a href=\"$_[2]\" $_[3]>$_[1]</a>$_[7]\n";
-		}
-	else {
-		print "$_[6]$_[1]$_[7]\n";
-		}
+my ($image, $title, $link, $attrs, $width, $height, $before, $after) = @_;
+my $img = "";
+if (!$tconfig{'noicons'}) {
+	$width = 28 if (!defined($width));
+	$height = 28 if (!defined($height));
+	$img = "<img src='".&quote_escape($image)."' alt=''".
+	       ($width ? " width='".&quote_escape($width)."'" : "").
+	       ($height ? " height='".&quote_escape($height)."'" : "").">";
 	}
-elsif ($_[2]) {
-	print "<table><tr><td width=48 height=48>\n",
-	      "<a href=\"$_[2]\" $_[3]><img src=\"$_[0]\" alt=\"\" border=0 ",
-	      "$w $h></a></td></tr></table>\n";
-	print "$_[6]<a href=\"$_[2]\" $_[3]>$_[1]</a>$_[7]\n";
+my $href = "href='".&quote_escape($link)."'".($attrs ? " ".$attrs : "");
+if ($link && !$before && !$after) {
+	print "<a data-icon-tile $href>$img<span>$title</span></a>\n";
 	}
 else {
-	print "<table><tr><td width=48 height=48>\n",
-	      "<img src=\"$_[0]\" alt=\"\" border=0 $w $h>",
-	      "</td></tr></table>\n$_[6]$_[1]$_[7]\n";
+	# Keep checkboxes and secondary links outside the primary link.
+	if ($link) {
+		$title = "<a $href>$title</a>";
+		$img = "<a $href tabindex='-1' aria-hidden='true'>$img</a>" if ($img);
+		}
+	print "<div data-icon-tile>$img<span>$before$title$after</span></div>\n";
 	}
 }
 
