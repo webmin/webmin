@@ -539,6 +539,30 @@ is(() = $simple =~ /^ExecStart=/mg, 1,
    'non-oneshot multi-command service emits one shell ExecStart');
 like($simple, qr/^ExecStart=.* -c '\/bin\/one; \/bin\/two'$/m,
      'non-oneshot multi-command service joins commands through shell');
+unlike($simple, qr/^StandardInput=/m, 'standard input is not set by default');
+like($simple, qr/^\[Install\]\nWantedBy=multi-user\.target$/m,
+     'service without a target defaults to multi-user.target');
+
+# A service started by its socket reads the socket on standard input and is
+# never enabled on its own.
+my $activated = render_unit({
+    type => 'service',
+    description => 'Activated',
+    service => { start => '/usr/sbin/fcgiwrap -f' },
+    options => {
+        requires => 'activated.socket',
+        stdin => 'socket',
+        noinstall => 1,
+    },
+});
+like($activated, qr/^StandardInput=socket$/m, 'standard input written');
+unlike($activated, qr/^\[Install\]/m, 'noinstall leaves out the install section');
+is(render_socket_body({ listenstream => '/run/activated.sock',
+                        user => 'www-data', mode => '0600',
+                        removeonstop => 1 }),
+   "ListenStream=/run/activated.sock\nSocketUser=www-data\n".
+   "SocketMode=0600\nRemoveOnStop=yes\n",
+   'socket body removes the socket file on stop');
 
 my $timer_file = "$work/demo.timer";
 my $timer_data = render_unit({

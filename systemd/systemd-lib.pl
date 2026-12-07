@@ -1139,6 +1139,7 @@ return render_directive_body([
 	[ 'SocketUser', $opts->{'user'} ],
 	[ 'SocketGroup', $opts->{'group'} ],
 	[ 'SocketMode', $opts->{'mode'} ],
+	[ 'RemoveOnStop', $opts->{'removeonstop'} ? 'yes' : undef ],
 	[ 'Service', $opts->{'service'} ],
 	]);
 }
@@ -1370,6 +1371,7 @@ if (ref($opts)) {
 	$data .= "TimeoutStopSec=$opts->{'timeoutstopsec'}\n"
 		if ($opts->{'timeoutstopsec'});
 	$data .= "LimitNOFILE=$opts->{'limitnofile'}\n" if ($opts->{'limitnofile'});
+	$data .= "StandardInput=$opts->{'stdin'}\n" if ($opts->{'stdin'});
 	my $logout = format_output_value($opts->{'logstd'});
 	my $logerr = format_output_value($opts->{'logerr'});
 	$data .= "StandardOutput=$logout\n" if ($logout);
@@ -1410,12 +1412,14 @@ return $data;
 
 =head2 render_install_section(type, options)
 
-Returns the [Install] section for a unit when it has a target.
+Returns the [Install] section for a unit when it has a target. The noinstall
+option leaves it out, even for a service.
 
 =cut
 sub render_install_section
 {
 my ($type, $opts) = @_;
+return "" if ($opts->{'noinstall'});
 my $wantedby = $opts->{'wantedby'};
 $wantedby ||= "multi-user.target" if ($type eq "service");
 return "" if (!$wantedby);
