@@ -642,6 +642,25 @@ input.ui_submit, input.ui_button, input.ui_reset {
 	line-height: 1.45;
 	cursor: pointer;
 }
+:is(input, button).ui_chooser_button {
+	inline-size: var(--control-height);
+	padding-inline: 0;
+	margin-block: 0;
+}
+/* Leave room for the chooser and close the space emitted by some forms. */
+input:where([type="text"], :not([type])):has(+ .ui_chooser_button) {
+	max-inline-size: calc(100% - var(--control-height));
+	margin-inline-end: calc(var(--control-height) - 0.5em);
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+	vertical-align: middle;
+	& + .ui_chooser_button {
+		margin-inline-start: calc(-1 * var(--control-height));
+		border-start-start-radius: 0;
+		border-end-start-radius: 0;
+		vertical-align: middle;
+	}
+}
 input[type="submit"]:hover, input[type="button"]:hover,
 input[type="reset"]:hover, button:hover,
 input.ui_submit:hover, input.ui_button:hover, input.ui_reset:hover {
@@ -896,7 +915,7 @@ td.ui_buttons_label {
 	white-space: nowrap;
 }
 td.ui_buttons_label > input.ui_submit { margin-right: 10px; }
-td.ui_buttons_label input.ui_button { margin-left: 6px; }
+td.ui_buttons_label input.ui_button:not(.ui_chooser_button) { margin-left: 6px; }
 td.ui_buttons_label label { margin-right: 6px; }
 td.ui_buttons_value {
 	padding-left: 16px;
