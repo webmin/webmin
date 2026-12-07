@@ -1,4 +1,20 @@
 ## Changelog
+#### 2.681 (December, 2026)
+* Add socket activation options to systemd unit API
+* Add support for importing RFC4716 SSH public keys in Users and Groups when `ssh-keygen` is installed
+* Add detection for Pop!_OS 26.04
+* Fix Debian package upgrades started from Webmin potentially deleting the contents of `/tmp` when `/tmp/.webmin` was missing [#2952](https://github.com/webmin/webmin/issues/2952)
+* Fix failed PAM logins being accepted as another user when PAM conversation mode and PAM-only users were both enabled
+* Fix the LDAP Client saving the LDAP root password in a readable configuration file on systems that use a separate password file
+* Fix restricted URL downloads contacting blocked addresses before checking permissions, including after redirects
+* Fix to use only absolute directories when Webmin and Usermin search for programs and shared libraries
+* Fix to restrict safe users in Protected Web Directories to their own home directories by default
+* Fix Filesystem Backup restores accepting extra command options from users who lack permission to supply them
+* Fix temporary file collisions overwriting existing files or changing their permissions
+* Fix bulk process signals missing selected processes on FreeBSD and macOS or signaling every permitted process on Linux when none were selected
+* Fix action scripts running twice or receiving incomplete form values, and keep multiline object names on one line in the Actions Log
+* Fix Certbot requests ignoring the configured ACME account email address
+
 #### 2.680 (November 21, 2026)
 * Add TLS to fast RPC calls and file transfers on SSL servers, requiring remote peers to be upgraded first and rejecting unsupported peers or HTTPS-to-HTTP proxies without falling back to regular RPC
 * Add an SQLite database browser and editor with schema inspection, table management, row editing and direct SQL execution [forum.virtualmin.com/t/137508](https://forum.virtualmin.com/t/sqlite-database-browser-and-editor/137508/)
