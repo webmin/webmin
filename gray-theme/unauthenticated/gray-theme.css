@@ -80,8 +80,6 @@
 	/* Lines on the ground, such as under a tab row, dark enough to show
 	 * on it */
 	--border-color-ground: #00000055;
-	/* A rule on the ground. The dark palette uses the fainter card edge */
-	--border-color-rule: var(--border-color-ground);
 	--border-color-input: #bcbcbc;
 	--border-color-focused: #dbe5f5;
 
@@ -187,7 +185,6 @@
 		--border-color-frame: #2a2f36;
 		--border-color-darker: #4d545e;
 		--border-color-ground: var(--border-color-darker);
-		--border-color-rule: var(--border-color);
 		--border-color-input: #4d545e;
 		--border-color-focused: rgba(106, 168, 240, 0.3);
 		--text-color: #e6e8ea;
@@ -282,7 +279,6 @@ html[data-scheme="dark"] .menu-panel, body[data-scheme="dark"] .menu-panel {
 	--border-color-frame: #2a2f36;
 	--border-color-darker: #4d545e;
 	--border-color-ground: var(--border-color-darker);
-	--border-color-rule: var(--border-color);
 	--border-color-input: #4d545e;
 	--border-color-focused: rgba(106, 168, 240, 0.3);
 	--text-color: #e6e8ea;
@@ -410,7 +406,7 @@ hr {
 	height: 0;
 	margin: 12px 0;
 	border: 0;
-	border-top: 1px solid var(--border-color-rule);
+	border-top: 1px solid var(--border-color-light);
 }
 code, kbd, samp, tt, pre {
 	font-family: var(--font-family-mono);
@@ -889,12 +885,12 @@ table.ui_buttons_table {
 	width: 100%;
 	margin: 0 0 var(--card-gap);
 	background: var(--main-content);
-	border: 1px solid var(--border-color);
+	border: 1px solid var(--border-color-light);
 	border-radius: var(--radius);
 	box-shadow: var(--shadow);
 }
 tr.ui_buttons_row > td {
-	padding: 10px 16px;
+	padding: 6px 16px;
 	border-top: 1px solid var(--border-color-lighter);
 	vertical-align: middle;
 }
@@ -1482,8 +1478,18 @@ tr.ui_form_pair:has(> td.ui_form_value > .ui_select_switch:first-child > select:
 	height: var(--control-height);
 	vertical-align: middle;
 }
-/* Tables nested in a value cell are flush, radio tables apart */
+/* Plain layout tables add no space inside form values. */
 .ui_form_pair td table tr td { padding: 0; }
+/* Older directive editors place adjoining fields in a plain bordered table. */
+.ui_form_value > table[border]:not([border="0"]) {
+	display: inline-block;
+	max-width: 100%;
+	overflow-x: auto;
+	vertical-align: top;
+	border: 1px solid var(--border-color-light);
+	border-radius: var(--radius);
+	border-spacing: 6px 4px;
+}
 .ui_form_pair td table.ui_radio_table tr td,
 .ui_radio_table tr td { padding: 2px; }
 /* Give every radio option room for controls when any row has them.
@@ -1672,8 +1678,8 @@ table.ui_columns {
 table.ui_columns > thead > tr > td,
 table.ui_columns > tbody > tr.maintitle > td,
 tr.ui_columns_heads > td, tr.ui_columns_heading > td, tr.ui_columns_header > td {
-	padding: 8px 16px;
-	border-bottom: 1px solid var(--border-color);
+	padding: 6px 16px;
+	border-bottom: 1px solid var(--border-color-lighter);
 	font-size: 12px;
 	font-weight: 600;
 	color: var(--text-color-muted);
@@ -1714,6 +1720,11 @@ table.ui_columns > :is(thead, tbody) > tr > td:first-child {
 }
 table.ui_columns > :is(thead, tbody) > tr > td:last-child {
 	padding-right: var(--card-inset);
+}
+/* Keep headings aligned with the fields in embedded editable tables. */
+.ui_form_value table.ui_columns:has(> tbody > tr > td > :is(input:not([type="hidden"], [type="radio"], [type="checkbox"]), select, textarea))
+	> :is(thead, tbody) > tr > td {
+	padding: 6px 8px;
 }
 /* The first column, or the one after a checkbox, names the row and is
  * a little bolder; the checkbox column is as narrow as it can be, also
