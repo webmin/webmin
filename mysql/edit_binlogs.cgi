@@ -149,7 +149,7 @@ if ($curfile) {
 	print &ui_tabs_end_tab("mode", "purge");
 	}
 
-print &ui_tabs_end();
+print &ui_tabs_end(1);
 
 # Button to close the current log and start a new one, which gives backups
 # and log deletion a clean boundary to work with

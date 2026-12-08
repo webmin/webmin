@@ -121,7 +121,7 @@ print &ui_table_row(&kea_field_hlink('preferred-lifetime'),
 print &ui_table_end();
 print &ui_tabs_end_tab("mode", "advanced");
 
-print &ui_tabs_end();
+print &ui_tabs_end(1);
 
 my @buttons = $in{'new'} ? ([ "save", $text{'create'} ]) :
 			    ([ "save", $text{'save'} ],

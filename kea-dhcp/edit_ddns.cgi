@@ -96,7 +96,7 @@ print &ui_div($text{'logging_desc'});
 print &ui_subheading($text{'logging_loggers'});
 &kea_logger_rows($root->{'loggers'}, "log_");
 print &ui_tabs_end_tab("mode", "logging");
-print &ui_tabs_end();
+print &ui_tabs_end(1);
 
 print &ui_form_end([ [ "save", $text{'save'} ] ]);
 &ui_print_footer("index.cgi?mode=ddns", $text{'index_return'});

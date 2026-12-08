@@ -80,7 +80,7 @@ if (@tabs) {
 		print &ui_tabs_end_tab("mode", "services");
 		}
 
-	print &ui_tabs_end();
+	print &ui_tabs_end(1);
 	}
 
 &print_action_buttons();

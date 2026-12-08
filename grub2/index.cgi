@@ -67,7 +67,7 @@ if ($access{'view'}) {
 	&print_custom_tab(\%access);
 	print &ui_tabs_end_tab("mode", "custom");
 
-	print &ui_tabs_end();
+	print &ui_tabs_end(1);
 	}
 
 &print_action_buttons(\%access);

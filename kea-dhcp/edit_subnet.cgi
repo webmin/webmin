@@ -133,7 +133,7 @@ foreach my $k ('next-server', 'server-hostname', 'boot-file-name') {
 print &ui_table_end();
 print &ui_tabs_end_tab("mode", "advanced");
 
-print &ui_tabs_end();
+print &ui_tabs_end(1);
 
 my @buttons = $in{'new'} ? ([ "save", $text{'create'} ]) :
 			    ([ "save", $text{'save'} ],

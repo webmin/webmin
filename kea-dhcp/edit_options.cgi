@@ -241,7 +241,7 @@ if ($ver == 4) {
 	}
 print &ui_table_end();
 print &ui_tabs_end_tab("mode", "advanced");
-print &ui_tabs_end();
+print &ui_tabs_end(1);
 
 print &ui_form_end([ [ "save", $text{'save'} ] ]);
 &ui_print_footer("index.cgi?mode=dhcp$ver", $text{'index_return'});
