@@ -3333,6 +3333,10 @@ h3[data-fatal-error-text], h3.err-head[data-fatal-error-text] {
 	white-space: normal;
 	overflow-wrap: break-word;
 }
+/* The error message or call stack that ends a panel has no bottom margin. */
+.page-panel > :is(h3[data-fatal-error-text], table.err-stack):nth-last-child(1 of :not(hr, br, script, style)) {
+	margin-bottom: 0;
+}
 h3.ui_login_message {
 	display: flex;
 	box-sizing: border-box;
