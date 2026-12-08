@@ -1671,6 +1671,31 @@ tr.ui_form_field > .ui_form_value:only-child { grid-column: 1 / -1; }
 }
 /* Plain layout tables add no space inside form values. */
 .ui_form_pair td table tr td { padding: 0; }
+/* The schedule chooser that older pages print in a plain bordered table is
+ * drawn like a table card. */
+table:not(.ui_columns):has(> tbody > tr > td > input[name="all_mins"]) {
+	border: 1px solid var(--border-color-light);
+	border-radius: var(--radius);
+	background: var(--main-content);
+	& > tbody > tr > td {
+		padding: 4px 16px 4px var(--card-inset);
+		vertical-align: top;
+	}
+	/* The simple schedule row and the column headings end with a line. */
+	& > tbody > tr:is([data-schedule-tr], :has(> td > b:only-child)) > td {
+		padding-block: 6px;
+		border-bottom: 1px solid var(--border-color-lighter);
+		vertical-align: middle;
+	}
+	& > tbody > tr:has(> td > b:only-child) > td {
+		font-size: 12px;
+		color: var(--text-color-muted);
+	}
+	/* The lists of values sit under their two choices. */
+	& > tbody > tr > td > table { margin-top: 4px; }
+	& > tbody > tr > td > table td { padding: 0 4px 0 0; }
+	& > tbody > tr:last-child > td { padding-bottom: 8px; }
+}
 /* Older directive editors place adjoining fields in a plain bordered table. */
 .ui_form_value > table[border]:not([border="0"]) {
 	display: inline-block;
