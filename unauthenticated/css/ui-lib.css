@@ -191,6 +191,14 @@
 .ui_tip[data-tooltip][aria-label]:is(:hover, :focus-within)::after {
 	display: block;
 }
+/* A help mark's tooltip is centered on it. */
+.ui_help.ui_tip[data-tooltip][aria-label]::before {
+	left: 50%;
+	translate: -50% 0;
+}
+.ui_help.ui_tip[data-tooltip][aria-label]::after {
+	left: calc(50% - 4px);
+}
 /* A hovered row takes priority over the checkbox that still has focus. */
 .ui_multi:has(.ui_tip:hover) .ui_tip:not(:hover)::before,
 .ui_multi:has(.ui_tip:hover) .ui_tip:not(:hover)::after {
@@ -225,6 +233,16 @@
 		left: clamp(calc(anchor(--ui-tip-box left) + 8px),
 			calc(anchor(left) + 12px), calc(anchor(--ui-tip-box right) - 16px));
 		position-visibility: anchors-visible;
+	}
+	.ui_help.ui_tip[data-tooltip][aria-label]::before {
+		left: 0;
+		right: 0;
+		justify-self: anchor-center;
+		translate: none;
+		position-try-fallbacks: --ui-tip-below;
+	}
+	.ui_help.ui_tip[data-tooltip][aria-label]::after {
+		left: calc(anchor(center) - 4px);
 	}
 	/* Point list descriptions at the checkbox, whose size varies by theme.
 	 * Leave room beside it for the bubble's rounded corner. */

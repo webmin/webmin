@@ -155,6 +155,7 @@
  * mark it dark. Both also name the menu panel, so they outrank the blue
  * menu palette of gray-theme-menu-navi-blue.css. */
 @media (prefers-color-scheme: dark) {
+	html:not([data-scheme="light"]) > #gray_field_help,
 	html:not([data-scheme="light"]) body:not([data-scheme="light"]),
 	html:not([data-scheme="light"]) body:not([data-scheme="light"]) .menu-panel {
 		color-scheme: dark;
@@ -249,6 +250,7 @@
 		background: #15171b;
 	}
 }
+html[data-scheme="dark"] > #gray_field_help,
 html[data-scheme="dark"] body, body[data-scheme="dark"],
 html[data-scheme="dark"] .menu-panel, body[data-scheme="dark"] .menu-panel {
 	color-scheme: dark;
@@ -2195,25 +2197,34 @@ div.ui_tabs_box:has(
 
 /* ---- Help bubbles and tooltips ---- */
 
-.ui_help {
-	display: inline-block;
-	margin: 0 0 0 5px;
-	font-size: 10px;
-	line-height: 14px;
-	min-width: 14px;
-	text-align: center;
-	color: var(--text-color-inverse);
-	background: var(--text-color-muted);
-	border-radius: 50%;
-	cursor: help;
-	vertical-align: super;
-	opacity: 0.8;
+/* A field label that opens help is plain text with a help mark after it.
+ * Help marks are small outlined circles. */
+.ui_form_label a[href*="/help.cgi/"] {
+	color: inherit;
+	text-decoration: none;
+	&::after { content: "?" / ""; }
 }
-.ui_help samp { font: inherit; }
-/* Help bubbles show while the mouse is over their cell; the one next to
- * a form label always shows */
+.ui_form_label a[href*="/help.cgi/"]::after,
+.ui_help.ui_tip[data-tooltip][aria-label] {
+	display: inline-block;
+	width: 1em;
+	margin-inline-start: 0.5em;
+	vertical-align: 1px;
+	border: 1px solid currentColor;
+	border-radius: 50%;
+	color: var(--text-color-muted);
+	font-size: 0.67em;
+	line-height: 1;
+	text-align: center;
+}
+.ui_help.ui_tip { cursor: help; }
+/* Help bubbles show while the mouse is over their cell. Next to a form
+ * label they show while the mouse or the focus is in the row. */
 tr:has(.ui_help) td:not(:hover) .ui_help { visibility: hidden; }
-tr:has(.ui_help) td.ui_form_label .ui_help { visibility: visible; }
+tr:is(:hover, :focus-within) > td.ui_form_label .ui_help { visibility: visible; }
+tr:not(:hover, :focus-within) > .ui_form_label a[href*="/help.cgi/"]::after {
+	visibility: hidden;
+}
 td:not(:hover) .ui_link_help { visibility: hidden; }
 .ui_link_help {
 	display: initial;
@@ -2250,7 +2261,7 @@ td:not(:hover) .ui_link_help { visibility: hidden; }
 	/* Keep a tooltip near the top above the sticky page header. */
 	z-index: 10;
 }
-[data-tooltip][aria-label]:not(.ui_tip)::before {
+[data-tooltip][aria-label]:not(.ui_tip):hover::before {
 	content: attr(aria-label);
 	position: absolute;
 	bottom: calc(15px + 100%);
@@ -2887,6 +2898,41 @@ body#popup:not(.left-frame):not(.right-frame) {
 	padding: 8px;
 	font-size: 12.5px;
 }
+/* The field help dialog shows a spinner in its title until the help page
+ * has loaded. */
+#gray_field_help {
+	font-size: var(--font-size);
+}
+#gray_field_help .ui_dialog_head {
+	align-items: center;
+}
+#gray_field_help .ui_dialog_titles {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+#gray_field_help:not([aria-busy]) .ui_progress_ring,
+#gray_field_help[aria-busy] .ui_dialog_body {
+	display: none;
+}
+#gray_field_help[aria-busy] .ui_dialog_head {
+	border-bottom: 0;
+}
+#gray_field_help iframe {
+	display: block;
+	width: 100%;
+	max-height: 55vh;
+	border: 0;
+}
+body#popup.gray-help-content:not(.left-frame):not(.right-frame) {
+	display: flow-root;
+	padding: 0;
+	background: var(--main-content);
+	overflow-wrap: anywhere;
+}
+/* The dialog supplies its own heading and outer border. */
+.gray-help-content > .ui_subheading:first-of-type,
+.gray-help-content > hr:last-child { display: none; }
 body#popup:not(.left-frame):not(.right-frame) input:not([type="checkbox"]):not([type="radio"]),
 body#popup:not(.left-frame):not(.right-frame) select,
 body#popup:not(.left-frame):not(.right-frame) button {

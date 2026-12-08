@@ -461,8 +461,8 @@ return <<'EOF';
 <script type='text/javascript'>
 (function() {
 var menu = null;
-try { if (parent != window) menu = parent.frames['left']; } catch(e) { }
-if (!menu || menu == window) return;
+try { if (parent.frames['right'] === window) menu = parent.frames['left']; } catch(e) { }
+if (!menu) return;
 function tell(name) { try { if (menu[name]) menu[name](); } catch(e) { } }
 window.addEventListener('pagehide', function() { tell('rightLoading'); });
 window.addEventListener('DOMContentLoaded', function() { tell('rightLoaded'); });
@@ -535,6 +535,30 @@ return @st ? $st[9] : &get_webmin_version();
 sub theme_popup_prehead
 {
 return &theme_prehead();
+}
+
+# theme_hlink(text, page, [module], [width], [height])
+# Keep a direct help URL for opening the topic separately.
+sub theme_hlink
+{
+my ($txt, $page, $mod) = @_;
+$mod ||= &get_module_name();
+$main::gray_theme_has_help = 1;
+return &ui_tag('a', $txt, { 'class' => 'gray_field_help',
+	'href' => &get_webprefix()."/help.cgi/$mod/$page",
+	'target' => 'help', 'aria-haspopup' => 'dialog' });
+}
+
+# theme_ui_help(title)
+# Show inline help in the tooltip other widgets use, which stays inside
+# the window.
+sub theme_ui_help
+{
+my ($title) = @_;
+$main::gray_theme_has_tip = 1;
+return &ui_tag('span', '?', { 'class' => 'ui_help ui_tip', 'tabindex' => 0,
+	'role' => 'img', 'aria-label' => &html_strip($title),
+	'data-tooltip' => undef });
 }
 
 # theme_file_chooser_button(input, type, [form], [chroot], [addmode])
@@ -654,6 +678,23 @@ if ($main::gray_theme_page_panel) {
 	# The panel ends with the page, and the return links sit under it
 	print "</div>\n";
 	$main::gray_theme_page_panel = 0;
+	}
+if ($main::gray_theme_has_help) {
+	# All field links on the page share one information dialog.
+	print &ui_page_assets();
+	print &ui_dialog({ 'id' => 'gray_field_help', 'title' => $text{'ui_page_help'},
+		'icon' => 'info-circle', 'width' => '44em',
+		'body' => &ui_progress(undef, { 'ring' => 1, 'indeterminate' => 1,
+						'size' => 16 }) });
+	print &ui_tag('script', undef, { 'defer' => undef,
+		'src' => &get_webprefix()."/unauthenticated/field-help.js?".
+			 &theme_asset_key('field-help.js') });
+	$main::gray_theme_has_help = 0;
+	}
+if ($main::gray_theme_has_tip) {
+	# Tooltips need only the widget stylesheet.
+	print &ui_page_assets({ 'nojs' => 1 });
+	$main::gray_theme_has_tip = 0;
 	}
 if (@links) {
 	print "<div class='ui_footer_links'>\n";
