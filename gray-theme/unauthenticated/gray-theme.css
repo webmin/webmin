@@ -2771,7 +2771,7 @@ body.right-frame { padding: 0; }
 }
 .right-frame .ui_page_title {
 	font-size: 22px;
-	font-weight: 700;
+	font-weight: 600;
 	letter-spacing: -0.3px;
 }
 .right-frame .ui_page_desc {
@@ -2815,7 +2815,7 @@ body.right-frame { padding: 0; }
 }
 .tile .ui_stat_value {
 	font-size: 26px;
-	font-weight: 700;
+	font-weight: 600;
 	letter-spacing: -0.3px;
 }
 .tile .ui_stat_desc {
@@ -2917,7 +2917,7 @@ details.section > .section-body > .ui_grid:has(> .ui_card) {
 .section .ui_stats .ui_stat:last-child { border-right: 0; }
 .section .ui_stats .ui_stat_value {
 	font-size: 24px;
-	font-weight: 700;
+	font-weight: 600;
 }
 .section .ui_stats .ui_stat_label {
 	font-weight: 400;
