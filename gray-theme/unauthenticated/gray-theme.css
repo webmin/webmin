@@ -1360,6 +1360,8 @@ table.header:has(+ .ui_post_header) {
 	margin-top: var(--card-gap);
 	padding-inline-end: calc(var(--panel-gutter) + 1px);
 }
+/* Links a page leaves inside the panel keep the usual gap under them. */
+.page-panel .ui_footer_links { margin-bottom: var(--card-gap); }
 
 /* ---- Notices ---- */
 
