@@ -47,6 +47,10 @@
 		});
 		if (!chooser) return;
 		doc.body?.classList.add('gray-chooser-content');
+		// The theme draws a line before a list in a second column.
+		if (view.frameElement?.closest('frameset[cols] > :not(:first-child)')) {
+			doc.body?.classList.add('gray-chooser-column');
+		}
 		// A click in a list can change what the footer shows.
 		doc.addEventListener('click', () => setTimeout(() => sync?.(), 0));
 		for (const inner of doc.querySelectorAll('frame')) {
@@ -59,14 +63,17 @@
 
 	// The buttons at the bottom of a chooser are in a frame of their own.
 	// The dialog shows them as its footer, where each control stands in for
-	// one in that frame, and hides the frame.
+	// one in that frame, and hides the frame. Frame borders are removed,
+	// since the theme draws its own lines.
 	const footer = view => {
 		const bar = view.document.querySelector('frame[scrolling="no"]');
 		const set = bar?.parentElement;
 		if (!bar?.contentDocument || !set?.rows) return;
 		set.rows = set.rows.replace(/[^,]*$/, '0');
-		set.setAttribute('border', '0');
-		set.setAttribute('frameborder', '0');
+		for (const frames of view.document.querySelectorAll('frameset')) {
+			frames.setAttribute('border', '0');
+			frames.setAttribute('frameborder', '0');
+		}
 		foot = dialog.ownerDocument.createElement('footer');
 		foot.className = 'ui_dialog_foot';
 		const texts = [];

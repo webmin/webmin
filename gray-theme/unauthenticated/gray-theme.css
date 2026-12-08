@@ -3077,6 +3077,13 @@ body#popup:not(.left-frame):not(.right-frame) > font[size="+1"]:has(+ table) {
 body#popup:not(.left-frame):not(.right-frame) > :is(b, font[size="+1"]) + table {
 	margin-top: 5px;
 }
+/* A list in a chooser's second column has a line along its left edge,
+ * running the full height of its frame. */
+body#popup.gray-chooser-column:not(.left-frame):not(.right-frame) {
+	box-sizing: border-box;
+	min-height: 100vh;
+	box-shadow: inset 1px 0 var(--border-color-light);
+}
 /* The chooser's own buttons, with any field before them, are the footer.
  * They are joined into one control, with the path field if there is one. */
 #gray_frame_dialog .ui_dialog_foot {
