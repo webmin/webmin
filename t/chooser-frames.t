@@ -18,7 +18,8 @@ foreach my $name ('chooser_top', 'chooser_opener', 'chooser_close',
 	}
 
 foreach my $script ('chooser.cgi', 'user_chooser.cgi', 'group_chooser.cgi',
-		    'module_chooser.cgi', 'date_chooser.cgi') {
+		    'module_chooser.cgi', 'date_chooser.cgi',
+		    'useradmin/my_group_chooser.cgi') {
 	open(my $fh, '<', "$root/$script") or die "$script: $!";
 	my $src = do { local $/; <$fh> };
 	close($fh);
