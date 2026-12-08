@@ -377,14 +377,18 @@ body {
 	text-align: start;
 }
 /* Kept at type-selector specificity, so that a class on a link can
- * recolor it and the body's link attributes are ignored */
-a {
+ * recolor it and the body's link attributes are ignored. Anchors without
+ * an address stay plain text. */
+a:where(:any-link) {
 	color: var(--link-color);
 	text-decoration: none;
 }
-a:hover {
+a:where(:any-link):hover {
 	color: var(--link-color-hover);
 	text-decoration: underline;
+}
+a:where(:not(:any-link)) {
+	cursor: default;
 }
 /* Element defaults */
 img, a img { border: 0; }
