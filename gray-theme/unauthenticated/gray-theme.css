@@ -2741,9 +2741,9 @@ details.menu-cat[open] { margin-bottom: 4px; }
 .menu-html img { max-width: 100%; }
 
 /* ---- System information page (right.cgi) ---- */
-/* The page is a widget page: its header holds the title, the operating
- * system and time, and the module links as buttons; then tiles, then
- * the information blocks as collapsible cards. */
+/* The page is a widget page: its header card holds the title, the
+ * operating system and time, and the module links as buttons and a menu;
+ * then tiles, then the information blocks as collapsible cards. */
 
 body.right-frame { padding: 0; }
 /* Blocks are spaced by the widget page gap alone. The margins are set
@@ -2751,22 +2751,22 @@ body.right-frame { padding: 0; }
  * widget stylesheet's sibling gap. */
 .right-frame .ui_page.page {
 	--ui-gap: var(--card-gap);
-	padding: 0 var(--page-pad-x) var(--page-pad-bottom);
+	padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom);
 }
 .right-frame .ui_page.page > * { margin: 0; }
 .right-frame .ui_page.page > * + * { margin-top: var(--ui-gap); }
-/* The header bleeds over the page padding; its selector outranks the
- * margin reset above */
+/* The header is a card that stays at the top as the page scrolls. */
 .right-frame .ui_page.page > .ui_page_head {
 	position: sticky;
 	top: 0;
 	z-index: 5;
 	align-items: center;
-	margin: 0 calc(-1 * var(--page-pad-x)) 12px;
-	padding: 14px var(--page-pad-x) 12px;
-	background: var(--bg-color);
+	padding: 12px 16px;
+	background: var(--main-content);
+	border: 1px solid var(--border-color);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
 }
-.right-frame .ui_page_titles { padding-left: var(--title-inset); }
 .right-frame .ui_page_title {
 	font-size: 22px;
 	font-weight: 700;
@@ -2774,7 +2774,6 @@ body.right-frame { padding: 0; }
 }
 .right-frame .ui_page_desc {
 	margin-top: 4px;
-	padding-left: 2px;
 	color: var(--text-color-desc);
 }
 .right-frame .ui_page_actions {
@@ -2782,6 +2781,14 @@ body.right-frame { padding: 0; }
 	gap: 8px;
 	padding-top: 0;
 }
+/* The menu button matches the link buttons beside it. */
+.right-frame .ui_page_actions .ui_dropdown_toggle > .ui_action_content {
+	min-height: min(26px, var(--control-height));
+	padding: 0 6px;
+	border-color: var(--border-color-darker);
+	background: var(--main-content);
+}
+.right-frame .ui_page_actions .ui_dropdown_text { white-space: nowrap; }
 .page-action svg { color: var(--text-color-muted); }
 
 /* Tiles: one figure per card, with its label above and a bar under it.

@@ -28,14 +28,16 @@ if ($redir) {
 # The body class selects the right frame styles
 our $gray_theme_body_class = 'right-frame';
 &popup_header($text{'left_home'});
+print &ui_page_assets();
 
 # Links from modules become the page actions, with an icon where the
-# link is a known one
+# link is a known one. Refreshing and configuring stay as buttons, and
+# the rest go into a menu.
 my @links = grep { $_->{'type'} eq 'link' } @info;
 @info = grep { $_->{'type'} ne 'link' } @info;
-unshift(@links, { 'link' => 'edit_right.cgi',
-	          'desc' => $text{'right_edit'} });
-my @actions;
+push(@links, { 'link' => 'edit_right.cgi',
+	       'desc' => $text{'right_edit'} });
+my (@actions, @more);
 foreach my $l (@links) {
 	my $lnk = $l->{'link'};
 	$lnk = &get_webprefix().$lnk
@@ -47,13 +49,28 @@ foreach my $l (@links) {
 	my $target = !$l->{'target'} ? undef :
 		     $l->{'target'} eq 'new' ? '_blank' :
 		     $l->{'target'} eq 'window' ? '_top' : undef;
-	push(@actions, &ui_tag('a',
-		($icon ? &ui_svg_icon($icon, { 'size' => 15 }) : "").
-		&ui_tag('span', $l->{'desc'}),
-		{ 'class' => 'ui_link page-action',
-		  'href' => $lnk,
-		  'target' => $target }));
+	if ($icon && $icon =~ /^(gear|refresh)$/) {
+		# A button in the header
+		push(@actions, &ui_tag('a',
+			&ui_svg_icon($icon, { 'size' => 15 }).
+			&ui_tag('span', $l->{'desc'}),
+			{ 'class' => 'ui_link page-action',
+			  'href' => $lnk,
+			  'target' => $target }));
+		}
+	else {
+		# An entry in the menu
+		push(@more, { 'label_html' => $l->{'desc'},
+			      'href' => $lnk,
+			      'icon' => $icon,
+			      'attrs' => $target ? { 'target' => $target }
+						 : undef });
+		}
 	}
+# The menu is left out when every link is a button
+push(@actions, &ui_dropdown(undef, \@more,
+	{ 'icon' => 'ellipsis', 'caret' => 0, 'align' => 'end',
+	  'title' => $text{'right_more'} })) if (@more);
 
 # The system status block supplies the tiles at the top and the line
 # under the title. Its rows are found by their labels, in the language
@@ -115,7 +132,6 @@ if ($sysinfo) {
 	}
 
 # The page area, with its title, subtitle and actions
-print &ui_page_assets({ 'nojs' => 1 });
 print &ui_page_start({ 'title' => $text{'left_home'},
 		       'desc_html' => @subtitle ? join(" &middot; ", @subtitle)
 						: undef,
