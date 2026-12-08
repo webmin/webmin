@@ -6135,6 +6135,7 @@ sub html_strip
 {
 my ($tmp) = @_;
 $tmp =~ s/<[^>]*>//g;
+$tmp =~ s/<[^>]*$//g;
 return $tmp;
 }
 
