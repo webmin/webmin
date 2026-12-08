@@ -1551,6 +1551,10 @@ td:not([class]):has(> table.wrapper) + td:not([class]):has(> table.wrapper) {
  * their natural width is wider than the available content area. */
 table.wrapper:has(> tbody > tr > td > .ui_columns_scroll) {
 	table-layout: fixed;
+	/* The scroll area takes the card's corners, so a highlighted row is
+	 * rounded with them. */
+	& > tbody, & > tbody > tr, & > tbody > tr > td,
+	& > tbody > tr > td > .ui_columns_scroll { border-radius: inherit; }
 }
 .ui_columns_scroll {
 	width: 100%;
@@ -1960,7 +1964,11 @@ table.sortable > tbody > tr > td {
 	color: var(--text-color);
 	vertical-align: middle;
 }
-table.ui_columns > tbody > tr:last-child > td { border-bottom: 0; }
+/* The last row shown has no line under it, also when a filter hides the
+ * rows after it. */
+table.ui_columns > tbody > tr:not(:has(~ tr:not([style*="display: none"]))) > td {
+	border-bottom: 0;
+}
 /* The first and the last cell of every row keep the card's side inset, so
  * titles, headings, checkboxes and text start on one line with the buttons
  * of the toolbar above them */
