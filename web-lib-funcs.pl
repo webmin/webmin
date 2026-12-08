@@ -3022,6 +3022,45 @@ $rv .= ">";
 return $rv;
 }
 
+=head2 chooser_window_javascript()
+
+Returns a script block for the pages of a chooser. A chooser normally runs in
+a popup window, but a page can also show one in a frame. The script defines
+chooser_top, the outermost window of the chooser itself, chooser_opener, which
+holds the fields to fill in, and chooser_close(), which ends the chooser. A
+page that frames a chooser sets chooserOpener and chooserClose on the frame
+element.
+
+=cut
+sub chooser_window_javascript
+{
+return <<'EOF';
+<script type='text/javascript'>
+var chooser_top = window;
+try {
+	// Frames of one chooser share its script, unlike a page around it
+	while (chooser_top.parent != chooser_top &&
+	       chooser_top.parent.location.pathname == location.pathname) {
+		chooser_top = chooser_top.parent;
+		}
+	}
+catch (e) { }
+var chooser_frame = chooser_top.frameElement;
+var chooser_opener = chooser_frame && chooser_frame.chooserOpener ||
+		     chooser_top.opener;
+function chooser_close()
+{
+if (chooser_frame && chooser_frame.chooserClose) {
+	chooser_frame.chooserClose();
+	}
+else {
+	chooser_top.close();
+	}
+}
+</script>
+EOF
+}
+
 =head2 popup_window_link(url, title, width, height, scrollbar, &field-mappings)
 
 Returns HTML for a link that will popup a chooser window of some kind. The

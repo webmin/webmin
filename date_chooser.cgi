@@ -26,6 +26,7 @@ if ($in{'day'} > $daysin[$in{'month'}]) {
 $tm = timelocal(0, 0, 12, $in{'day'}, $in{'month'}, $in{'year'});
 
 &popup_header($text{'chooser_date'});
+print &chooser_window_javascript();
 $uday = &urlize($in{'day'});
 $umonth = &urlize($in{'month'});
 $uyear = &urlize($in{'year'});
@@ -41,10 +42,10 @@ location = "date_chooser.cgi?day=$uday&month=$umonth&year="+(y.selectedIndex+$in
 }
 function newday(d)
 {
-opener.dfield.value = d;
-opener.mfield.selectedIndex = $umonth;
-opener.yfield.value = $uyear;
-close();
+chooser_opener.dfield.value = d;
+chooser_opener.mfield.selectedIndex = $umonth;
+chooser_opener.yfield.value = $uyear;
+chooser_close();
 }
 </script>
 <form><table border width=100%>

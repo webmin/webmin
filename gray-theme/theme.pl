@@ -562,8 +562,8 @@ return &ui_tag('span', '?', { 'class' => 'ui_help ui_tip', 'tabindex' => 0,
 }
 
 # theme_file_chooser_button(input, type, [form], [chroot], [addmode])
-# Returns a button that opens the file chooser, in a window large enough
-# for the theme's controls unless the Webmin configuration sets a size
+# Returns a button that opens the file chooser, large enough for the
+# theme's controls unless the Webmin configuration sets a size
 sub theme_file_chooser_button
 {
 my ($input, $type, $form, $chroot, $add) = @_;
@@ -571,13 +571,11 @@ $chroot = "/" if (!defined($chroot));
 $add = int($add);
 my ($w, $h) = (560, 500);
 ($w, $h) = split(/x/, $gconfig{'db_sizefile'}) if ($gconfig{'db_sizefile'});
-return "<input type='button' class='ui_button ui_chooser_button' ".
-       "onClick='ifield = form.$input; chooser = window.open(\"".
-       &get_webprefix()."/chooser.cgi?add=$add&type=$type&chroot=$chroot".
-       "&file=\"+encodeURIComponent(ifield.value), \"chooser\", ".
-       "\"toolbar=no,menubar=no,scrollbars=no,resizable=yes,".
-       "width=$w,height=$h\"); chooser.ifield = ifield; ".
-       "window.ifield = ifield' value=\"...\">\n";
+return &theme_chooser_button(
+	&get_webprefix()."/chooser.cgi?add=$add&type=".&urlize($type).
+	"&chroot=".&urlize($chroot),
+	$w, $h, [ [ "ifield", $input, "file" ] ],
+	{ 'title' => $text{$type == 1 ? 'chooser_title2' : 'chooser_title1'} });
 }
 
 # theme_user_chooser_button(input, multiple, [form])
@@ -585,7 +583,8 @@ return "<input type='button' class='ui_button ui_chooser_button' ".
 sub theme_user_chooser_button
 {
 my ($input, $multi) = @_;
-return &theme_chooser_button("user_chooser.cgi", "user", $input, $multi);
+return &theme_list_chooser_button("user_chooser.cgi", "user", $input, $multi,
+				  'users_title');
 }
 
 # theme_group_chooser_button(input, multiple, [form])
@@ -593,32 +592,104 @@ return &theme_chooser_button("user_chooser.cgi", "user", $input, $multi);
 sub theme_group_chooser_button
 {
 my ($input, $multi) = @_;
-return &theme_chooser_button("group_chooser.cgi", "group", $input, $multi);
+return &theme_list_chooser_button("group_chooser.cgi", "group", $input, $multi,
+				  'groups_title');
 }
 
-# theme_chooser_button(script, param, input, multiple)
-# Returns the button shared by the user and group choosers. The multiple
-# selection window has two panes and so is wider.
-sub theme_chooser_button
+# theme_modules_chooser_button(input, multiple, [form])
+# Returns a button that opens the module chooser. Use the indexed form
+# when it contains the field, or the button's form if the index is stale.
+sub theme_modules_chooser_button
 {
-my ($script, $param, $input, $multi) = @_;
+my ($input, $multi, $form) = @_;
+return &theme_list_chooser_button("module_chooser.cgi", "module", $input,
+				  $multi, 'modules_title', int($form));
+}
+
+# theme_date_chooser_button(dayfield, monthfield, yearfield)
+# Returns the calendar button that opens the date chooser
+sub theme_date_chooser_button
+{
+my ($day, $month, $year) = @_;
+my ($w, $h) = (280, 236);
+($w, $h) = split(/x/, $gconfig{'db_sizedate'}) if ($gconfig{'db_sizedate'});
+return &theme_chooser_button(
+	&get_webprefix()."/date_chooser.cgi", $w, $h,
+	[ [ "dfield", $day, "day" ],
+	  [ "mfield", $month, "month", "selectedIndex" ],
+	  [ "yfield", $year, "year" ] ],
+	{ 'title' => $text{'chooser_date'}, 'class' => 'ui_date_chooser',
+	  'scroll' => 1 });
+}
+
+# theme_list_chooser_button(script, param, input, multiple, title-key,
+#			    [form])
+# Returns the button shared by the user, group and module choosers. The
+# multiple selection chooser has two panes and so is wider.
+sub theme_list_chooser_button
+{
+my ($script, $param, $input, $multi, $key, $form) = @_;
 my ($w, $h) = $multi ? (640, 500) : (420, 500);
-if ($multi && $gconfig{'db_sizeusers'}) {
+my $size = $param eq 'module' ? 'db_sizemodule' : 'db_sizeuser';
+if ($multi && $gconfig{$size.'s'}) {
 	# Size of the multiple selection chooser from the Webmin config
-	($w, $h) = split(/x/, $gconfig{'db_sizeusers'});
+	($w, $h) = split(/x/, $gconfig{$size.'s'});
 	}
-elsif (!$multi && $gconfig{'db_sizeuser'}) {
+elsif (!$multi && $gconfig{$size}) {
 	# Size of the single selection chooser from the Webmin config
-	($w, $h) = split(/x/, $gconfig{'db_sizeuser'});
+	($w, $h) = split(/x/, $gconfig{$size});
 	}
 $multi = int($multi);
-return "<button type='button' class='ui_button ui_chooser_button' ".
-       "onClick='ifield = form.$input; chooser = window.open(\"".
-       &get_webprefix()."/$script?multi=$multi&$param=\"+".
-       "escape(ifield.value), \"chooser\", ".
-       "\"toolbar=no,menubar=no,scrollbars=yes,resizable=yes,".
-       "width=$w,height=$h\"); chooser.ifield = ifield; ".
-       "window.ifield = ifield'>...</button>\n";
+return &theme_chooser_button(
+	&get_webprefix()."/$script?multi=$multi", $w, $h,
+	[ [ "ifield", $input, $param ] ],
+	{ 'title' => $text{$key.($multi ? 1 : 2)}, 'scroll' => 1,
+	  'form' => $form });
+}
+
+# theme_chooser_button(url, width, height, &fields, &opts)
+# Opens a core chooser in a dialog or falls back to a popup window.
+# Each field gives the chooser's variable, the form field, the URL
+# parameter, and an optional property to send instead of the value.
+# Options are title, class, scroll and the form index.
+sub theme_chooser_button
+{
+my ($url, $w, $h, $fields, $opts) = @_;
+my $holder = defined($opts->{'form'}) ?
+	"document.forms[$opts->{'form'}]" : undef;
+
+# Expose the target fields on the opener for the popup fallback.
+my $click = join("", map {
+	my $lookup = "elements[\"".&quote_javascript($_->[1])."\"]";
+	my $target = "this.form.$lookup";
+	$target = "($holder && $holder.$lookup) || $target" if ($holder);
+	"window.$_->[0] = $target; "
+	} @$fields);
+$click .= "window.open(\"".&quote_javascript($url)."\"";
+my $sep = $url =~ /\?/ ? "&" : "?";
+foreach my $f (@$fields) {
+	$click .= "+\"$sep$f->[2]=\"+encodeURIComponent(window.$f->[0].".
+		  ($f->[3] || "value").")";
+	$sep = "&";
+	}
+$click .= ", \"chooser\", \"toolbar=no,menubar=no,scrollbars=".
+	  ($opts->{'scroll'} ? "yes" : "no").",resizable=yes,".
+	  "width=$w,height=$h\");";
+
+# Give the dialog the same URL, size and fields as the popup. The title
+# names the chooser, without the dots of a window title.
+$main::gray_theme_has_chooser = 1;
+(my $title = $opts->{'title'}) =~ s/\s*(\.{2,}|\xe2\x80\xa6)\s*$//;
+my $spec = &html_escape(&convert_to_json({
+	'url' => $url, 'width' => int($w), 'height' => int($h),
+	'title' => $title, 'fields' => $fields,
+	'form' => $opts->{'form'} }));
+my $label = &html_escape($title);
+return "<input type='button' class='".
+	($opts->{'class'} || "ui_button ui_chooser_button").
+	"' onClick='".&html_escape($click)."' value=\"...\" ".
+	"aria-label=\"$label\" aria-haspopup='dialog' title=\"$label\" ".
+	"data-chooser=\"$spec\">\n";
 }
 
 # theme_footer([page, name]+, [noendbody])
@@ -679,17 +750,18 @@ if ($main::gray_theme_page_panel) {
 	print "</div>\n";
 	$main::gray_theme_page_panel = 0;
 	}
-if ($main::gray_theme_has_help) {
-	# All field links on the page share one information dialog.
+if ($main::gray_theme_has_help || $main::gray_theme_has_chooser) {
+	# Field help and choosers on the page share one dialog.
 	print &ui_page_assets();
-	print &ui_dialog({ 'id' => 'gray_field_help', 'title' => $text{'ui_page_help'},
+	print &ui_dialog({ 'id' => 'gray_frame_dialog',
+		'title' => $text{'ui_page_help'},
 		'icon' => 'info-circle', 'width' => '44em',
 		'body' => &ui_progress(undef, { 'ring' => 1, 'indeterminate' => 1,
 						'size' => 16 }) });
 	print &ui_tag('script', undef, { 'defer' => undef,
-		'src' => &get_webprefix()."/unauthenticated/field-help.js?".
-			 &theme_asset_key('field-help.js') });
-	$main::gray_theme_has_help = 0;
+		'src' => &get_webprefix()."/unauthenticated/frame-dialog.js?".
+			 &theme_asset_key('frame-dialog.js') });
+	$main::gray_theme_has_help = $main::gray_theme_has_chooser = 0;
 	}
 if ($main::gray_theme_has_tip) {
 	# Tooltips need only the widget stylesheet.

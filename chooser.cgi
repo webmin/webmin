@@ -138,11 +138,12 @@ if ($in{'frame'} == 0) {
 elsif ($in{'frame'} == 1) {
 	# List of files in this directory
 	&popup_header();
+	print &chooser_window_javascript();
 	print <<EOF;
 <script type='text/javascript'>
 function fileclick(f, d)
 {
-curr = top.frames[1].document.forms[0].elements[1].value;
+curr = chooser_top.frames[1].document.forms[0].elements[1].value;
 if (curr == f) {
 	// Double-click! Enter directory or select file
 	if (d) {
@@ -152,25 +153,25 @@ if (curr == f) {
 	else {
 		// Select this file and close the window
 		if ($add == 0) {
-			top.opener.ifield.value = f;
+			chooser_opener.ifield.value = f;
 			}
 		else {
-			if (top.opener.ifield.value != "") {
-				top.opener.ifield.value += "\\n";
+			if (chooser_opener.ifield.value != "") {
+				chooser_opener.ifield.value += "\\n";
 				}
-			top.opener.ifield.value += f;
+			chooser_opener.ifield.value += f;
 			}
-		top.close();
+		chooser_close();
 		}
 	}
 else {
-	top.frames[1].document.forms[0].elements[1].value = f;
+	chooser_top.frames[1].document.forms[0].elements[1].value = f;
 	}
 }
 
 function parentdir(p)
 {
-top.frames[1].document.forms[0].elements[1].value = p;
+chooser_top.frames[1].document.forms[0].elements[1].value = p;
 location = "chooser.cgi?frame=1&chroot=$uchroot&type=$utype&file="+p;
 }
 </script>
@@ -225,25 +226,26 @@ EOF
 elsif ($in{'frame'} == 2) {
 	# Current file and OK/cancel buttons
 	&popup_header();
+	print &chooser_window_javascript();
 	print <<EOF;
 <script type='text/javascript'>
 function filechosen()
 {
 if ($add == 0) {
-	top.opener.ifield.value = document.forms[0].path.value;
+	chooser_opener.ifield.value = document.forms[0].path.value;
 	}
 else {
-	if (top.opener.ifield.value != "") {
-		top.opener.ifield.value += "\\n";
+	if (chooser_opener.ifield.value != "") {
+		chooser_opener.ifield.value += "\\n";
 		}
-	top.opener.ifield.value += document.forms[0].path.value;
+	chooser_opener.ifield.value += document.forms[0].path.value;
 	}
-top.close();
+chooser_close();
 }
 </script>
 EOF
 	print &ui_form_start(undef, undef, undef,
-		"onSubmit='filechosen(); return false'");
+		"data-file-chooser-footer onSubmit='filechosen(); return false'");
 	print &ui_table_start(undef, "width=100%", 2);
 	print &ui_table_row(&ui_submit($text{'chooser_ok'}),
 		&ui_textbox("path", $dir.$file, 45, 0, undef,

@@ -155,7 +155,7 @@
  * mark it dark. Both also name the menu panel, so they outrank the blue
  * menu palette of gray-theme-menu-navi-blue.css. */
 @media (prefers-color-scheme: dark) {
-	html:not([data-scheme="light"]) > #gray_field_help,
+	html:not([data-scheme="light"]) > #gray_frame_dialog,
 	html:not([data-scheme="light"]) body:not([data-scheme="light"]),
 	html:not([data-scheme="light"]) body:not([data-scheme="light"]) .menu-panel {
 		color-scheme: dark;
@@ -250,7 +250,7 @@
 		background: #15171b;
 	}
 }
-html[data-scheme="dark"] > #gray_field_help,
+html[data-scheme="dark"] > #gray_frame_dialog,
 html[data-scheme="dark"] body, body[data-scheme="dark"],
 html[data-scheme="dark"] .menu-panel, body[data-scheme="dark"] .menu-panel {
 	color-scheme: dark;
@@ -3002,31 +3002,62 @@ body#popup:not(.left-frame):not(.right-frame) {
 	padding: 8px;
 	font-size: 12.5px;
 }
-/* The field help dialog shows a spinner in its title until the help page
- * has loaded. */
-#gray_field_help {
+/* Field help and choosers share one dialog. It shows a spinner in its
+ * title while the page loads, and the page once it has loaded. */
+#gray_frame_dialog {
 	font-size: var(--font-size);
 }
-#gray_field_help .ui_dialog_head {
+#gray_frame_dialog .ui_dialog_head {
 	align-items: center;
 }
-#gray_field_help .ui_dialog_titles {
+#gray_frame_dialog .ui_dialog_titles {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 }
-#gray_field_help:not([aria-busy]) .ui_progress_ring,
-#gray_field_help[aria-busy] .ui_dialog_body {
+#gray_frame_dialog:not([aria-busy]) .ui_progress_ring,
+#gray_frame_dialog[aria-busy] .ui_dialog_body {
 	display: none;
 }
-#gray_field_help[aria-busy] .ui_dialog_head {
+#gray_frame_dialog[aria-busy] .ui_dialog_head {
 	border-bottom: 0;
 }
-#gray_field_help iframe {
+#gray_frame_dialog iframe {
 	display: block;
 	width: 100%;
 	max-height: 55vh;
 	border: 0;
+}
+/* A chooser fills the dialog and has no help icon. */
+#gray_frame_dialog[data-mode="chooser"] .ui_dialog_body { padding: 0; }
+#gray_frame_dialog[data-mode="chooser"] iframe { max-height: calc(100vh - 120px); }
+#gray_frame_dialog[data-mode="chooser"] .ui_dialog_title > svg { display: none; }
+body#popup.gray-chooser-content:not(.left-frame):not(.right-frame) {
+	--shadow: none;
+	background: var(--main-content);
+}
+/* A chooser's filter stays at the top while its list scrolls. The page
+ * prints the box with inline spacing, which the padding must outrank. */
+body#popup.gray-chooser-content #filter_box {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	margin-top: -8px !important;
+	padding-top: 8px !important;
+	background-color: inherit;
+}
+/* File and folder icons in the file chooser are a little taller than the
+ * text. */
+body#popup a:is([onclick^="fileclick("], [onclick^="parentdir("]) > img {
+	width: 20px;
+	height: 20px;
+	vertical-align: text-top;
+}
+/* The chooser's own buttons, with any field before them, are the footer. */
+#gray_frame_dialog .ui_dialog_foot { --control-height: 28px; }
+#gray_frame_dialog .ui_dialog_foot > input {
+	flex: 1 1 12em;
+	min-width: 0;
 }
 body#popup.gray-help-content:not(.left-frame):not(.right-frame) {
 	display: flow-root;
@@ -3042,6 +3073,10 @@ body#popup:not(.left-frame):not(.right-frame) select,
 body#popup:not(.left-frame):not(.right-frame) button {
 	min-height: 28px;
 	padding: 2px 8px;
+}
+/* A menu keeps room for its arrow. */
+body#popup.gray-chooser-content select:not([multiple], [size]) {
+	padding-right: 26px;
 }
 body#popup:not(.left-frame):not(.right-frame) table.wrapper {
 	margin: 0 0 6px;
@@ -3096,6 +3131,14 @@ body#popup:not(.left-frame):not(.right-frame) tr.ui_table_body > td {
 }
 body#popup:not(.left-frame):not(.right-frame) tr.ui_form_pair > td {
 	padding: 2px 3px;
+}
+/* Keep the path beside OK in the file popup's 50px bottom frame. */
+[data-file-chooser-footer] tbody:has(> tr.ui_form_field) {
+	grid-template-columns: fit-content(32%) minmax(0, 1fr);
+	column-gap: 8px;
+}
+[data-file-chooser-footer] tr.ui_form_field {
+	padding-block: 0;
 }
 body#popup:not(.left-frame):not(.right-frame) table.ui_form_end_buttons {
 	margin: 4px 0;

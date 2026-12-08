@@ -52,12 +52,13 @@ if ($in{'multi'}) {
 	elsif ($in{'frame'} == 1) {
 		# list of all users to choose from
 		&popup_header();
+		print &chooser_window_javascript();
 		print "<script type='text/javascript'>\n";
 		print "function adduser(u, r)\n";
 		print "{\n";
-		print "top.sel[top.sel.length] = u\n";
-		print "top.selr[top.selr.length] = r\n";
-		print "top.frames[1].location = top.frames[1].location\n";
+		print "chooser_top.sel[chooser_top.sel.length] = u\n";
+		print "chooser_top.selr[chooser_top.selr.length] = r\n";
+		print "chooser_top.frames[1].location = chooser_top.frames[1].location\n";
 		print "return false;\n";
 		print "}\n";
 		print "</script>\n";
@@ -85,6 +86,7 @@ if ($in{'multi'}) {
 	elsif ($in{'frame'} == 2) {
 		# show chosen users
 		&popup_header();
+		print &chooser_window_javascript();
 		print "<font size=+1>$text{'users_sel'}</font>\n";
 		print <<'EOF';
 <table width=100%>
@@ -92,25 +94,25 @@ if ($in{'multi'}) {
 function sub(j)
 {
 sel2 = new Array(); selr2 = new Array();
-for(k=0,l=0; k<top.sel.length; k++) {
+for(k=0,l=0; k<chooser_top.sel.length; k++) {
 	if (k != j) {
-		sel2[l] = top.sel[k];
-		selr2[l] = top.selr[k];
+		sel2[l] = chooser_top.sel[k];
+		selr2[l] = chooser_top.selr[k];
 		l++;
 		}
 	}
-top.sel = sel2; top.selr = selr2;
-top.frames[1].location = top.frames[1].location;
+chooser_top.sel = sel2; chooser_top.selr = selr2;
+chooser_top.frames[1].location = chooser_top.frames[1].location;
 return false;
 }
 function html_escape(s)
 {
 return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
-for(i=0; i<top.sel.length; i++) {
+for(i=0; i<chooser_top.sel.length; i++) {
 	document.write("<tr>\n");
-	document.write("<td><a href=\"\" onClick='return sub("+i+")'>"+html_escape(top.sel[i])+"</a></td>\n");
-	document.write("<td>"+html_escape(top.selr[i])+"</td>\n");
+	document.write("<td><a href=\"\" onClick='return sub("+i+")'>"+html_escape(chooser_top.sel[i])+"</a></td>\n");
+	document.write("<td>"+html_escape(chooser_top.selr[i])+"</td>\n");
 	}
 </script>
 </table>
@@ -120,6 +122,7 @@ EOF
 	elsif ($in{'frame'} == 3) {
 		# output OK and Cancel buttons
 		&popup_header();
+		print &chooser_window_javascript();
 		print "<script type='text/javascript'>\n";
 		print "function qjoin(l)\n";
 		print "{\n";
@@ -134,11 +137,11 @@ EOF
 		print "</script>\n";
 		print "<form>\n";
 		print "<input type=button value=\"$text{'users_ok'}\" ",
-		      "onClick='top.opener.ifield.value = qjoin(top.sel); ",
-		      "top.close()'>\n";
+		      "onClick='chooser_opener.ifield.value = qjoin(chooser_top.sel); ",
+		      "chooser_close()'>\n";
 		print "<input type=button value=\"$text{'users_cancel'}\" ",
-		      "onClick='top.close()'>\n";
-		print "&nbsp;&nbsp;<input type=button value=\"$text{'users_clear'}\" onClick='top.sel = new Array(); top.selr = new Array(); top.frames[1].location = top.frames[1].location'>\n";
+		      "onClick='chooser_close()'>\n";
+		print "&nbsp;&nbsp;<input type=button value=\"$text{'users_clear'}\" onClick='chooser_top.sel = new Array(); chooser_top.selr = new Array(); chooser_top.frames[1].location = chooser_top.frames[1].location'>\n";
 		print "</form>\n";
 		&popup_footer();
 		}
@@ -146,11 +149,12 @@ EOF
 else {
 	# selecting just one user .. display a list of all users to choose from
 	&popup_header($text{'users_title2'});
+	print &chooser_window_javascript();
 	print "<script type='text/javascript'>\n";
 	print "function select(f)\n";
 	print "{\n";
-	print "top.opener.ifield.value = f;\n";
-	print "top.close();\n";
+	print "chooser_opener.ifield.value = f;\n";
+	print "chooser_close();\n";
 	print "return false;\n";
 	print "}\n";
 	print "</script>\n";
