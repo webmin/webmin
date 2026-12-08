@@ -744,7 +744,7 @@ if ($_[0] eq 'tar') {
 		$in{'files'} || &error($text{'restore_efiles'});
 		my @files = &split_shell_words($in{'files'});
 		@files || &error($text{'restore_efiles'});
-		$cmd .= " ".join(" ", map { quotemeta($_) } @files);
+		$cmd .= " -- ".join(" ", map { quotemeta($_) } @files);
 		}
 	-d $in{'dir'} || &error($text{'restore_edir'});
 	$cmd = "cd ".quotemeta($in{'dir'})." && $cmd";
@@ -792,7 +792,7 @@ else {
 		$in{'files'} || &error($text{'restore_efiles'});
 		my @files = &split_shell_words($in{'files'});
 		@files || &error($text{'restore_efiles'});
-		$cmd .= " ".join(" ", map { quotemeta($_) } @files);
+		$cmd .= " -- ".join(" ", map { quotemeta($_) } @files);
 		}
 	-d $in{'dir'} || &error($text{'restore_edir'});
 	}
