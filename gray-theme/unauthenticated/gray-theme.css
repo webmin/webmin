@@ -3059,6 +3059,24 @@ body#popup a:is([onclick^="fileclick("], [onclick^="parentdir("]) > img {
 	height: 20px;
 	vertical-align: text-top;
 }
+/* Names in user and group choosers start where the filter's text starts,
+ * with more room before the second column. */
+body#popup:not(.left-frame):not(.right-frame) > table:has(> tbody > tr > td:first-child > a[onclick]) > tbody > tr > td {
+	padding-inline: 9px;
+	&:first-child {
+		box-sizing: border-box;
+		width: 120px;
+	}
+}
+/* The heading above such a list is bold and lines up with its names. */
+body#popup:not(.left-frame):not(.right-frame) > font[size="+1"]:has(+ table) {
+	padding-inline-start: 9px;
+	font-weight: 600;
+}
+/* A heading above a list, such as the folder shown, keeps a small gap. */
+body#popup:not(.left-frame):not(.right-frame) > :is(b, font[size="+1"]) + table {
+	margin-top: 5px;
+}
 /* The chooser's own buttons, with any field before them, are the footer. */
 #gray_frame_dialog .ui_dialog_foot { --control-height: 28px; }
 #gray_frame_dialog .ui_dialog_foot > input {
