@@ -1934,15 +1934,20 @@ sub ui_date_input
 {
 return &theme_ui_date_input(@_) if (defined(&theme_ui_date_input));
 my ($day, $month, $year, $dayname, $monthname, $yearname, $dis) = @_;
+# The fields are named for screen readers and as placeholders
+my ($daylabel, $monthlabel, $yearlabel) =
+	map { &quote_escape($text{"chooser_$_"}) } qw(day month year);
 my $rv;
-$rv .= "<span class='ui_data'>";
-$rv .= &ui_textbox($dayname, $day, 3, $dis);
+$rv .= "<span class='ui_data ui_date_input'>";
+$rv .= &ui_textbox($dayname, $day, 3, $dis, undef,
+		   "inputmode='numeric' aria-label='$daylabel' placeholder='$daylabel'");
 $rv .= "/";
 $rv .= &ui_select($monthname, $month,
 		  [ map { [ $_, $text{"smonth_$_"} ] } (1 .. 12) ],
-		  1, 0, 0, $dis);
+		  1, 0, 0, $dis, "aria-label='$monthlabel'");
 $rv .= "/";
-$rv .= &ui_textbox($yearname, $year, 5, $dis);
+$rv .= &ui_textbox($yearname, $year, 5, $dis, undef,
+		   "inputmode='numeric' aria-label='$yearlabel' placeholder='$yearlabel'");
 $rv .= "</span>";
 return $rv;
 }

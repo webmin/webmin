@@ -559,6 +559,45 @@ select:not([multiple]):not([size]), select[size="1"]:not([multiple]) {
 	position: relative;
 	z-index: 1;
 }
+/* Keep the editable parts of a date on one line, inside a single border. */
+.ui_date_input {
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
+	border: 1px solid var(--border-color-input);
+	border-radius: var(--radius-sm);
+	background: var(--bg-color-input);
+	color: var(--text-color-muted);
+}
+.ui_date_input > :is(input, select) {
+	min-height: calc(var(--control-height) - 2px);
+	padding: 0 4px;
+	border: 0;
+	background-color: transparent;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.ui_date_input > input { inline-size: calc(4ch + 8px); }
+.ui_date_input > select[size="1"] {
+	padding-inline-end: 17px;
+	background-position: right 4px center;
+}
+.ui_date_input > :focus-visible {
+	outline: 1px solid var(--accent-color);
+	outline-offset: -1px;
+	box-shadow: none;
+}
+.ui_date_input:has(> input:disabled) { background: var(--bg-color-disabled); }
+.ui_date_input:has(+ .ui_date_chooser) {
+	margin-inline-end: var(--control-height);
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+.ui_date_input + input.ui_date_chooser {
+	margin-inline-start: calc(-1 * var(--control-height) - 1px);
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+}
 /* List boxes keep their own height */
 select[multiple], select[size]:not([size="1"]) {
 	min-height: 0;
@@ -680,6 +719,21 @@ input[type="reset"]:disabled, button:disabled {
 	border-color: var(--border-color);
 	color: var(--text-color-disabled);
 	cursor: default;
+}
+/* The date chooser button shows a calendar instead of its dots. */
+input[type="button"].ui_date_chooser {
+	inline-size: var(--control-height);
+	margin-block: 0;
+	padding: 0;
+	vertical-align: middle;
+	color: transparent;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b7684' stroke-width='1.5' stroke-linecap='round'%3E%3Crect x='2' y='3.5' width='12' height='10.5' rx='2'/%3E%3Cpath d='M5 2v3m6-3v3M2 7h12m-9 3h2'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: 14px;
+}
+@media (forced-colors: active) {
+	input[type="button"].ui_date_chooser { background-image: none; color: ButtonText; }
 }
 
 /* UI-lib actions can carry classes used by other themes. Reset the outer
@@ -2761,6 +2815,35 @@ body#popup:not(.left-frame):not(.right-frame) button {
 }
 body#popup:not(.left-frame):not(.right-frame) table.wrapper {
 	margin: 0 0 6px;
+}
+/* The date picker fits six weeks in its standard popup window. */
+#popup form > table:has(select[name="year"] + select[name="month"]) {
+	table-layout: fixed;
+	border: 0;
+	border-spacing: 0;
+	font-variant-numeric: tabular-nums;
+	& td {
+		padding: 0;
+		border: 0;
+		text-align: center;
+	}
+	& tr:first-child > td { padding-block-end: 5px; }
+	& b { color: var(--text-color-muted); font-size: 0.9em; }
+	& a {
+		display: block;
+		line-height: 24px;
+		border-radius: var(--radius-sm);
+		color: var(--text-color);
+		text-decoration: none;
+	}
+	& a:hover, & a:focus-visible { background: var(--bg-color-switch); }
+	& td[bgcolor] {
+		background: transparent;
+		& a {
+			background: var(--accent-color);
+			color: var(--text-color-inverse);
+		}
+	}
 }
 /* Forms in popups have no box of their own: the chooser's bottom frame
  * is 50px tall and holds only a button and a field */

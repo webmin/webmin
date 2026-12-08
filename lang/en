@@ -76,6 +76,9 @@ chooser_title2=Choose Directory..
 chooser_dir=Directory of $1
 chooser_ok=Ok
 chooser_date=Choose Date
+chooser_day=Day
+chooser_month=Month
+chooser_year=Year
 chooser_eopen=Listing failed : $1
 
 users_title1=Select Users..

@@ -1145,14 +1145,14 @@ local $has_start = $job->{'start'};
 local $rng;
 $rng = &text('range_start', &ui_date_input(
 	$job->{'start'}->[0], $job->{'start'}->[1], $job->{'start'}->[2],
-	"range_start_day", "range_start_month", "range_start_year"))."\n".
+	"range_start_day", "range_start_month", "range_start_year").
       &date_chooser_button(
-	"range_start_day", "range_start_month", "range_start_year")."\n".
+	"range_start_day", "range_start_month", "range_start_year"))."\n".
       &text('range_end', &ui_date_input(
 	$job->{'end'}->[0], $job->{'end'}->[1], $job->{'end'}->[2],
-	"range_end_day", "range_end_month", "range_end_year"))."\n".
+	"range_end_day", "range_end_month", "range_end_year").
       &date_chooser_button(
-	"range_end_day", "range_end_month", "range_end_year")."\n";
+	"range_end_day", "range_end_month", "range_end_year"));
 print &ui_oneradio("range_def", 1, $text{'range_all'}, !$has_start),
       "<br>\n";
 print &ui_oneradio("range_def", 0, $rng, $has_start),"\n";
