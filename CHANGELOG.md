@@ -3,6 +3,7 @@
 * Add socket activation options to systemd unit API
 * Add support for importing RFC4716 SSH public keys in Users and Groups when `ssh-keygen` is installed
 * Add detection for Pop!_OS 26.04
+* Update the Framed Theme with redesigned pages for a cleaner, more contemporary look and better responsiveness
 * Fix Debian package upgrades started from Webmin potentially deleting the contents of `/tmp` when `/tmp/.webmin` was missing [#2952](https://github.com/webmin/webmin/issues/2952)
 * Fix failed PAM logins being accepted as another user when PAM conversation mode and PAM-only users were both enabled
 * Fix the LDAP Client saving the LDAP root password in a readable configuration file on systems that use a separate password file
