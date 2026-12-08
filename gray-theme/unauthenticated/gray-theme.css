@@ -2125,12 +2125,16 @@ form.ui_form > :is(input[type="submit"], input[type="button"], input[type="reset
 	margin-block: var(--card-gap);
 }
 
-/* A small form of controls before another form or a table, such as the
- * search box over a list of web apps or the file menu over a config
- * editor, is one row of controls with the card gap under it, so it
- * never touches what follows. The core prints a script right after
- * every form end, so the next block may come after that script. */
-form:not(.menu-form):not(:has(table, .icons_table)):has(+ form, + table.wrapper, + table.shrinkwrapper, + script + form, + script + table.wrapper, + script + table.shrinkwrapper) {
+/* A small form of controls before another form, a table, a notice or a
+ * grid of cards, such as the search box over a list of web apps or the
+ * file menu over a config editor, is one row of controls with the card
+ * gap under it, so it never touches what follows. The core prints a
+ * script right after every form end, and the first widget on a page loads
+ * the widget stylesheet, so the next block may come after those. */
+form:not(.menu-form):not(:has(table, .icons_table)):has(
+	+ :is(form, table.wrapper, table.shrinkwrapper, .ui_grid, .ui_alert_box),
+	+ script + :is(form, table.wrapper, table.shrinkwrapper, .ui_grid, .ui_alert_box),
+	+ script + link + :is(form, table.wrapper, table.shrinkwrapper, .ui_grid, .ui_alert_box)) {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
