@@ -2997,7 +2997,7 @@ sub popup_window_button
 return &theme_popup_window_button(@_) if (defined(&theme_popup_window_button));
 my ($url, $w, $h, $scroll, $fields, $disabled) = @_;
 my $scrollyn = $scroll ? "yes" : "no";
-my $rv = "<input type=button onClick='";
+my $rv = "<input type=button class='ui_chooser_button' onClick='";
 foreach my $m (@$fields) {
 	$rv .= "$m->[0] = form.$m->[1]; ";
 	}
