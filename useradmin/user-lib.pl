@@ -2612,19 +2612,16 @@ if ($gpagination) {
 
 =head2 date_input(day, month, year, prefix)
 
-Returns HTML for selecting a date
+Returns HTML for selecting a date: day, month and year fields named with the
+given prefix and a d, m or y suffix, followed by a calendar button. The month
+is a number from 1 to 12.
 
 =cut
 sub date_input
 {
 my ($d, $m, $y, $prefix) = @_;
-my $rv;
-$rv .= &ui_textbox($prefix."d", $d, 3)."/";
-$rv .= &ui_select($prefix."m", $m,
-		[ map { [ $_, $text{"smonth_".$_} ] } (1..12) ])."/";
-$rv .= &ui_textbox($prefix."y", $y, 5);
-$rv .= &date_chooser_button($prefix."d", $prefix."m", $prefix."y");
-return $rv;
+return &ui_date_input($d, $m, $y, $prefix."d", $prefix."m", $prefix."y").
+       &date_chooser_button($prefix."d", $prefix."m", $prefix."y");
 }
 
 =head2 list_last_logins([user], [max])
