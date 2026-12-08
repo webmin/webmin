@@ -1096,8 +1096,8 @@ table.header > tbody > tr > td {
 	padding-right: 10px;
 	text-align: start;
 	font-size: 20px;
-	font-weight: 700;
-	letter-spacing: -0.3px;
+	font-weight: 500;
+	letter-spacing: -0.1px;
 	line-height: 1.3;
 }
 #headln2c font { font-size: inherit; }
@@ -1146,7 +1146,7 @@ table.header > tbody > tr > td {
 }
 .ui_links_row > a {
 	min-height: 21px;
-	padding-inline: 8px;
+	padding: 0 8px;
 }
 #headln2l a:hover, #headln2r a:hover, .page-action:hover,
 .ui_links_row > a:hover {
@@ -1217,8 +1217,9 @@ table.header:has(+ .ui_post_header) {
  * and theme_footer closes it. */
 
 .page-panel {
-	/* Inset headings separately from the cards below them. */
+	/* Headings and rows are inset further than the cards below them. */
 	--panel-pad-x: 20px;
+	--row-inset: 15px;
 	--card-gap: 8px;
 	/* Cards inside the panel are outlined, not lifted */
 	--shadow: none;
@@ -1229,7 +1230,7 @@ table.header:has(+ .ui_post_header) {
 	border-radius: var(--radius-panel);
 }
 @media (max-width: 520px) {
-	.page-panel { --panel-pad-x: 12px; }
+	.page-panel { --panel-pad-x: 12px; --row-inset: 12px; }
 }
 /* The title stays at the top as the page scrolls. Its divider spans the
  * panel below the title and any subtitle. */
@@ -1272,8 +1273,8 @@ table.header:has(+ .ui_post_header) {
 }
 /* Forms with a heading and collapsible sections that are not inside
  * another table are parts of the panel, not boxes in it: they reach its
- * edges, a line above each divides them, and their headings line up with
- * the title. Tables of rows keep their outlined card. */
+ * edges and a line above each divides them. Tables of rows keep their
+ * outlined card. */
 .page-panel :is(table.shrinkwrapper, details.ui_hidden_table_start):not(table *, details *, .ui_page *) {
 	box-sizing: border-box;
 	width: calc(100% + 2 * var(--panel-gutter));
@@ -1292,22 +1293,53 @@ table.header:has(+ .ui_post_header) {
 		border-top: 0;
 	}
 }
-.page-panel table.shrinkwrapper:not(table *, details *, .ui_page *) > tbody > tr > td > table.ui_table > thead > tr > td {
-	padding: 9px var(--panel-pad-x) 6px calc(var(--panel-pad-x) + var(--title-inset));
-	border-bottom: 0;
-}
-.page-panel table.shrinkwrapper:not(table *, details *, .ui_page *) > tbody > tr > td > table.ui_table > tbody > tr.ui_table_body > td {
-	padding: 4px var(--panel-pad-x) 14px;
+/* Rows keep their inset on every side, measured from their letters, and a
+ * form heading lines up with them by eye. A part that holds only boxes keeps
+ * the panel gutter. */
+.page-panel table.shrinkwrapper:not(table *, details *, .ui_page *) > tbody > tr > td > table.ui_table {
+	& > thead > tr > td {
+		padding-block: 9px 6px;
+		&:first-child { padding-inline-start: calc(var(--row-inset) - 0.5px); }
+		&:last-child { padding-inline-end: var(--row-inset); }
+	}
+	& > tbody > tr.ui_table_body > td {
+		padding: calc(var(--row-inset) - (1lh - 1cap) / 2) var(--row-inset);
+		&:has(> table > tbody > tr.ui_form_field:only-child > .ui_form_value:only-child
+			:is(table.ui_columns, details.ui_hidden_table_start, textarea)) {
+			padding: var(--panel-gutter);
+		}
+	}
+	& > tbody > tr.ui_table_body > td > table > tbody > tr.ui_form_field {
+		&:first-child { padding-block-start: 0; }
+		&:last-child { padding-block-end: 0; }
+	}
 }
 .page-panel details.ui_hidden_table_start:not(table *, details *, .ui_page *) > summary {
 	padding-inline: var(--panel-pad-x);
 	border-radius: 0;
 }
-.page-panel details[open].ui_hidden_table_start:not(table *, details *, .ui_page *) > summary {
-	border-bottom: 0;
-}
 .page-panel details.ui_hidden_table_start:not(table *, details *, .ui_page *) > table {
-	padding: 4px var(--panel-pad-x) 14px;
+	--part-pad-y: calc(var(--row-inset) - (1lh - 1cap) / 2);
+	padding: var(--part-pad-y) var(--row-inset);
+	&:has(> tbody > tr.ui_form_field:only-child > .ui_form_value:only-child
+		:is(table.ui_columns, details.ui_hidden_table_start, textarea)) {
+		--part-pad-y: var(--panel-gutter);
+		padding-inline: var(--panel-gutter);
+	}
+	& > tbody > tr.ui_form_field {
+		&:first-child { padding-block-start: 0; }
+		&:last-child { padding-block-end: 0; }
+	}
+}
+/* Progress text keeps the heading inset. */
+.page-panel tr.ui_form_field > .ui_form_value:has(> [data-first-print]):not(.ui_form_value *) {
+	padding: calc(var(--panel-pad-x) - var(--row-inset));
+}
+/* The last open part counts the panel's bottom gutter as part of its own
+ * bottom gap. */
+.page-panel form.ui_form > div:not([class]):last-child > details[open].ui_hidden_table_start:not(table *, details *, .ui_page *) {
+	margin-bottom: var(--card-gap);
+	& > table { padding-bottom: calc(var(--part-pad-y) - var(--panel-gutter)); }
 }
 /* Buttons right after such parts end the form under a line of their own */
 .page-panel :is(table.shrinkwrapper, div:not([class]):has(> details.ui_hidden_table_start)):not(table *, details *, .ui_page *) + table.ui_form_end_buttons {
@@ -1675,6 +1707,13 @@ tr.ui_form_field > .ui_form_value:only-child { grid-column: 1 / -1; }
 }
 .ui_form_pair td > table.wrapper,
 .ui_form_pair td > div > table.wrapper { margin: 0; }
+/* The form row already spaces its value. */
+.ui_form_value > details.ui_hidden_table_start:last-child,
+.ui_form_value > div:not([class]):last-child > details.ui_hidden_table_start:last-child {
+	margin-bottom: 0;
+}
+.ui_form_value > pre:first-child { margin-top: 0; }
+.ui_form_value > pre:last-child { margin-bottom: 0; }
 /* Lists and the old bar charts some modules print inside forms */
 table.ui_table dt, table.ui_table dd { padding: 0 2px; }
 table.ui_table td div.barchart * { margin: 0; }
@@ -1760,7 +1799,9 @@ details.section > summary {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	padding: 9px 16px;
+	box-sizing: border-box;
+	min-height: 34px;
+	padding: 6px 16px;
 	border-radius: var(--radius);
 	font-size: 14px;
 	font-weight: 600;
@@ -1770,8 +1811,15 @@ details.section > summary > span { flex: 1 1 auto; }
 details[open].ui_hidden_table_start > summary,
 details[open].default > summary,
 details[open].section > summary {
-	border-bottom: 1px solid var(--border-color-light);
+	/* A drawn line takes no room, so the heading text stays put. */
+	box-shadow: inset 0 -1px var(--border-color-light);
 	border-radius: var(--radius) var(--radius) 0 0;
+}
+/* Sections inside a form value have compact headings of one height. */
+.ui_form_value details.ui_hidden_table_start > summary {
+	min-height: 32px;
+	padding-block: 0;
+	font-size: 13px;
 }
 /* Native ui_details uses a span for the body instead of a table. */
 details.default > summary + span {
