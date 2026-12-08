@@ -53,6 +53,29 @@ EOL
 &footer(@args);
 }
 
+# theme_ui_table_row(label, value, [cols], [&td-tags], [&tr-tags])
+# Give each setting a row and mark extra rows that share its label.
+sub theme_ui_table_row
+{
+my ($label, $value, $cols, $tds, $trs) = @_;
+my ($attrs, $class) = ref($trs) eq 'ARRAY' ? @$trs : ();
+# Use the core's label and cell markup without packing another field into it.
+local *theme_ui_table_row;
+local $main::ui_table_pos = 0;
+local $main::ui_table_cols = ($cols || 1) + (defined($label) ? 1 : 0);
+my $rowclass = "ui_form_field";
+$rowclass .= " ui_form_continuation" if (defined($label) && $label eq "");
+$rowclass .= " $class" if ($class);
+return &ui_table_row($label, $value, $cols, $tds, [ $attrs, $rowclass ]);
+}
+
+# theme_ui_radio_option(option)
+# Keep the radio and its label together when the options wrap.
+sub theme_ui_radio_option
+{
+return "<span class='ui_radio_option'>$_[0]</span>";
+}
+
 # theme_icons_table(&links, &titles, &icons, [columns], [attrs], [width],
 #                  [height], [&befores], [&afters])
 # Let the grid choose its columns from the space available in the module.

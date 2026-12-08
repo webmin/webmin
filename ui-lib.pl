@@ -1538,14 +1538,18 @@ foreach $o (@$opts) {
 		$label = $1;
 		$after = $2;
 		}
-	$rv .= "<input class='ui_radio' type='radio' ".
+	my $option = "<input class='ui_radio' type='radio' ".
 	       "name=\"".&quote_escape($name)."\" ".
                "value=\"".&quote_escape($o->[0])."\"".
 	       ($o->[0] eq $value ? " checked" : "").
 	       ($dis ? " disabled='true'" : "").
 	       " id=\"$id\"".
 	       ($o->[2] ? " ".$o->[2] : "")."> <label for=\"$id\">".
-	       $label."</label>".$after."\n";
+	       $label."</label>";
+	# A theme can wrap a button and its label
+	$option = &theme_ui_radio_option($option)
+		if (defined(&theme_ui_radio_option) && $label =~ /\S/);
+	$rv .= $option.$after."\n";
 	}
 return $rv;
 }

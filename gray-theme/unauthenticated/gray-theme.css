@@ -638,6 +638,22 @@ input[type="checkbox"], input[type="radio"] {
 input[type="checkbox"] + label, input[type="radio"] + label {
 	margin-right: 14px;
 }
+/* A radio button and its label wrap as one piece. */
+.ui_radio_option {
+	display: inline-flex;
+	max-inline-size: 100%;
+	align-items: baseline;
+	column-gap: 0.25em;
+	& > input {
+		flex: none;
+		/* Flex items don't use the inline radio's vertical-align offset. */
+		translate: 0 2px;
+	}
+}
+/* A textbox can complete the checkbox sentence, such as a login limit. */
+.ui_form_value input.ui_checkbox + label:has(+ input.ui_textbox) {
+	margin-right: 0;
+}
 /* A checkbox or radio right after a button, a field or a menu keeps its
  * distance */
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) + input[type="checkbox"],
@@ -651,8 +667,8 @@ button + input[type="radio"] {
 	margin-left: 10px;
 }
 /* Keep controls on the line below a text area from touching it. */
-textarea + br + input[type="checkbox"],
-textarea + br + input[type="radio"] {
+textarea + br + :is(input[type="checkbox"], input[type="radio"],
+	input[type="submit"], input[type="button"], button) {
 	margin-top: 8px;
 }
 input[type="file"] {
@@ -1495,19 +1511,9 @@ table.wrapper:has(> tbody > tr > td > .ui_columns_scroll) {
 	max-width: 100%;
 	overflow-x: auto;
 }
-/* Keep form tables inside their cards regardless of control width. Column
- * count classes give labels useful proportions in multi-field rows. */
-table.shrinkwrapper > tbody > tr > td > .ui_table,
-table.ui_form_rows { table-layout: fixed; }
-table.ui_form_rows_2 > tbody > tr.ui_form_pair > td.ui_form_label:not([width]) {
-	width: 20%;
-}
-:is(table.ui_form_rows_3, table.ui_form_rows_4) > tbody > tr.ui_form_pair > td.ui_form_label:not([width]) {
-	width: 15%;
-}
-:is(table.ui_form_rows_5, table.ui_form_rows_6) > tbody > tr.ui_form_pair > td.ui_form_label:not([width]) {
-	width: 10%;
-}
+/* A wide editor must fit inside the section that contains it. */
+table.shrinkwrapper:has(tr.ui_form_field),
+table.shrinkwrapper > tbody > tr > td > .ui_table { table-layout: fixed; }
 
 /* ---- Forms with a heading (ui_table_start) ---- */
 /* Markup: table.shrinkwrapper > td > table.ui_table with the heading in
@@ -1523,8 +1529,9 @@ table.ui_table td { vertical-align: top; }
 table.ui_table > thead > tr > td,
 table.ui_table > tbody > tr.maintitle > td {
 	padding: 9px 16px;
-	border-bottom: 1px solid var(--border-color-light);
-	font-size: 14px;
+	border-bottom: 1px solid var(--border-color-lighter);
+	color: var(--text-color-muted);
+	font-size: 15.5px;
 	font-weight: 600;
 	vertical-align: middle;
 }
@@ -1536,43 +1543,90 @@ table.ui_table > thead > tr > td[align="right"] {
 	font-weight: 400;
 }
 tr.ui_table_body > td { padding: 8px 16px 12px; }
-/* Label and value cells align at the top in every form table, also in
- * collapsible sections, whose table has no ui_table class */
-tr.ui_form_pair > td {
-	padding: 4px 3px;
-	vertical-align: top;
+/* Share the label width across settings and let long labels wrap. */
+table:has(> tbody > tr.ui_form_field) {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	container: form-fields / inline-size;
 }
-td.ui_form_label {
-	text-align: end;
-	color: var(--text-color-desc);
+tbody:has(> tr.ui_form_field) {
+	display: grid;
+	grid-template-columns: fit-content(32%) minmax(0, 1fr);
+	column-gap: 20px;
 }
-td.ui_form_label b, td.ui_form_label label { font-weight: 400; }
-/* Room between a label and its value */
-tr.ui_form_pair .ui_form_value { padding-left: 10px; }
-/* A row without a label, such as a grid of features, starts where a
- * label would */
-tr.ui_form_pair > .ui_form_value:first-child { padding-left: 3px; }
-/* A row whose value holds a field, menu or button, on its own or in an
- * inline wrapper, gets an invisible strut of the control height on the
- * first line of both cells, so the label centers on the control and a
- * value of several lines keeps its label level with the first one.
- * Rows of radios or checkboxes, text areas and nested tables keep the
- * plain top alignment. A select switch widget starts with its menu at
- * full control height, so only its label gets the strut: one in the
- * cell would push the whole widget down. */
-tr.ui_form_pair:has(
-	> td.ui_form_value > input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="image"]),
-	> td.ui_form_value > select:not([multiple]):not([size]:not([size="1"])),
-	> td.ui_form_value > button,
-	> td.ui_form_value > :is(span, b, label, nobr, font) > input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="image"]),
-	> td.ui_form_value > :is(span, b, label, nobr, font) > select:not([multiple]):not([size]:not([size="1"]))
-) > :is(td.ui_form_label, td.ui_form_value)::before,
-tr.ui_form_pair:has(> td.ui_form_value > .ui_select_switch:first-child > select:first-child) > td.ui_form_label::before {
-	content: "";
-	display: inline-block;
-	width: 0;
-	height: var(--control-height);
-	vertical-align: middle;
+:where(tbody:has(> tr.ui_form_field)) > tr {
+	grid-column: 1 / -1;
+	min-width: 0;
+}
+/* Keep separators and module-supplied rows at the width of the form. */
+:where(tbody:has(> tr.ui_form_field) > tr:not(.ui_form_field, [hidden])) {
+	display: table;
+}
+:where(tr.ui_form_field:not([hidden])) {
+	display: grid;
+	grid-template-columns: subgrid;
+	align-items: baseline;
+	padding-block: 9px;
+}
+
+/* Tall editors can put their baseline at the bottom of the control. */
+:where(tr.ui_form_field:has(> .ui_form_value :is(textarea, select[multiple], select[size]:not([size="1"])))) {
+	align-items: start;
+}
+/* Modules can print scripts between otherwise adjacent fields. */
+:is(.ui_form_field, .ui_form_field ~ script) + .ui_form_field:not(.ui_form_continuation) {
+	border-block-start: 1px solid var(--border-color-lighter);
+}
+/* Cells take their width from the grid and wrap long text. */
+tr.ui_form_field > :is(.ui_form_label, .ui_form_value) {
+	box-sizing: border-box;
+	width: auto;
+	min-width: 0;
+	padding: 0;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+tr.ui_form_field > .ui_form_label {
+	color: var(--text-color);
+	text-align: start;
+}
+tr.ui_form_field > .ui_form_label :is(b, label) { font-weight: 600; }
+tr.ui_form_field > .ui_form_value:only-child { grid-column: 1 / -1; }
+/* Additional controls with a blank label belong to the preceding setting. */
+.ui_form_field:has(+ .ui_form_continuation) { padding-block-end: 0; }
+.ui_form_continuation { padding-block-start: 4px; }
+.ui_form_continuation > .ui_form_label { display: none; }
+.ui_form_continuation > .ui_form_value { grid-column: -2 / -1; }
+
+@container form-fields (max-width: 38rem) {
+	tbody:has(> tr.ui_form_field) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	tr.ui_form_field { row-gap: 4px; }
+}
+@container form-fields (max-width: 26rem) {
+	.ui_radio_table:has(.ui_chooser_button) {
+		--radio-row-height: auto;
+		display: block;
+		& > tbody { display: grid; gap: 4px; }
+		& > tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr); }
+		& input[type="file"] { max-width: 100%; }
+	}
+}
+/* A radio choice and its field share one row. Only a menu fills the rest. */
+:where(tr.ui_form_field > .ui_form_value:not([hidden]):has(
+	> input.ui_radio, > .ui_radio_option
+):has(> select, > .ui_opt_textbox):not(:has(> :is(br, table, div, .ui_chooser_button)))) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	& > select {
+		width: 10em;
+		flex: 1 1 10em;
+	}
+	& > .ui_opt_textbox { flex: 0 1 auto; }
 }
 /* Plain layout tables add no space inside form values. */
 .ui_form_pair td table tr td { padding: 0; }
@@ -1602,9 +1656,21 @@ tr.ui_form_pair:has(> td.ui_form_value > .ui_select_switch:first-child > select:
 .ui--p:has(+.ui_radio_table) {
 	margin-bottom: var(--ui-gap);
 }
-/* Grids of checkboxes inside a form row, such as a server's features */
-.ui_form_pair td table.ui_grid_table tr td { padding: 3px 4px; }
-.ui_form_pair td table.ui_grid_table tr td:first-child { padding-left: 0; }
+/* The form row supplies the outer inset. Space only adjoining grid cells. */
+.ui_form_pair .ui_grid_row > .ui_grid_cell {
+	padding: 0;
+	& + .ui_grid_cell { padding-inline-start: 12px; }
+}
+.ui_form_pair .ui_grid_row + .ui_grid_row > .ui_grid_cell {
+	padding-block-start: calc(var(--card-gap) / 2);
+}
+/* Virtualmin splits its ordered feature list into two single-column grids. */
+.vui_features_sorted_grid {
+	flex-wrap: wrap;
+	gap: var(--card-gap) 12px;
+	& > table.wrapper { flex: 1 1 16rem; }
+	& table.ui_grid_table { min-width: 100%; }
+}
 .ui_form_pair td > table.wrapper,
 .ui_form_pair td > div > table.wrapper { margin: 0; }
 /* Lists and the old bar charts some modules print inside forms */
@@ -1728,7 +1794,7 @@ details.ui_hidden_table_start > table {
 details.ui_hidden_table_start > table:has(.ui_dropdown[open]) {
 	overflow: visible;
 }
-details.ui_hidden_table_start > table > tbody {
+details.ui_hidden_table_start > table > tbody:not(:has(> tr.ui_form_field)) {
 	display: table;
 	width: 100%;
 }
@@ -3227,10 +3293,6 @@ body.xterm #terminal {
 	width: 80%;
 	max-width: 80%;
 	padding-top: 4px;
-}
-/* The module configuration page centers its table headings */
-form[action="config_save.cgi"] #sortableTable2 > thead > tr > td {
-	text-align: center;
 }
 /* Search box and page selector at the right above paged lists, with the
  * clear button inside the search field */
