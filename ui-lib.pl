@@ -1544,8 +1544,9 @@ foreach $o (@$opts) {
 	       ($o->[0] eq $value ? " checked" : "").
 	       ($dis ? " disabled='true'" : "").
 	       " id=\"$id\"".
-	       ($o->[2] ? " ".$o->[2] : "")."> <label for=\"$id\">".
-	       $label."</label>";
+	       ($o->[2] ? " ".$o->[2] : "")."> ";
+	# A label without text would only add space after the button
+	$option .= "<label for=\"$id\">$label</label>" if ($label =~ /\S/);
 	# A theme can wrap a button and its label
 	$option = &theme_ui_radio_option($option)
 		if (defined(&theme_ui_radio_option) && $label =~ /\S/);

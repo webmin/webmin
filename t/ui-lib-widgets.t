@@ -1682,4 +1682,16 @@ subtest 'stacked fields' => sub {
 	is_deeply(\@disk_units, [map { sprintf("%.0f", 1024**$_) } 0..5], 'unrestricted bytebox retains all units');
 }
 
+# A radio option without label text has no label, so an optional text box
+# follows its button directly.
+{
+	my $opt = main::ui_opt_textbox('desc', '', 40, 'Automatic');
+	my @labels = $opt =~ /(<label\b[^>]*>.*?<\/label>)/g;
+	is_deeply(\@labels, [ '<label for="desc_def_1">Automatic</label>' ],
+		'a radio option without text has no label');
+	like(main::ui_radio('mode', 1, [ [ 1, 'Yes' ], [ 0, 'No' ] ]),
+		qr/<label for="mode_0">No<\/label>/,
+		'a radio option with text keeps its label');
+}
+
 done_testing();
