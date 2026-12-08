@@ -673,6 +673,11 @@ textarea + br + :is(input[type="checkbox"], input[type="radio"],
 	input[type="submit"], input[type="button"], button) {
 	margin-top: 8px;
 }
+/* A field on the line below another field keeps the gap of stacked rows. */
+:is(select, input:not([type="checkbox"], [type="radio"], [type="hidden"])) + br +
+:is(input:not([type="hidden"]), select, textarea, button) {
+	margin-top: 4px;
+}
 input[type="file"] {
 	max-inline-size: 100%;
 	font: inherit;
