@@ -69,9 +69,12 @@ if ($in{'multi'}) {
 			if ($in{'group'} eq $u->[0]) { print "<tr class='filter_match' $cb>\n"; }
 			else { print "<tr class='filter_match'>\n"; }
 			print "<td width=20%>";
-            print &ui_link("#", $u->[0], undef, "onClick='return addgroup(\"$u->[0]\", \"$u->[3]\");'");
-            print "</td>\n";
-			print "<td>$u->[3]</td> </tr>\n";
+			# Names go into JavaScript strings in an HTML attribute
+			my ($name, $members) = map { &quote_javascript($_) } @$u[0, 3];
+			print &ui_link("#", &html_escape($u->[0]), undef,
+				"onClick='return addgroup(\"$name\", \"$members\");'");
+			print "</td>\n";
+			print "<td>".&html_escape($u->[3])."</td> </tr>\n";
             $cnt++;
 			}
 		print "</table>\n";
@@ -103,10 +106,15 @@ chooser_top.sel = sel2; chooser_top.selr = selr2;
 location = location;
 return false;
 }
+// Keep group and member names as text when rebuilding the selected list.
+function html_escape(s)
+{
+return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 for(i=0; i<chooser_top.sel.length; i++) {
 	document.write("<tr>\n");
-	document.write("<td><a href=\"\" onClick='return sub("+i+")'>"+chooser_top.sel[i]+"</a></td>\n");
-	document.write("<td>"+chooser_top.selr[i]+"</td>\n");
+	document.write("<td><a href=\"\" onClick='return sub("+i+")'>"+html_escape(chooser_top.sel[i])+"</a></td>\n");
+	document.write("<td>"+html_escape(chooser_top.selr[i])+"</td>\n");
 	}
 </script>
 </table>
@@ -161,7 +169,10 @@ else {
 		if ($in{'group'} eq $u->[0]) { print "<tr class='filter_match' $cb>\n"; }
 		else { print "<tr class='filter_match'>\n"; }
 		print "<td width=20%>";
-        print &ui_link("#", &html_escape($u->[0]), undef, "onClick='return select(\"$u->[0]\");'");
+		# The name goes into a JavaScript string in an HTML attribute
+		my $name = &quote_javascript($u->[0]);
+		print &ui_link("#", &html_escape($u->[0]), undef,
+			"onClick='return select(\"$name\");'");
         print "</td>\n";
 		print "<td>".&html_escape($u->[3])."</td> </tr>\n";
         	$cnt++;
