@@ -1053,6 +1053,12 @@ td[align="right"] > .ui_links_row { justify-content: flex-end; }
 /* Inside a table cell, such as the buttons of a login in the dashboard
  * list, the row has no margin, so it centers with the cell's text */
 table.ui_columns td > .ui_links_row { margin: 0; }
+/* In a checkbox list's toolbar, the Select all and Invert selection links
+ * line up with the filter at its height. The selection count keeps the gap
+ * used between the links. */
+.ui_multi_links > .ui_links_row { margin: 0; }
+.ui_multi_links > .ui_links_row > a { min-height: var(--control-height); }
+.ui_multi .ui_multi_tools > .ui_multi_links + .ui_multi_count { margin-left: 8px; }
 .ui_link_pagination.disabled {
 	filter: grayscale(1) opacity(0.6);
 	pointer-events: none;
