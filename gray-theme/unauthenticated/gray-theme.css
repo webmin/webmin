@@ -1190,13 +1190,14 @@ table.header:has(+ .ui_post_header) {
 }
 .ui_footer_links > .page-action {
 	max-width: 100%;
-	min-height: var(--control-height);
+	min-height: calc(var(--control-height) + 1px);
 	padding-block: var(--control-pad-y, 4px);
 	padding-inline: 8px 12px;
 	box-shadow: var(--shadow);
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
+.ui_footer_links > .page-action > span { transform: translateY(-1px); }
 .ui_footer_links > a:hover {
 	background: var(--bg-color-hover);
 }
@@ -1354,7 +1355,11 @@ table.header:has(+ .ui_post_header) {
 .page-panel:has(> form.ui_form:nth-last-child(1 of :not(script, style, p:empty)) > table.ui_form_end_buttons:last-child) {
 	padding-bottom: 0;
 }
-.page-panel ~ .ui_footer_links { padding-inline-end: calc(var(--panel-gutter) + 1px); }
+/* Return links sit as far under the panel as the menu sits beside it. */
+.page-panel ~ .ui_footer_links {
+	margin-top: var(--card-gap);
+	padding-inline-end: calc(var(--panel-gutter) + 1px);
+}
 
 /* ---- Notices ---- */
 
