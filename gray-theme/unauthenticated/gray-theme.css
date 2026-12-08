@@ -35,7 +35,7 @@
 	 * first and last thing in it: buttons, checkboxes and text alike.
 	 * With the card's own edge it equals the space above and under the
 	 * buttons of a toolbar. */
-	--card-inset: 11px;
+	--card-inset: 7px;
 	/* Titles on the ground sit a little in from the card edge, so they
 	 * neither touch the edge nor go as deep as the text inside the
 	 * cards */
@@ -941,9 +941,9 @@ input.ui_submit.danger:hover, button.danger:hover {
 	border-color: var(--text-color-danger);
 }
 
-/* Buttons under a form sit at the left, with the same 11px gap between
- * them as the footer bar keeps above and below them, whatever alignment
- * the core gave their cells; the spacer cells between them are dropped */
+/* Buttons under a form sit at the left with an 11px gap between them,
+ * whatever alignment the core gave their cells; the spacer cells between
+ * them are dropped */
 table.ui_form_end_buttons { margin: 4px 0 var(--card-gap); }
 :where(.page-panel) :is(.ui_form_end_buttons, .ui_form_grouped_buttons)
 	:is(input[type="submit"], input[type="reset"], input[type="button"], button:not(.ui_action)) {
@@ -993,9 +993,8 @@ tr.ui_buttons_row > td {
 	border-top: 1px solid var(--border-color-lighter);
 	vertical-align: middle;
 }
-/* The button is as far from the side as from the top and bottom of its
- * row. The end of its text keeps the card's side inset. */
-tr.ui_buttons_row > td:first-child { padding-left: 7px; }
+/* The button and the end of its text keep the card's side inset */
+tr.ui_buttons_row > td:first-child { padding-left: var(--card-inset); }
 tr.ui_buttons_row > td:last-child { padding-right: var(--card-inset); }
 /* Each row is a form with a table of its own, as a form cannot wrap table
  * rows. Flattening the wrappers lets all rows share the outer columns */
@@ -1028,7 +1027,7 @@ tr.ui_buttons_row.disabled > td { opacity: 0.6; }
 	tr.ui_buttons_row > td {
 		display: block;
 		width: auto;
-		padding-inline: 7px var(--card-inset);
+		padding-inline: var(--card-inset);
 		white-space: normal;
 		overflow-wrap: anywhere;
 	}
@@ -2049,7 +2048,7 @@ table.ui_columns > tbody > tr > td > .text_type_warn:only-child {
 form.ui_form > .ui_links_row:has(+ table.wrapper),
 form.ui_form > table.wrapper:has(> tbody > tr > td > table.ui_grid_table .ui_links_row):has(+ table.wrapper) {
 	margin: 0;
-	padding: 11px var(--card-inset);
+	padding: var(--card-inset);
 	background: var(--bg-table-header);
 	border: 1px solid var(--border-color);
 	border-bottom: 0;
@@ -2062,7 +2061,7 @@ form.ui_form > table.wrapper:has(> tbody > tr > td > table.ui_grid_table .ui_lin
 	padding: 0;
 }
 form.ui_form > table.wrapper:has(> tbody > tr > td > table.ui_grid_table .ui_links_row):has(+ table.wrapper) > tbody > tr > td {
-	padding: 11px var(--card-inset);
+	padding: var(--card-inset);
 }
 /* The grid inside a bar above or under a table has no padding of its own.
  * A grid with links that is not joined to a table is a card, not a bar. */
@@ -2083,7 +2082,7 @@ form.ui_form > table.wrapper + table.ui_form_end_buttons {
 	box-sizing: border-box;
 	width: 100%;
 	margin: calc(-1px - var(--card-gap)) 0 var(--card-gap);
-	padding: 11px var(--card-inset);
+	padding: var(--card-inset);
 	background: var(--bg-table-header);
 	border: 1px solid var(--border-color);
 	border-top: 1px solid var(--border-color-light);
@@ -2102,7 +2101,7 @@ form.ui_form > table.wrapper:has(+ table.wrapper > tbody > tr > td > table.ui_gr
 form.ui_form > table.wrapper + .ui_links_row,
 form.ui_form > table.wrapper + table.wrapper:has(> tbody > tr > td > table.ui_grid_table .ui_links_row) {
 	margin: calc(-1px - var(--card-gap)) 0 var(--card-gap);
-	padding: 11px var(--card-inset);
+	padding: var(--card-inset);
 	background: var(--bg-table-header);
 	border: 1px solid var(--border-color);
 	border-top: 1px solid var(--border-color-light);
@@ -2113,11 +2112,11 @@ form.ui_form > table.wrapper + table.wrapper:has(> tbody > tr > td > table.ui_gr
 	padding: 0;
 }
 form.ui_form > table.wrapper + table.wrapper:has(> tbody > tr > td > table.ui_grid_table .ui_links_row) > tbody > tr > td {
-	padding: 11px var(--card-inset);
+	padding: var(--card-inset);
 }
 /* A links row and a button row under one table form a single footer
- * bar: 11px above the links, 11px between the rows and 11px under the
- * buttons, as in the toolbar above the table */
+ * bar, with the card inset above the links, between the rows and under
+ * the buttons, as in the toolbar above the table */
 form.ui_form > table.wrapper + .ui_links_row:has(+ table.ui_form_end_buttons),
 form.ui_form > table.wrapper + table.wrapper:has(> tbody > tr > td > table.ui_grid_table .ui_links_row):has(+ table.ui_form_end_buttons) {
 	margin-bottom: 0;
@@ -2134,7 +2133,7 @@ form.ui_form > table.wrapper + table.wrapper:has(> tbody > tr > td > table.ui_gr
 	box-sizing: border-box;
 	width: 100%;
 	margin: 0 0 var(--card-gap);
-	padding: 11px var(--card-inset);
+	padding: var(--card-inset);
 	background: var(--bg-table-header);
 	border: 1px solid var(--border-color);
 	border-top: 0;
