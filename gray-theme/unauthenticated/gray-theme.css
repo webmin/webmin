@@ -2458,6 +2458,32 @@ br[data-x-br] {
 	margin: 2em;
 	font-size: 42%;
 }
+/* A finished progress step ends with a small gap instead of an empty line.
+ * After the last step, the gap and the panel padding match the top gap. */
+[data-second-print]:has(+ br + br[data-x-br]) {
+	display: block;
+	margin-bottom: var(--card-gap);
+	& + br, & + br + br { display: none; }
+}
+/* Nested steps and details sit closely between their step line and its
+ * result, with a narrower indent and tighter paragraphs than ordinary text */
+ul[data-indent-print] {
+	margin-block: 0;
+	padding-inline-start: 20px;
+	& p { margin-block: 3px; }
+	& ol { padding-inline-start: 20px; }
+}
+/* A step still running, or its nested block, has the same gap below it.
+ * Chrome does not match last-child selectors while the page is still
+ * loading, so this looks for a step or block with no result after it. */
+[data-first-print]:has(+ br):not(:has(~ [data-second-print], + br + ul[data-indent-print])) {
+	display: block;
+	margin-bottom: var(--card-gap);
+	& + br { display: none; }
+}
+ul[data-indent-print]:not(:has(~ [data-second-print])) {
+	margin-bottom: var(--card-gap);
+}
 
 /* ---- Left frame (left.cgi) ---- */
 
