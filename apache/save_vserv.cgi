@@ -131,7 +131,8 @@ else {
 			else {
 				next;
 				}
-			&save_directive_struct($dir, $dir, $vconf, $vconf, 1);
+			&save_directive_struct($dir, $dir, $vconf->{'members'},
+					       $conf, 1);
 			}
 		}
 
