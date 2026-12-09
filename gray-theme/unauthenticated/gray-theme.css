@@ -3008,9 +3008,19 @@ body#popup:not(.left-frame):not(.right-frame) {
 	padding: 8px;
 	font-size: 12.5px;
 }
+/* Dialogs are rounded like page panels, and so is a footer's background. */
+:root dialog.ui_dialog {
+	border-radius: var(--radius-panel);
+	& .ui_dialog_foot {
+		border-end-start-radius: calc(var(--radius-panel) - 1px);
+		border-end-end-radius: calc(var(--radius-panel) - 1px);
+	}
+}
 /* Field help and choosers share one dialog. It shows a spinner in its
- * title while the page loads, and the page once it has loaded. */
+ * title while the page loads, and the page once it has loaded. A page
+ * can reach its edges, so it is clipped to the rounded corners. */
 #gray_frame_dialog {
+	overflow: clip;
 	font-size: var(--font-size);
 }
 #gray_frame_dialog .ui_dialog_head {
