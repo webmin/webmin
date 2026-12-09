@@ -963,6 +963,8 @@ table.ui_form_end_buttons td {
 }
 table.ui_form_end_buttons td:not(:has(*)) { display: none; }
 div.ui_form_end_buttons { padding: 6px 0; }
+/* A confirmation lines up at the left like the rest of the page */
+center.ui_confirmation { text-align: start; }
 /* Buttons split between the left and the right of a form */
 .ui_form_end_side_by_side {
 	display: flex;
