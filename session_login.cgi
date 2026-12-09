@@ -40,12 +40,7 @@ if ($gconfig{'loginbanner'} && $ENV{'HTTP_COOKIE'} !~ /banner=1/ &&
 	# Show pre-login HTML page
 	print "Set-Cookie: banner=1; path=/".$sec."\r\n";
 	&PrintHeader();
-	$url = $in{'page'};
-	# Only allow a local path, and HTML-escape it for use in the banner
-	$url = &get_webprefix()."/" if ($url !~ /^\/(?![\/\\])/ ||
-					  $url =~ /[\000-\037\177]/);
-	$url = &filter_javascript($url);
-	$url = &html_escape($url);
+	$url = &get_login_banner_url($in{'page'});
 	open(BANNER, "<$gconfig{'loginbanner'}");
 	while(<BANNER>) {
 		s/LOGINURL/$url/g;
