@@ -213,10 +213,7 @@ EOF
 		push(@cols, "$link<img border=0 src=@{[&get_webprefix()]}/images/$icon></a>");
 		push(@cols, "$link".&html_escape($f)."</a>");
 		push(@cols, &nice_size($st[7]));
-		@tm = localtime($st[9]);
-		push(@cols, sprintf "<tt>%.2d/%s/%.4d</tt>",
-			$tm[3], $text{'smonth_'.($tm[4]+1)}, $tm[5]+1900);
-		push(@cols, sprintf "<tt>%.2d:%.2d</tt>", $tm[2], $tm[1]);
+		push(@cols, &make_date($st[9]));
 		print &ui_columns_row(\@cols);
         	$cnt++;
 		}
