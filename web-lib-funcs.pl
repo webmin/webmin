@@ -2669,8 +2669,10 @@ if (!$@ && $] > 5.011) {
 	my $tz = $opts->{'tz'};
 	if (!$tz) {
 		eval {
+			# The offset in effect at that time, so summer time shows
+			# correctly in winter
 			$tz = DateTime::TimeZone->new(
-			  name => strftime("%z", localtime()))->name(); # +0200
+			  name => strftime("%z", localtime($secs)))->name(); # +0200
 			};
 		if ($@) {
 			eval {
