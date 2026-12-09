@@ -1298,11 +1298,12 @@ table.header:has(+ .ui_post_header) {
 	border-top: 1px solid var(--border-color-light);
 	border-radius: 0;
 }
-/* The first full-width form section sits directly against the title divider. */
-.page-panel > :is(table.header, table.header + p:empty, .ui_post_header) {
-	& + table.shrinkwrapper,
-	& + form.ui_form > table.shrinkwrapper:nth-child(1 of :not(input[type="hidden"], script, style)),
-	& + form.ui_form > div:nth-child(1 of :not(input[type="hidden"], script, style)) > details.ui_hidden_table_start:first-child {
+/* The first full-width form section sits directly against the title divider,
+ * even when a page prints styles or scripts after the title. */
+.page-panel > :nth-child(1 of :not(table.header, table.header + p:empty, .ui_post_header, style, script)) {
+	&:is(table.shrinkwrapper),
+	&:is(form.ui_form) > table.shrinkwrapper:nth-child(1 of :not(input[type="hidden"], script, style)),
+	&:is(form.ui_form) > div:nth-child(1 of :not(input[type="hidden"], script, style)) > details.ui_hidden_table_start:first-child {
 		margin-top: calc(-1 * var(--panel-gutter));
 		border-top: 0;
 	}
