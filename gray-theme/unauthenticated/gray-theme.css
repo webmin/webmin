@@ -1053,6 +1053,12 @@ td[align="right"] > .ui_links_row { justify-content: flex-end; }
 /* Inside a table cell, such as the buttons of a login in the dashboard
  * list, the row has no margin, so it centers with the cell's text */
 table.ui_columns td > .ui_links_row { margin: 0; }
+/* In a checkbox list's toolbar, the Select all and Invert selection links
+ * line up with the filter at its height. The selection count keeps the gap
+ * used between the links. */
+.ui_multi_links > .ui_links_row { margin: 0; }
+.ui_multi_links > .ui_links_row > a { min-height: var(--control-height); }
+.ui_multi .ui_multi_tools > .ui_multi_links + .ui_multi_count { margin-left: 8px; }
 .ui_link_pagination.disabled {
 	filter: grayscale(1) opacity(0.6);
 	pointer-events: none;
@@ -3002,9 +3008,19 @@ body#popup:not(.left-frame):not(.right-frame) {
 	padding: 8px;
 	font-size: 12.5px;
 }
+/* Dialogs are rounded like page panels, and so is a footer's background. */
+:root dialog.ui_dialog {
+	border-radius: var(--radius-panel);
+	& .ui_dialog_foot {
+		border-end-start-radius: calc(var(--radius-panel) - 1px);
+		border-end-end-radius: calc(var(--radius-panel) - 1px);
+	}
+}
 /* Field help and choosers share one dialog. It shows a spinner in its
- * title while the page loads, and the page once it has loaded. */
+ * title while the page loads, and the page once it has loaded. A page
+ * can reach its edges, so it is clipped to the rounded corners. */
 #gray_frame_dialog {
+	overflow: clip;
 	font-size: var(--font-size);
 }
 #gray_frame_dialog .ui_dialog_head {
@@ -3053,11 +3069,56 @@ body#popup a:is([onclick^="fileclick("], [onclick^="parentdir("]) > img {
 	height: 20px;
 	vertical-align: text-top;
 }
-/* The chooser's own buttons, with any field before them, are the footer. */
-#gray_frame_dialog .ui_dialog_foot { --control-height: 28px; }
-#gray_frame_dialog .ui_dialog_foot > input {
-	flex: 1 1 12em;
-	min-width: 0;
+/* Names in user and group choosers start where the filter's text starts,
+ * with more room before the second column. */
+body#popup:not(.left-frame):not(.right-frame) > table:has(> tbody > tr > td:first-child > a[onclick]) > tbody > tr > td {
+	padding-inline: 9px;
+	&:first-child {
+		box-sizing: border-box;
+		width: 120px;
+	}
+}
+/* The heading above such a list is bold and lines up with its names. */
+body#popup:not(.left-frame):not(.right-frame) > font[size="+1"]:has(+ table) {
+	padding-inline-start: 9px;
+	font-weight: 600;
+}
+/* A heading above a list, such as the folder shown, keeps a small gap. */
+body#popup:not(.left-frame):not(.right-frame) > :is(b, font[size="+1"]) + table {
+	margin-top: 5px;
+}
+/* A list in a chooser's second column has a line along its left edge,
+ * running the full height of its frame. */
+body#popup.gray-chooser-column:not(.left-frame):not(.right-frame) {
+	box-sizing: border-box;
+	min-height: 100vh;
+	box-shadow: inset 1px 0 var(--border-color-light);
+}
+/* The chooser's own buttons, with any field before them, are the footer.
+ * They are joined into one control, with the path field if there is one. */
+#gray_frame_dialog .ui_dialog_foot {
+	--control-height: 28px;
+	align-items: stretch;
+	column-gap: 0;
+	& > * { margin-block: 0; }
+	& > input {
+		flex: 1 1 12em;
+		min-width: 0;
+	}
+	& > :not(:last-child) {
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
+	}
+	& > * + * {
+		margin-inline-start: -1px;
+		border-start-start-radius: 0;
+		border-end-start-radius: 0;
+	}
+	/* A hovered or focused control shows its whole border. */
+	& > :is(:hover, :focus-visible) {
+		position: relative;
+		z-index: 1;
+	}
 }
 body#popup.gray-help-content:not(.left-frame):not(.right-frame) {
 	display: flow-root;
@@ -3332,6 +3393,10 @@ h3[data-fatal-error-text], h3.err-head[data-fatal-error-text] {
 	transform: none;
 	white-space: normal;
 	overflow-wrap: break-word;
+}
+/* The error message or call stack that ends a panel has no bottom margin. */
+.page-panel > :is(h3[data-fatal-error-text], table.err-stack):nth-last-child(1 of :not(hr, br, script, style)) {
+	margin-bottom: 0;
 }
 h3.ui_login_message {
 	display: flex;

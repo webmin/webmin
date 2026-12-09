@@ -28,7 +28,7 @@ else {
 $pft = &passfiles_type();
 print &ui_table_row($text{'export_pft'},
 	&ui_select("pft", $pft,
-		[ map { [ $_, $text{'pft_'.$_} ] }
+		[ map { [ $_, &html_strip($text{'pft_'.$_}) ] }
 		      map { /^pft_(\d+)$/ ? ( $1 ) : ( ) }
 			  sort { $a cmp $b } (keys %text) ]));
 

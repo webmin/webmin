@@ -92,6 +92,13 @@ assert_no_handler_injection(main::ui_select($xss_dq, '', [['v','label']]),
 	assert_no_handler_injection($html, 'ui_select missing-value label');
 	like($html, qr{&lt;img}, 'ui_select missing-value label html-escapes <');
 }
+# A label can be user data, such as a custom command named after a tag, so
+# formatting tags in it are shown as text too.
+{
+	my $html = main::ui_select('field', '', [['v', 'Find <code> tags']]);
+	like($html, qr{>Find &lt;code&gt; tags</option>},
+		'ui_select label keeps formatting tags as text');
+}
 assert_no_handler_injection(main::ui_checkbox($xss_dq, 'v', 'label', 0),
 	'ui_checkbox name');
 assert_no_handler_injection(main::ui_oneradio($xss_dq, 'v', 'label', 0),

@@ -82,7 +82,10 @@ if ($in{'add'}) {
 		$in{'file'} = $1;
 		}
 	}
-if ($in{'file'} =~ /^(([a-z]:)?.*\/)([^\/]*)$/i && $in{'file'} !~ /\.\./) {
+# A directory entered without a trailing slash is opened as a directory
+$target = $in{'file'};
+$target .= "/" if ($target =~ /[^\/]$/ && -d $in{'chroot'}.$target);
+if ($target =~ /^(([a-z]:)?.*\/)([^\/]*)$/i && $target !~ /\.\./) {
 	# File entered is valid
 	$dir = $1;
 	$file = $3;
@@ -179,7 +182,9 @@ EOF
 	print "<div id='filter_box' style='display:none;margin:0px;padding:0px;width:100%;clear:both;'>";
 	print &ui_textbox("filter",$text{'ui_filterbox'}, 50, 0, undef,"style='width:100%;color:#aaa;' onkeyup=\"filter_match(this.value,'row',true);\" onfocus=\"if (this.value == '".$text{'ui_filterbox'}."') {this.value = '';this.style.color='#000';}\" onblur=\"if (this.value == '') {this.value = '".$text{'ui_filterbox'}."';this.style.color='#aaa';}\"");
 	print &ui_hr("style='width:100%;'")."</div>";
-	print "<b>",&text('chooser_dir', &html_escape($dir)),"</b>\n";
+	# The heading drops the trailing slash, except for the top folder
+	($showdir = $dir) =~ s/([^\/:])\/$/$1/;
+	print "<b>",&text('chooser_dir', &html_escape($showdir)),"</b>\n";
 	$ok = opendir(DIR, $in{'chroot'}.$dir);
 	&popup_error(&text('chooser_eopen', "$!")) if (!$ok && !$in{'chroot'});
 	print &ui_columns_start(undef, 100);
@@ -208,10 +213,7 @@ EOF
 		push(@cols, "$link<img border=0 src=@{[&get_webprefix()]}/images/$icon></a>");
 		push(@cols, "$link".&html_escape($f)."</a>");
 		push(@cols, &nice_size($st[7]));
-		@tm = localtime($st[9]);
-		push(@cols, sprintf "<tt>%.2d/%s/%.4d</tt>",
-			$tm[3], $text{'smonth_'.($tm[4]+1)}, $tm[5]+1900);
-		push(@cols, sprintf "<tt>%.2d:%.2d</tt>", $tm[2], $tm[1]);
+		push(@cols, &make_date($st[9]));
 		print &ui_columns_row(\@cols);
         	$cnt++;
 		}
@@ -247,8 +249,11 @@ EOF
 	print &ui_form_start(undef, undef, undef,
 		"data-file-chooser-footer onSubmit='filechosen(); return false'");
 	print &ui_table_start(undef, "width=100%", 2);
+	# The path stays as entered, unless the chooser fell back to another
+	# directory
 	print &ui_table_row(&ui_submit($text{'chooser_ok'}),
-		&ui_textbox("path", $dir.$file, 45, 0, undef,
+		&ui_textbox("path", $dir.$file eq $target ? $in{'file'} : $dir.$file,
+			    45, 0, undef,
 			    "style='width:100%'"), 1,["width=5% valign=middle nowrap","valign=middle width=95%"]);
 	print &ui_table_end();
 	print &ui_form_end();

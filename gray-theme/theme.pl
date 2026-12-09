@@ -622,6 +622,25 @@ return &theme_chooser_button(
 	  'scroll' => 1 });
 }
 
+# theme_popup_window_button(url, width, height, scrollbars?, &fields,
+#			    [disabled])
+# The Users and Groups module's own group chooser opens in the dialog, like
+# the core choosers. Every other popup button keeps the core button and its
+# window.
+sub theme_popup_window_button
+{
+my ($url, $w, $h, $scroll, $fields, $disabled) = @_;
+if (&get_module_name() eq 'useradmin' && !$disabled && @$fields == 1 &&
+    $fields->[0]->[2] && $url =~ /^my_group_chooser\.cgi\?multi=([01])$/) {
+	# Use the core group chooser's button, with its size and title
+	return &theme_list_chooser_button("useradmin/my_group_chooser.cgi",
+		$fields->[0]->[2], $fields->[0]->[1], $1, 'groups_title');
+	}
+# Call the core button without coming back to this override
+local *theme_popup_window_button;
+return &popup_window_button(@_);
+}
+
 # theme_list_chooser_button(script, param, input, multiple, title-key,
 #			    [form])
 # Returns the button shared by the user, group and module choosers. The
