@@ -1523,7 +1523,9 @@ foreach my $fref (@{$files_to_extract}) {
 			my $uid = (stat($extract_to))[4];
 			my $as_user = $> == 0 && $uid && getpwuid($uid);
 			if ($as_user) {
-				# Extract as the owner of the target directory
+				# Extract as the owner of the target directory,
+				# keeping the umask that su resets
+				$cmd = sprintf("umask %04o && ", umask()).$cmd;
 				&clean_environment();
 				$status = system(
 					&command_as_user($as_user, 0, $cmd).
