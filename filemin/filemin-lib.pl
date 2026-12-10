@@ -1517,10 +1517,24 @@ foreach my $fref (@{$files_to_extract}) {
 			my $unzip_out = `unzip --help`;
 			my $uu = ($unzip_out =~ /-UU/
 				? '-UU' : undef);
-			$status = system(
-				"$unzip_cmd $uu -q -o".
-				" -d " .quotemeta($extract_to).
-				" -- ".quotemeta($archive));
+			my $cmd = "$unzip_cmd $uu -q -o".
+				  " -d ".quotemeta($extract_to).
+				  " -- ".quotemeta($archive);
+			my $uid = (stat($extract_to))[4];
+			my $as_user = $> == 0 && $uid && getpwuid($uid);
+			if ($as_user) {
+				# Extract as the owner of the target directory
+				&clean_environment();
+				$status = system(
+					&command_as_user($as_user, 0, $cmd).
+					" </dev/null >/dev/null 2>&1");
+				&reset_environment();
+				push(@errors, &text('extract_ezip',
+					&html_escape($name))) if ($status);
+				}
+			else {
+				$status = system($cmd);
+				}
 			}
 		}
 	elsif ($archive_type =~ /\/x-rar|\/vnd\.rar/) {

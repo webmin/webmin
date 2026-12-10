@@ -187,6 +187,7 @@ index_return=file listing
 upload_dirs=Directory Upload
 extract_uploaded=Extract Compressed
 extract_cmd_not_avail=Could not extract $1 file as $2 command is missing
+extract_ezip=Could not finish extracting $1. The uploaded ZIP was kept.
 overwrite_existing=Overwrite Existing
 
 __norefs=1
