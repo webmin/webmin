@@ -295,7 +295,7 @@ dns_address=Se esperaba dirección IP
 dns_eserver=Servidor DNS inexistente o no válido
 dns_ehost=Hostname no válido o inexistente para hacer lookup
 dns_eaddress=Dirección IP esperada no válida o inexistente
-dns_ecmds=Ni el comando <tt>nslookup</t> ni el comando <tt>dig</tt> están instalados en su sistema
+dns_ecmds=Ni el comando <tt>nslookup</tt> ni el comando <tt>dig</tt> están instalados en su sistema
 
 monitor_sub_down=$1 caido en $2
 monitor_pager_down=$1: "$2" caido $3
