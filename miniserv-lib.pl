@@ -3679,9 +3679,12 @@ if (-r $config{'dhparams_file'}) {
 				$config{'dhparams_file'}, 'r');
 		my $DHP = Net::SSLeay::PEM_read_bio_DHparams($bio);
 		Net::SSLeay::CTX_set_tmp_dh($ssl_ctx, $DHP);
-		my $nid = Net::SSLeay::OBJ_sn2nid("secp384r1");
-		my $curve = Net::SSLeay::EC_KEY_new_by_curve_name($nid);
-		Net::SSLeay::CTX_set_tmp_ecdh($ssl_ctx, $curve);
+		# Only force P-384 on OpenSSL versions before 3.0.
+		if (Net::SSLeay::SSLeay() < 0x30000000) {
+			my $nid = Net::SSLeay::OBJ_sn2nid("secp384r1");
+			my $curve = Net::SSLeay::EC_KEY_new_by_curve_name($nid);
+			Net::SSLeay::CTX_set_tmp_ecdh($ssl_ctx, $curve);
+			}
 		Net::SSLeay::BIO_free($bio);
 		};
 	}

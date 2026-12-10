@@ -950,6 +950,34 @@ subtest 'create_ssl_context client verification' => sub {
 	is($legacy_calls, 0, 'connection-level verification API is not used');
 };
 
+subtest 'create_ssl_context with DH parameters' => sub {
+	no warnings qw(redefine once);
+	my ($fh, $file) = tempfile(UNLINK => 1);
+	close($fh);
+	local %miniserv::config = (dhparams_file => $file);
+	local *miniserv::cert_names = sub { return {}; };
+	local *Net::SSLeay::new_x_ctx = sub { return 'ctx'; };
+	local *Net::SSLeay::FILETYPE_PEM = sub { return 1; };
+	local *Net::SSLeay::CTX_use_PrivateKey_file = sub { return 1; };
+	local *Net::SSLeay::CTX_use_certificate_file = sub { return 1; };
+	local *Net::SSLeay::BIO_new_file = sub { return $_[0]; };
+	local *Net::SSLeay::PEM_read_bio_DHparams = sub { return $_[0]; };
+	local *Net::SSLeay::BIO_free = sub {};
+	local *Net::SSLeay::OBJ_sn2nid = sub { return $_[0]; };
+	local *Net::SSLeay::EC_KEY_new_by_curve_name = sub { return $_[0]; };
+
+	for my $version (0x10101000, 0x30000000) {
+		my ($dh, $curve);
+		local *Net::SSLeay::SSLeay = sub { return $version; };
+		local *Net::SSLeay::CTX_set_tmp_dh = sub { $dh = $_[1]; };
+		local *Net::SSLeay::CTX_set_tmp_ecdh = sub { $curve = $_[1]; };
+		miniserv::create_ssl_context($file, $file);
+		is($dh, $file, 'loads the configured DH parameters');
+		is($curve, $version == 0x10101000 ? 'secp384r1' : undef,
+		   sprintf('curve selection for OpenSSL 0x%08x', $version));
+	}
+};
+
 # hash_session_id — three independent code paths, picked by which crypto
 # globals are set. Each branch gets its own subtest so the cache and globals
 # can be reset cleanly via `local`.
