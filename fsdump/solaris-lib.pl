@@ -205,7 +205,7 @@ $cmd .= " ".join(" ", map { quotemeta($_) } @extra) if (@extra);
 if (!$in{'files_def'}) {
 	$in{'files'} || &error($text{'restore_efiles'});
 	my @files = &split_shell_words($in{'files'});
-	$cmd .= " ".join(" ", map { quotemeta($_) } @files);
+	$cmd .= " -- ".join(" ", map { quotemeta($_) } @files);
 	}
 -d $in{'dir'} || &error($text{'restore_edir'});
 
