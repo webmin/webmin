@@ -1,3 +1,12 @@
+access_tproxies=Vertrauenswürdige Proxy-Adressen
+access_etproxies=Beim Vertrauen in die Remote-IP-Adresse und das SSL-Zertifikat von Proxys muss mindestens eine vertrauenswürdige Proxy-Adresse angegeben werden
+
+log_logrotate=Ja, mit <tt>logrotate</tt> rotieren
+log_elogrotate=Die <tt>logrotate</tt>-Konfiguration ist auf diesem System nicht verfügbar
+log_error=Ziel des Fehlerprotokolls
+log_error_file=Schreibe in <tt>miniserv.error</tt>
+log_error_journal=Schreibe in das <tt>systemd-Journal</tt>
+
 ssl_enforce=SSL erzwingen
 ssl_tablets=SSL-Anbieter
 ssl_letsdesc=Mit diesem Formular können Sie ein vertrauenswürdiges SSL-Zertifikat für Webmin von einem ACME-kompatiblen Anbieter wie Let's Encrypt anfordern.
@@ -7,6 +16,8 @@ ssl_letserr2=Alternativ können Sie auf der <a href='$1'>Modulkonfigurationsseit
 ssl_letsdesc2=Das neue Zertifikat ersetzt das aktuell in Webmin konfigurierte. Bevor es ausgestellt werden kann, muss der ACME-Anbieter die Kontrolle über jeden Hostnamen entweder mithilfe einer temporären Datei im Dokumentenverzeichnis der Website oder eines temporären DNS-TXT-Eintrags überprüfen.
 ssl_letsmode=Domänenvalidierungsmethode
 ssl_certbotprehook=Diese Warnung kann jedoch ignoriert werden, wenn der Pre-Request-Befehl den Dienst über Port 80 stoppt, bevor Certbot ausgeführt wird.
+ssl_letsrenew_months=Monate
+ssl_letsrenew_days=Tage
 ssl_staging=Provider-Server
 ssl_staging0=Produktion
 ssl_staging1=Staging (nur Test)
@@ -14,12 +25,14 @@ ssl_acmeopts=Anbietereinstellungen
 ssl_acmeextra=Erweiterte Einstellungen anzeigen
 ssl_acmedir=Benutzerdefinierte ACME-Verzeichnis-URL
 ssl_acmedirdesc=Falls diese Option aktiviert ist, wird der oben genannte Standard-Provider-Server überschrieben.
+ssl_acmeeab=Externe Kontobindung
 ssl_acmekid=Schlüssel-ID für die externe Kontobindung
 ssl_acmekiddesc=Optional. Einige ACME-Anbieter benötigen dies zusätzlich zur Verzeichnis-URL.
 ssl_acmehmac=HMAC-Schlüssel für die externe Kontobindung
 ssl_acmehmacdesc=Optional. Erfordert bei Verwendung den nativen Certbot-Client.
 
 session_remember=Bieten Sie eine „Angemeldet bleiben“-Option für dauerhafte Logins an?
+session_pamwarn=(WARNUNG! Umgeht die Zwei-Faktor-Authentifizierung!)
 session_rpc_timeout=RPC-Sitzungstimeout
 session_erpc_timeout=Das Timeout für die RPC-Sitzung fehlt oder muss eine Zahl größer als 0 sein
 session_edigestcrypt=Das Hash-Format $1 kann nicht verwendet werden, da die Systemfunktion <tt>crypt</tt> es nicht unterstützt
@@ -30,6 +43,16 @@ log_letsencryptcleanup=ACME-DNS-Eintrag für $1 entfernt
 
 themes_configure=Theme-Konfigurationsseite öffnen
 
+ipkey_egone=Diese Zertifikatszuordnung hat sich geändert. Öffnen Sie die Liste erneut, um sie wieder auszuwählen.
+ipkey_eduplicate=Für diese Adressliste ist bereits ein Zertifikat konfiguriert.
+
+advanced_etempmkdir=Das temporäre Dateiverzeichnis $1 : $2 konnte nicht erstellt werden
+advanced_etempparent=Das Verzeichnis für temporäre Dateien konnte nicht erstellt werden, da $1 bereits existiert und kein Verzeichnis ist
+advanced_etempparentperms=Das übergeordnete Verzeichnis <tt>$1</tt> muss eine Gruppe und eine andere ausführbare Datei sein.
+advanced_etempchmod=Fehler beim Festlegen der Berechtigungen für das temporäre Dateiverzeichnis $1 bis $2 : $3 
+advanced_etempperms=Das Verzeichnis für temporäre Dateien <tt>$1</tt> existiert bereits mit falschen Besitzrechten oder Berechtigungen und muss vor dem Speichern dem <tt>root</tt> mit dem Modus <tt>$2</tt> gehören.
+advanced_umask=Umask für neue Dateien und Verzeichnisse
+
 sendmail_name=Anzeigename
 
 twofactor_qrcode_manual=Geben Sie den Geheimcode $1 in der TOTP-App ein und richten Sie ihn manuell ein, da die QR-Code-Generierung auf diesem System nicht unterstützt wird.
@@ -37,6 +60,8 @@ twofactor_qrcode_manual=Geben Sie den Geheimcode $1 in der TOTP-App ein und rich
 letsencrypt_title=SSL-Anbieterzertifikat anfordern
 letsencrypt_err=Zertifikat konnte nicht angefordert werden
 letsencrypt_ecmds=Weder der native ACME-Clientbefehl <tt>certbot</tt> noch der <tt>python</tt> -Befehl wurden auf Ihrem System gefunden
+letsencrypt_erenewunit=Ungültige Erneuerungsintervalleinheit
+letsencrypt_erenewipauto=Die automatische Verlängerung von IP-Adresszertifikaten muss in Tagen erfolgen und darf nicht mehr als 1 % der Tage betragen
 letsencrypt_eacmedir=Fehlende oder ungültige ACME-Verzeichnis-URL
 letsencrypt_eeabdir=Bei Verwendung der externen Kontobindung muss eine ACME-Verzeichnis-URL eingegeben werden
 letsencrypt_eeabpair=Sowohl die Schlüssel-ID für die externe Kontobindung als auch der HMAC-Schlüssel müssen eingegeben werden

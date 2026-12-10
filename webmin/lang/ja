@@ -835,7 +835,6 @@ advanced_tmod=モジュール
 advanced_tdir=ディレクトリ
 advanced_stack=エラーメッセージにスタックトレースを表示する
 advanced_showstderr=Perl のエラーをブラウザに表示する
-advanced_umask=作成されたファイルの Umask 指定(パーミッション指定の解除)
 advanced_chattr=不変ファイルの変更を許可
 advanced_eumask=Umask は 3 桁の 8 進数を指定します
 advanced_etempdelete=一時ファイルを残す期間 の入力が無いか間違っています

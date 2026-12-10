@@ -3,8 +3,15 @@ access_trust_lvl=代理标头的信任级别
 access_trust_lvl0=不，不要相信来自代理的任何标头
 access_trust_lvl1=是的，信任代理提供的远程 IP 地址
 access_trust_lvl2=是的，信任代理提供的远程 IP 和 SSL 证书
+access_tproxies=受信任的代理地址
+access_etproxies=信任来自代理的远程 IP 和 SSL 证书时，必须至少输入一个受信任的代理地址。
 
 log_trust=在代理之后记录客户端 IP 地址吗？
+log_logrotate=是的，使用<tt>logrotate</tt>进行旋转。
+log_elogrotate=此系统上没有 <tt>logrotate</tt> 配置。
+log_error=错误日志目标
+log_error_file=写入<tt>miniserv.error</tt>
+log_error_journal=写入 systemd 日志
 
 os_fix=确认检测到的变化
 
@@ -19,6 +26,8 @@ ssl_letserr2=或者，检查<a href='$1'>模块配置</a>页面，以确保您�
 ssl_letsdesc2=新证书将替换 Webmin 中当前配置的证书。在颁发新证书之前，ACME 提供商必须使用网站文档目录中的临时文件或临时 DNS TXT 记录来验证对每个主机名的控制权。
 ssl_letsmode=域验证方法
 ssl_certbotprehook=不过，如果在 Certbot 运行之前，预请求命令停止使用端口 80 的服务，则可以忽略此警告。
+ssl_letsrenew_months=几个月
+ssl_letsrenew_days=天
 ssl_staging=提供商服务器
 ssl_staging0=生产
 ssl_staging1=测试阶段（仅供测试）
@@ -26,6 +35,7 @@ ssl_acmeopts=提供商设置
 ssl_acmeextra=显示高级设置
 ssl_acmedir=自定义 ACME 目录 URL
 ssl_acmedirdesc=如果设置此项，则会覆盖上述默认提供商服务器。
+ssl_acmeeab=外部账户绑定
 ssl_acmekid=外部帐户绑定密钥 ID
 ssl_acmekiddesc=可选。部分 ACME 提供商除了目录 URL 外，还需要此信息。
 ssl_acmehmac=外部帐户绑定 HMAC 密钥
@@ -34,6 +44,7 @@ ssl_acmehmacdesc=可选。使用时需要 Certbot 原生客户端。
 startpage_title=索引页选项
 
 session_remember=是否为永久登录用户提供“记住我”选项？
+session_pamwarn=（警告！绕过双因素认证！）
 session_rpc_timeout=RPC会话超时
 session_erpc_timeout=RPC 会话超时时间缺失或必须大于 0 的数字。
 session_edigestcrypt=$1 哈希格式无法使用，因为系统 <tt>crypt</tt> 函数不支持它。
@@ -55,6 +66,16 @@ themes_configure=打开主题配置页面
 themes_ok=主题更改已成功重定向现在 ..
 themes_ok2=主题覆盖已成功更改，现在重定向 ..
 
+ipkey_egone=此证书映射已更改。请重新打开列表以再次选择它。
+ipkey_eduplicate=此地址列表已配置证书。
+
+advanced_etempmkdir=创建临时文件目录 $1 失败：$2
+advanced_etempparent=无法创建临时文件目录，因为 $1 已存在且不是目录。
+advanced_etempparentperms=父目录 <tt>$1</tt> 必须是组和其他可执行目录。
+advanced_etempchmod=设置临时文件目录 $1 至 $2 的权限失败：$3
+advanced_etempperms=临时文件目录<tt>$1</tt>已存在，但所有权或权限不正确，必须以<tt>root</tt>身份拥有，权限为<tt>$2</tt>才能保存。
+advanced_umask=对新文件和目录进行 Umask 处理
+
 sendmail_name=显示名称
 sendmail_toaddr=通知的默认目标地址
 sendmail_to_def=未设置
@@ -68,6 +89,8 @@ twofactor_etotptoken=TOTP 令牌必须是数字
 letsencrypt_title=SSL 提供商证书请求
 letsencrypt_err=申请证书失败
 letsencrypt_ecmds=您的系统中未找到 ACME 原生客户端命令<tt>certbot</tt>或<tt>python</tt>命令。
+letsencrypt_erenewunit=无效的续期间隔单位
+letsencrypt_erenewipauto=IP地址证书的自动续期必须以天为单位，且不得超过1%天。
 letsencrypt_eacmedir=ACME 目录 URL 缺失或无效
 letsencrypt_eeabdir=使用外部帐户绑定时，必须输入 ACME 目录 URL。
 letsencrypt_eeabpair=必须同时输入外部帐户绑定密钥 ID 和 HMAC 密钥。

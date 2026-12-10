@@ -695,7 +695,6 @@ advanced_tmod=Modul
 advanced_tdir=Adresář
 advanced_stack=Zobrazit u chybových hlášek i průvodní chyby?
 advanced_showstderr=Zobrazit v prohlížeči chyby Perlu?
-advanced_umask=Umask (nenastavené bity práv) pro vytvářené soubory
 advanced_eumask=Umask musí být zapsána pomocí 3 ciferného oktalového čísla
 advanced_etempdelete=Chybějící nebo neplatný maximální stáří dočasných souborů
 advanced_nice=Priorita CPU pro naplánované úlohy

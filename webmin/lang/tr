@@ -960,7 +960,6 @@ advanced_tmod=Modül
 advanced_tdir=Dizin
 advanced_stack=Hata mesajları için yığın izi gösterilsin mi?
 advanced_showstderr=Perl hataları tarayıcıda gösterilsin mi?
-advanced_umask=Oluşturulan dosyalar için umask (kapatılacak izin bitleri)
 advanced_chattr=Değiştirilemez dosyaların değiştirilmesine izin verilsin mi?
 advanced_eumask=Umask 3 haneli sekizlik bir sayı olmalıdır
 advanced_etempdelete=Geçici dosyaların en fazla yaşı eksik veya geçersiz
@@ -1313,5 +1312,3 @@ os_eol_reaching2=Destek sonu çok yakın
 
 qr_err=QR kodu üretilemedi
 qr_estr=QR kodu metni eksik!
-
-__norefs=1

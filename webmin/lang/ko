@@ -697,7 +697,6 @@ advanced_tmod=모듈
 advanced_tdir=디렉토리
 advanced_stack=에러 메시지에 스택 트레이스를 출력하겠습니까?
 advanced_showstderr=브라우저에 펄 에러를 출력하겠습니까?
-advanced_umask=생성될 파일에 대한 Umask (unset permission bits)
 advanced_eumask=Umask 는 반드시 3개의 8진수 숫자로 이루어져야 합니다.
 advanced_etempdelete=임시 파일 보존 기간의 값이 지정되지 않았거나 또는 유효하지 않습니다.
 advanced_nice=예약 작업을 위한 CPU 우선 순위

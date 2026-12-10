@@ -708,7 +708,6 @@ advanced_tempmods=Временная папка для каждого модул
 advanced_tmod=Модуль
 advanced_tdir=Директория
 advanced_showstderr=Показывать ошибки Perl в браузере?
-advanced_umask=Umask (unset permission bits) для создаваемых файлов
 advanced_chattr=Разрешить модификацию неизменяемых файлов?
 advanced_eumask=Umask должна быть трехзначным числом
 advanced_etempdelete=Неуказанный или недопустимый максимальный возраст временных файлов

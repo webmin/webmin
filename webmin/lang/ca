@@ -818,7 +818,6 @@ advanced_tmod=Mòdul
 advanced_tdir=Directori
 advanced_stack=Mostra el rastreig de pila per als missatges d'error
 advanced_showstderr=Mostra els errors de Perl al navegador
-advanced_umask=Umask (bits de permisos) dels fitxers creats
 advanced_chattr=Permet la modificació de fitxers immutables
 advanced_eumask=L'umask ha de ser un número octal de 3 dígits
 advanced_etempdelete=Hi falta l'edat màxima dels fitxers temporals o bé és invàlida

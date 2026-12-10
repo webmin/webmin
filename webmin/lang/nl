@@ -769,7 +769,6 @@ advanced_tmod=Module
 advanced_tdir=Directory
 advanced_stack=Laat stack trace zien voor fout berichten?
 advanced_showstderr=Laat Perl fouten zien in browser?
-advanced_umask=Umask (weghalen permissie bits) voor gemaakte files
 advanced_chattr=Modificatie toestaan aan niet te wijzigen files?
 advanced_eumask=Umask moet een 3 cijferig getal zijn
 advanced_etempdelete=Ontbrekende of ongeldige maximum leeftijd van tijdelijke files

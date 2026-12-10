@@ -1,0 +1,8 @@
+ssl_acmeeab=Harici Hesap Bağlama
+
+session_pamwarn=(UYARI! İki faktörlü kimlik doğrulamasını atlar!)
+
+ipkey_egone=Bu sertifika eşleştirmesi değişti. Tekrar seçmek için listeyi yeniden açın.
+ipkey_eduplicate=Bu adres listesi için zaten bir sertifika yapılandırılmış durumda.
+
+advanced_umask=Yeni dosyalar ve dizinler için Umask

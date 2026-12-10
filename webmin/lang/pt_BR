@@ -722,7 +722,6 @@ advanced_tmod=Modulo
 advanced_tdir=Diretório
 advanced_stack=Exibir stack trace para mensagens de erro?
 advanced_showstderr=Exibir erros do Pearl no navegador?
-advanced_umask=Umask (remover bits de permissão) para arquivos criados
 advanced_chattr=Permitir modificação de arquivos imutáveis?
 advanced_eumask=Umask deve ser um número octal de 3 dígitos
 advanced_etempdelete=Idade máxima dos arquivos temporários faltando ou inválida

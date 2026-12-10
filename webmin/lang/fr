@@ -824,7 +824,6 @@ advanced_tmod=Module
 advanced_tdir=Répertoire
 advanced_stack=Afficher la trace de la pile pour les messages d'erreur?
 advanced_showstderr=Afficher les erreurs Perl dans le navigateur?
-advanced_umask=Umask (bits d'autorisation non définis) pour les fichiers créés
 advanced_chattr=Autoriser la modification des fichiers immuables?
 advanced_eumask=Umask doit être un nombre octal à 3 chiffres
 advanced_etempdelete=Âge maximal des fichiers temporaires manquant ou non valide

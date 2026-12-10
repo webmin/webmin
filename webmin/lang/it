@@ -695,7 +695,6 @@ advanced_tmod=Modulo
 advanced_tdir=Directory
 advanced_stack=Mostrare la traccia per i messaggi di errore?
 advanced_showstderr=Mostrare gli errori Perl nel browser?
-advanced_umask=Umask (reimposta i permessi) per i file creati:
 advanced_eumask=Umask deve essere un numero ottale di 3 cifre
 advanced_etempdelete=Durata massima dei file temporanei mancante o non valida
 advanced_nice=Priorità della CPU per i lavori programmati:

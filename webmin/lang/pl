@@ -801,7 +801,6 @@ advanced_tmod=Moduł
 advanced_tdir=Katalog
 advanced_stack=Pokazywać ślad stosu dla wiadomości błędów?
 advanced_showstderr=Pokazywać błędy Perla w przeglądarce?
-advanced_umask=Umask dla tworzonych plików
 advanced_chattr=Pozwalać na modyfikacje plików niezmienialnych?
 advanced_eumask=Umask musi być 3-cyfrową liczbą ósemkową
 advanced_etempdelete=Brakujący lub niewłaściwy maksymalny wiek plików tymczasowych

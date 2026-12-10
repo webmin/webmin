@@ -786,7 +786,6 @@ advanced_tmod=Modul
 advanced_tdir=Direktori
 advanced_stack=Paparkan 'stack trace' untuk mesej ralat?
 advanced_showstderr=Paparkan ralat Perl dalam pelayar?
-advanced_umask=Umask (bit kebenaran tanpa ditetapkan) bagi fail yang dicipta
 advanced_chattr=Benarkan pengubahsuaian fail yang tidak boleh ubah?
 advanced_eumask=Umask mestilah nombor perlapanan 3 digit
 advanced_etempdelete=Hilang atau tempoh maksimum fail sementara tidak sah

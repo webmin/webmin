@@ -824,7 +824,6 @@ advanced_tmod=Modul
 advanced_tdir=Katalog
 advanced_stack=Vis stack trace for feilmeldinger?
 advanced_showstderr=Vis feilmeldinger fra Perl i nettleser?
-advanced_umask=Umask (unset permission bits) for opprettede filer
 advanced_chattr=Tillat endring av uforanderlige filer?
 advanced_eumask=Umask må være et 3-sifret oktalt tall
 advanced_etempdelete=Manglende eller ugyldig maks alder for midlertidige filer
