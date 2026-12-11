@@ -15,10 +15,10 @@ if (@blocked) {
 	foreach $b (@blocked) {
 		print &ui_columns_row([
 			$text{'blocked_'.$b->{'type'}},
-			$b->{'user'} || $b->{'host'},
+			&html_escape($b->{'user'} || $b->{'host'}),
 			$b->{'fails'},
 			&make_date($b->{'when'}),
-			], [ "valign=middle","valign=middle","valign=middle","valign=middle" ]);
+			]);
 		}
 	print &ui_columns_end();
 	print &ui_hr();
