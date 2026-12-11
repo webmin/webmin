@@ -3513,7 +3513,7 @@ Downloads data from a HTTP url to a local file or string. The parameters are :
 
 =item callback - If set to a function ref, it will be called after each block of data is received. This is typically set to \&progress_callback, for printing download progress.
 
-=item sslmode - If set to 1, an HTTPS connection is used instead of HTTP.
+=item sslmode - If set to 1, an HTTPS connection is used instead of HTTP. If set to 2, the HTTPS cert is also validated.
 
 =item user - If set, HTTP authentication is done with this username.
 
@@ -3609,8 +3609,9 @@ local $SIG{ALRM} = \&download_timeout;
 $timeout = 60 if (!defined($timeout));
 alarm($timeout) if ($timeout);
 # The callback sees each address before anything connects to it
+my $certreqs = $ssl >= 2 ? { 'checkhost' => 1 } : undef;
 my $h = &make_http_connection($host, $port, $ssl, "GET", $page, \@headers,
-			      undef, undef, $family,
+			      undef, $certreqs, $family,
 			      $cbfunc && sub { &$cbfunc(7, $_[0]) });
 alarm(0) if ($timeout);
 $h = $main::download_timed_out if ($main::download_timed_out);
