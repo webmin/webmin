@@ -1961,6 +1961,10 @@ a.ui_list_link:hover { color: var(--ui-accent) !important; }
 	font-weight: 600;
 }
 .ui_multi_group:first-child { border-top: 0; }
+/* Match the side inset above each divider that follows a visible row. */
+.ui_multi_item:not([hidden]) ~ .ui_multi_group {
+	margin-top: calc(var(--ui-inset) / 2);
+}
 .ui_multi_group_success > .ui_svg_icon { color: var(--ui-success); }
 .ui_multi_group_warning > .ui_svg_icon { color: var(--ui-warning); }
 .ui_multi_group_danger > .ui_svg_icon { color: var(--ui-danger); }
