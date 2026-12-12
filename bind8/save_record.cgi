@@ -59,6 +59,7 @@ if ($in{'delete'}) {
 			[ [ 'confirm', $text{'edit_dok'} ] ],
 			);
 
+		&after_editing($zone);
 		&ui_print_footer("edit_recs.cgi?zone=$in{'zone'}&view=$in{'view'}&type=$in{'redirtype'}&sort=$in{'sort'}", $text{'recs_return'});
 		}
 	else {
@@ -68,7 +69,7 @@ if ($in{'delete'}) {
 		&bump_soa_record($in{'file'}, \@recs);
 		&sign_dnssec_zone_if_key($zone, \@recs);
 
-		# Update reverse
+		# Update matching IP address in reverse zone
 		$fulloldvalue0 = &convert_to_absolute(
 					$in{'oldvalue0'}, $in{'origin'});
 		$fulloldname = &convert_to_absolute(
@@ -90,7 +91,7 @@ if ($in{'delete'}) {
 			&after_editing($orevconf);
 			}
 
-		# Update forward
+		# Update matching A or AAAA record in forward zone
 		my $ipv6;
 		($ipv6 = ($fulloldvalue0 =~ /\.$ipv6revzone/i));
 		my ($ofwdconf, $ofwdfile, $ofwdrec) = &find_forward($fulloldvalue0, $ipv6);
@@ -108,9 +109,10 @@ if ($in{'delete'}) {
 			&after_editing($ofwdconf);
 			}
 
-		&redirect("edit_recs.cgi?zone=$in{'zone'}&view=$in{'view'}&type=$in{'redirtype'}&sort=$in{'sort'}");
 		&unlock_all_files();
+		&after_editing($zone);
 		&webmin_log('delete', 'record', $in{'origin'}, $r);
+		&redirect("edit_recs.cgi?zone=$in{'zone'}&view=$in{'view'}&type=$in{'redirtype'}&sort=$in{'sort'}");
 		}
 	exit;
 	}
