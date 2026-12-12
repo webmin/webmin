@@ -3609,7 +3609,7 @@ local $SIG{ALRM} = \&download_timeout;
 $timeout = 60 if (!defined($timeout));
 alarm($timeout) if ($timeout);
 # The callback sees each address before anything connects to it
-my $certreqs = $ssl >= 2 ? { 'checkhost' => 1 } : undef;
+my $certreqs = $ssl >= 2 ? { 'checkhost' => $host } : undef;
 my $h = &make_http_connection($host, $port, $ssl, "GET", $page, \@headers,
 			      undef, $certreqs, $family,
 			      $cbfunc && sub { &$cbfunc(7, $_[0]) });
