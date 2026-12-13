@@ -406,4 +406,31 @@ subtest 'Virtualmin-managed virtual host files cannot be toggled directly' => su
 	}
 };
 
+subtest 'document root of a new virtual host' => sub {
+	no warnings qw(redefine once);
+	local $main::error_must_die = 1;
+	local *main::ReadParse = sub { };
+	local *main::webmin_log = sub { };
+	local *main::redirect = sub { };
+	local $INC{'./apache-lib.pl'} = 1;
+	my $cgi = File::Spec->catfile($root, 'apache', 'create_virt.cgi');
+	local %main::in = ( addr_def => 2, port_mode => 0, fmode => 1,
+			    name => 'space.example', root => "$tmp/my site" );
+	make_path($main::in{'root'});
+	do $cgi;
+	is($@, '', 'accepts a document root containing a space');
+	my $file = "$available/space.example.conf";
+	like(-f $file ? read_text($file) : undef,
+	     qr{^\s*DocumentRoot "\Q$tmp/my site\E"$}m, 'writes one quoted path');
+
+	foreach my $bad ("$tmp/site\n", "$tmp/site\"x") {
+		@main::in{qw(name root)} = ('bad.example', $bad);
+		do $cgi;
+		like($@, qr/not allowed to use the root directory/,
+		     'rejects a line break or quote in the document root');
+		main::unlock_all_files();
+		ok(!-e $bad && !-e "$available/bad.example.conf", 'nothing created');
+		}
+};
+
 done_testing();

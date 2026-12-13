@@ -77,7 +77,8 @@ if (!$in{'name_def'}) {
 if ($in{'root'}) {
 	&allowed_auth_file($in{'root'}) ||
 		&error(&text('cvirt_eroot3', &html_escape($in{'root'})));
-	$in{'root'} =~ /^\/\S+$/ ||
+	# Spaces are valid as the path is written quoted
+	$in{'root'} =~ /^\/[^\0-\x1f"]+\z/ ||
 		&error(&text('cvirt_eroot3', &html_escape($in{'root'})));
 	}
 
