@@ -1049,6 +1049,8 @@ html_has($v4_subnet_advanced, qr/field_next_server.*field_server_hostname.*field
          'advanced subnet fields link to help files');
 html_has($v4_subnet_advanced, qr/Authoritative/,
          'DHCPv4 subnet advanced tab includes authoritative control');
+html_has($v4_subnet_advanced, qr/name="ddns-qualifying-suffix"/,
+         'DHCPv4 subnet editor includes the DDNS suffix');
 my $v6_global_advanced = cgi_ok('edit_options.cgi',
                                 { version => 6, mode => 'advanced' },
                                 'DHCPv6 global advanced tab');
@@ -1059,6 +1061,8 @@ my $v6_shared_advanced = cgi_ok('edit_shared.cgi',
                                 'DHCPv6 shared advanced tab');
 unlike($v6_shared_advanced, qr/Authoritative/,
        'DHCPv6 shared advanced tab omits DHCPv4-only authoritative control');
+html_has($v6_shared_advanced, qr/name="ddns-qualifying-suffix"/,
+         'DHCPv6 shared network editor includes the DDNS suffix');
 ok(-r "$module_dir/help/opt_dhcp_server_identifier.html",
    'DHCP server identifier help file exists');
 ok(-r "$module_dir/help/field_interfaces.html" &&
@@ -1244,6 +1248,7 @@ my $v6_authoritative_shared_save = run_cgi('save_shared.cgi', {
     new           => 1,
     name          => 'v6-shared',
     authoritative => 'true',
+    'ddns-qualifying-suffix' => 'office.example.',
 });
 is($v6_authoritative_shared_save->{status}, 0,
    'DHCPv6 shared-network save ignores stale authoritative submission')
@@ -1253,6 +1258,8 @@ my ($saved_v6_shared_root, $saved_v6_shared_err) =
 ok(!defined($saved_v6_shared_err), 'DHCPv6 shared-network config reads after save');
 ok(!exists($saved_v6_shared_root->{'shared-networks'}->[0]->{'authoritative'}),
    'DHCPv6 shared-network save does not write DHCPv4-only authoritative key');
+is($saved_v6_shared_root->{'shared-networks'}->[0]->{'ddns-qualifying-suffix'},
+   'office.example.', 'shared network stores its own DDNS suffix');
 
 my $v6_authoritative_subnet_save = run_cgi('save_subnet.cgi', {
     version       => 6,
@@ -1260,6 +1267,7 @@ my $v6_authoritative_subnet_save = run_cgi('save_subnet.cgi', {
     id            => 42,
     subnet        => '2001:db8:42::/64',
     authoritative => 'true',
+    'ddns-qualifying-suffix' => 'lab.example.',
 });
 is($v6_authoritative_subnet_save->{status}, 0,
    'DHCPv6 subnet save ignores stale authoritative submission')
@@ -1269,6 +1277,21 @@ my ($saved_v6_subnet_root, $saved_v6_subnet_err) =
 ok(!defined($saved_v6_subnet_err), 'DHCPv6 subnet config reads after save');
 ok(!exists($saved_v6_subnet_root->{'subnet6'}->[0]->{'authoritative'}),
    'DHCPv6 subnet save does not write DHCPv4-only authoritative key');
+is($saved_v6_subnet_root->{'subnet6'}->[0]->{'ddns-qualifying-suffix'},
+   'lab.example.', 'subnet stores its own DDNS suffix');
+
+subtest 'Clearing a subnet DDNS suffix' => sub {
+    my %form = (version => 6, idx => 0, id => 42, subnet => '2001:db8:42::/64',
+                'ddns-qualifying-suffix' => '');
+    run_cgi('save_subnet.cgi', { %form, ddns_no_suffix => 1 });
+    my ($without_suffix) = kea_read_component_config(kea_dhcp_component(6));
+    is($without_suffix->{'subnet6'}->[0]->{'ddns-qualifying-suffix'}, '',
+       'an explicit empty suffix suppresses the inherited value');
+    run_cgi('save_subnet.cgi', \%form);
+    my ($inheriting) = kea_read_component_config(kea_dhcp_component(6));
+    ok(!exists($inheriting->{'subnet6'}->[0]->{'ddns-qualifying-suffix'}),
+       'removing the override restores inheritance');
+};
 
 {
     no warnings qw(redefine once);

@@ -231,6 +231,7 @@ ddns_override_client_update=Override client update request
 ddns_replace_client_name=Replace client name
 ddns_generated_prefix=Generated hostname prefix
 ddns_qualifying_suffix=Qualifying suffix
+ddns_no_suffix=Ignore inherited suffix when blank
 ddns_update_on_renew=Update on renew
 ddns_conflict_resolution_mode=Conflict resolution mode
 hostname_char_set=Hostname character set
