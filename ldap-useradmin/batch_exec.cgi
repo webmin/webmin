@@ -385,8 +385,8 @@ LINE: foreach $line (split(/[\r\n]+/, $data)) {
 				"ou=$user->{'user'}, $config{'addressbook'}");
 			}
 
-		# Delete his home directory
-		if ($in{'delhome'} && $user->{'home'} !~ /^\/+$/) {
+		# The shell removes escaped newlines, changing the path.
+		if ($in{'delhome'} && $user->{'home'} =~ m{^/+[^/\n].*\z}) {
 			if ($mconfig{'delete_only'}) {
 				&lock_file($user->{'home'});
 				&system_logged("find ".quotemeta($user->{'home'})." ! -type d -user $user->{'uid'} | xargs rm -f >/dev/null 2>&1");

@@ -205,8 +205,8 @@ else {
 					}
 				}
 
-			# Delete home directory
-			if ($in{'delhome'} && $user->{'home'} !~ /^\/+$/) {
+			# The shell removes escaped newlines, changing the path.
+			if ($in{'delhome'} && $user->{'home'} =~ m{^/+[^/\n].*\z}) {
 				print "$text{'udel_home'}<br>\n";
 				if ($config{'delete_only'}) {
 					&lock_file($user->{'home'});

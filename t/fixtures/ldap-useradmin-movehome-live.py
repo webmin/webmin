@@ -299,6 +299,27 @@ with tempfile.TemporaryDirectory(prefix='ldap-live-', dir=task) as directory:
             expected = '1' if mode == '' else str(mode)
             check(status == 200 and inputs.checked.get('movehome') == expected,
                   f'edit_acl.cgi: stored movehome={label} selects {expected}')
+
+        # Only a single-line absolute home should be removed.
+        acl()
+        for handler in ('mass', 'batch'):
+            for kind in ('absolute', 'relative', 'newline'):
+                name = handler + kind
+                home = homes/name
+                home.mkdir()
+                path = str(home)
+                if kind == 'relative':
+                    path = os.path.relpath(home, source/'ldap-useradmin')
+                elif kind == 'newline':
+                    path += '\n'
+                add_user(name, path)
+                if handler == 'mass':
+                    request('mass_delete_user.cgi', dict(d=name, confirmed=1, delhome=1))
+                else:
+                    request('batch_exec.cgi?' + urllib.parse.urlencode(dict(
+                        source=2, text='delete:' + name, delhome=1, others=0)))
+                check(user_home(name) is None and home.is_dir() == (kind != 'absolute'),
+                      f'{handler}: delete user with {kind} home')
         print(f'PASS: {checks} live LDAP/Webmin checks', flush=True)
     finally:
         stop_servers()
