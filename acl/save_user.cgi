@@ -203,7 +203,10 @@ $user{'nochange'} = !$access{'nochange'} || !defined($in{'nochange'}) ?
 $user{'lastchange'} = $old->{'lastchange'};
 $user{'olds'} = $old->{'olds'};
 $user{'real'} = $in{'real'} =~ /\S/ ? $in{'real'} : undef;
-$in{'email'} =~ /:/ && &error($text{'save_eemail'});
+$in{'email'} =~ /:|\r|\n/ && &error($text{'save_eemail'});
+if (defined($in{'cert'}) && !$in{'cert_def'}) {
+	$in{'cert'} =~ /:|\r|\n/ && &error($text{'save_ecert'});
+	}
 $user{'email'} = $in{'email'};
 my $raddr = $ENV{'REMOTE_ADDR'};
 my @ips;
