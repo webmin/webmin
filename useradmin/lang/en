@@ -192,6 +192,7 @@ usave_echmod=Couldn't chmod home directory : $1
 usave_eoffice=Office cannot contain a : character
 usave_eworkph=Work phone cannot contain a : character
 usave_ehomeph=Home phone cannot contain a : character
+usave_eextra=Extra options cannot contain a : character
 usave_edigestmod=Your system has $4 passwords enabled, however the Perl <tt>$3</tt> module is not installed. To force the use of normal encrypted passwords, adjust your <a href='$1'>module configuration</a> or have Webmin to try to <a href='$2'>download and install</a> the <tt>$3</tt> module for you.
 usave_edigestcrypt=Your system has $4 passwords enabled, but the <tt>crypt</tt> function does not support this format. To force the use of normal encrypted passwords, adjust your <a href='$1'>module configuration</a>.
 usave_emaking=Before update command failed : $1

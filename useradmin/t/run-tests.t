@@ -177,4 +177,44 @@ subtest 'global ACL home fallback for Webmin-only users' => sub {
 	   'explicit otherdirs still permits configured paths');
 	};
 
+subtest 'saved user fields cannot add passwd lines or fields' => sub {
+	no warnings qw(redefine once);
+	my $fix = tempdir(CLEANUP => 1);
+	my %start = ( 'passwd' => "root:x:0:0:root:/root:/bin/sh\n",
+		      'shadow' => "root:*:19000:0:99999:7:::\n",
+		      'group' => "root:x:0:\nusers:x:100:\n", 'gshadow' => "" );
+	local %main::config;
+	read_file("config-generic-linux", \%main::config);
+	foreach my $file (keys %start) {
+		$main::config{$file."_file"} = "$fix/$file";
+		write_text("$fix/$file", $start{$file});
+		}
+	@main::config{qw(from_files extra_real)} = (1, 1);
+	local %access = get_module_acl();
+	local $main::error_must_die = 1;
+	local *main::ReadParse = sub { };
+	local *main::webmin_log = sub { };
+	local *main::redirect = sub { };
+	local *main::refresh_nscd = sub { };
+	local $INC{'./user-lib.pl'} = 1;
+
+	local %main::in = ( user => 'bob', uid_def => 1, gid => 'users',
+		real => 'Bob', home => "$fix/bob", passmode => 1,
+		shell => '/bin/sh', extra => 'a:b' );
+	do "./save_user.cgi";
+	like($@, qr/Extra options cannot contain/, 'rejects a colon in extra options');
+	unlock_all_files();
+	foreach my $file (keys %start) {
+		is(read_file_contents("$fix/$file"), $start{$file}, "$file unchanged");
+		}
+
+	@main::in{qw(shell office workph homeph extra)} =
+		("/bin/\nsh", "Room\r\n 1", "1\n23", "45\n6", 'a,b');
+	do "./save_user.cgi";
+	is($@, '', 'accepts commas in extra options');
+	is(read_file_contents("$fix/passwd"), $start{'passwd'}.
+	   "bob:x:500:100:Bob,Room 1,123,456,a,b:$fix/bob:/bin/sh\n",
+	   'saves the user on one line with all fields intact');
+	};
+
 done_testing();

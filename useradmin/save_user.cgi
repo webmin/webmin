@@ -42,6 +42,10 @@ $in{'gid'} =~ s/\r|\n//g;
 $in{'uid'} =~ s/\r|\n//g;
 $in{'uid'} = int($in{'uid'});
 $in{'othersh'} =~ s/\r|\n//g;
+$in{'shell'} =~ s/\r|\n//g;
+$in{'office'} =~ s/\r|\n//g;
+$in{'workph'} =~ s/\r|\n//g;
+$in{'homeph'} =~ s/\r|\n//g;
 $in{'sshkey'} =~ s/\r//g;
 
 # Validate username
@@ -201,6 +205,7 @@ if ($config{'extra_real'}) {
 	$in{'office'} =~ /^[^:,]*$/ || &error($text{'usave_eoffice'});
 	$in{'workph'} =~ /^[^:,]*$/ || &error($text{'usave_eworkph'});
 	$in{'homeph'} =~ /^[^:,]*$/ || &error($text{'usave_ehomeph'});
+	$in{'extra'} =~ /^[^:]*$/ || &error($text{'usave_eextra'});
 	$user{'real'} = join(",", $in{'real'}, $in{'office'}, $in{'workph'},
 				  $in{'homeph'});
 	$user{'real'} .= ",$in{'extra'}" if ($in{'extra'});
