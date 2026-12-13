@@ -223,6 +223,20 @@ subtest 'XFS quota mount aliases' => sub {
 		}
 	};
 
+subtest 'Container root and bind mounts' => sub {
+	no warnings 'redefine';
+	local *main::has_command = sub { $_[0] eq "findmnt" };
+	my $dev = "/dev/zvol/tank/containers/eva";
+	my $source = $dev."[/rootfs]";
+	local *main::backquote_command = sub { return "/ $source\n/mnt $source\n" };
+	my $root = [ "/", $dev, "ext4", "rw,usrquota" ];
+	is(main::quota_can($root), 1, "container root keeps user quotas");
+	is(main::quota_can([ "/mnt", $dev, "ext4", "rw,usrquota" ]),
+	   0, "the same source mounted elsewhere is excluded");
+	$source = $dev."[/data]";
+	is(main::quota_can($root), 0, "other volume subdirectories stay excluded");
+	};
+
 # Short XFS aliases must not enable quota detection for ext filesystems.
 my $ext_mount = [ "/srv/ext", "/dev/ext", "ext4", "rw" ];
 is(main::quota_can($ext_mount,

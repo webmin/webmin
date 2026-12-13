@@ -90,7 +90,11 @@ return 0 if ($mnttab->[2] eq "tmpfs");
 
 my %exclude_mounts;
 if (&has_command("findmnt")) {
-	%exclude_mounts = map { $_ => 1 } split( /\n/m, backquote_command('findmnt -r | grep -oP \'^(\S+)(?=.*\[\/)\'') );
+	foreach (split(/\n/, &backquote_command("findmnt -rn -o TARGET,SOURCE"))) {
+		# LXC can mount the rootfs directory of a ZFS volume as /.
+		next if (m{^/\s+/dev/zvol/\S+\[/rootfs\]$});
+		$exclude_mounts{$1} = 1 if (/^(\S+)\s+\S*\[\//);
+		}
 	}
     
 # Not possible on bind mounts
