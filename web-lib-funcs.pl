@@ -3608,8 +3608,8 @@ $main::download_timed_out = undef;
 local $SIG{ALRM} = \&download_timeout;
 $timeout = 60 if (!defined($timeout));
 alarm($timeout) if ($timeout);
+my $certreqs = $ssl >= 2 ? { 'checkhost' => $host, 'default_ca' => 1 } : undef;
 # The callback sees each address before anything connects to it
-my $certreqs = $ssl >= 2 ? { 'checkhost' => $host } : undef;
 my $h = &make_http_connection($host, $port, $ssl, "GET", $page, \@headers,
 			      undef, $certreqs, $family,
 			      $cbfunc && sub { &$cbfunc(7, $_[0]) });
@@ -3710,6 +3710,8 @@ if ($rcode >= 300 && $rcode < 400) {
 		if ($error) { ${$error} = "Missing Location header"; return; }
 		else { &error("Missing Location header"); }
 		}
+	# Preserve certificate verification across HTTPS redirects
+	$ssl = $oldssl if ($ssl && $oldssl >= 2);
 	my $params;
 	($page, $params) = split(/\?/, $page);
 	$page =~ s/ /%20/g;
@@ -10833,6 +10835,7 @@ return $rv;
 Creates the TLS context and session in handle's ssl_ctx and ssl_con fields.
 Optional certreqs supplies the certificate requirements used by
 validate_ssl_connection, including CA files or directories in capath.
+Set default_ca to use OpenSSL's default trusted certificates.
 Requires Net::SSLeay to be loaded, for example by can_use_http_ssl.
 An optional context reuses an existing context instead of creating one.
 Returns undef on success or an error string. Does not open a socket.
@@ -10871,10 +10874,15 @@ eval "Net::SSLeay::OpenSSL_add_all_algorithms()";
 eval "Net::SSLeay::load_error_strings()";
 $rv->{'ssl_ctx'} = Net::SSLeay::CTX_new() ||
 	return "Failed to create SSL context";
-if ($certreqs && $certreqs->{'capath'}) {
+if ($certreqs && ($certreqs->{'capath'} || $certreqs->{'default_ca'})) {
 	# Require that remote cert be signed by a valid CA
 	$main::last_set_verify_err = undef;
-	foreach my $capath (split(/\s+/, $certreqs->{'capath'})) {
+	if ($certreqs->{'default_ca'} &&
+	    !Net::SSLeay::CTX_set_default_verify_paths($rv->{'ssl_ctx'})) {
+		Net::SSLeay::CTX_free(delete($rv->{'ssl_ctx'}));
+		return "Failed to load system CA certificates";
+		}
+	foreach my $capath (split(/\s+/, $certreqs->{'capath'} || '')) {
 		if (-d $capath) {
 			# Load a directory of certificates indexed by hash.
 			Net::SSLeay::CTX_load_verify_locations(
@@ -11068,7 +11076,7 @@ if ($reqs->{'self'}) {
 		return "Certificate is self-signed by $subject";
 		}
 	}
-if ($reqs->{'capath'}) {
+if ($reqs->{'capath'} || $reqs->{'default_ca'}) {
 	# Check if CA is signed by a valid authority (set in a callback)
 	return $main::last_set_verify_err if ($main::last_set_verify_err);
 	}

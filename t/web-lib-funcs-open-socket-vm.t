@@ -174,6 +174,16 @@ subtest 'POST request body' => sub {
 };
 
 subtest 'HTTPS certificate requirements' => sub {
+    # Use the fixture as OpenSSL's trust store for verified downloads.
+    local $ENV{'SSL_CERT_FILE'} = "$task/untrusted.crt";
+    local $ENV{'SSL_CERT_DIR'} = $task;
+    my ($out, $err);
+    http_download('four.invalid', $ports->{'https4'}, '/marker', \$out,
+        \$err, undef, 2, undef, undef, 5, 0, 1);
+    like($err, qr/Invalid SSL certificate/, 'rejects an untrusted issuer');
+    $ENV{'SSL_CERT_FILE'} = "$task/server.crt";
+    download('four.invalid', $ports->{'https4'}, 2);
+
     # Trust the fixture certificate while retaining the hostname check.
     my $requirements = { host => 'four.invalid', capath => "$task/server.crt" };
     my $handle = make_http_connection('four.invalid', $ports->{'https4'}, 1,
