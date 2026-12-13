@@ -50,6 +50,7 @@ else {
 	my $canonical = &kea_canonical_subnet($in{'subnet'}, $ver);
 	$sub->{'subnet'} = $canonical || $in{'subnet'};
 	&kea_set_comment($sub, $in{'desc'});
+	&kea_save_ddns_suffix($sub);
 
 	# Update scope selectors and address-management children from their
 	# row-based form controls.

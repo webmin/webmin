@@ -41,6 +41,7 @@ else {
 		}
 	$shared->{'name'} = $in{'name'};
 	&kea_set_comment($shared, $in{'desc'});
+	&kea_save_ddns_suffix($shared);
 	&kea_set_optional($shared, 'interface', $in{'interface'});
 	&kea_set_relay_addresses($shared, $in{'relay_ip_addresses'});
 

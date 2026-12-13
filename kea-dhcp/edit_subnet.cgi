@@ -104,6 +104,7 @@ print &ui_tabs_end_tab("mode", "options");
 print &ui_tabs_start_tab("mode", "advanced");
 print &ui_div($text{'subnet_advanced_desc'});
 print &ui_table_start($text{'subnet_advanced'}, "width=100%", 4);
+print &kea_ddns_suffix_row($sub);
 print &ui_table_row(&kea_field_hlink('interface'),
 	&ui_textbox("interface", &text_value($sub->{'interface'}), 30));
 print &ui_table_row(&kea_field_hlink('relay_ip_addresses'),

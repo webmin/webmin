@@ -231,6 +231,7 @@ ddns_override_client_update=İstemcinin güncelleme isteğini geçersiz kıl
 ddns_replace_client_name=İstemci adını değiştir
 ddns_generated_prefix=Üretilen makine adı öneki
 ddns_qualifying_suffix=Niteleyici sonek
+ddns_no_suffix=Boş bırakıldığında devralınan soneki yok say
 ddns_update_on_renew=Yenilemede güncelle
 ddns_conflict_resolution_mode=Çakışma çözümleme modu
 hostname_char_set=Makine adı karakter kümesi

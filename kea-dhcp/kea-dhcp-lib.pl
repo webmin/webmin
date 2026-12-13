@@ -1071,6 +1071,30 @@ else {
 	}
 }
 
+# kea_ddns_suffix_row(&scope)
+# A subnet or shared network can inherit a suffix or explicitly use none.
+sub kea_ddns_suffix_row
+{
+my ($scope) = @_;
+my $key = 'ddns-qualifying-suffix';
+my $suffix = $scope->{$key};
+return &ui_table_row(&kea_field_hlink($key),
+	&ui_textbox($key, $suffix, 32)." ".
+	&ui_checkbox('ddns_no_suffix', 1, $text{'ddns_no_suffix'},
+		     defined($suffix) && $suffix eq ''));
+}
+
+# kea_save_ddns_suffix(&scope)
+# Preserve the existing setting when an older form omits the suffix field.
+sub kea_save_ddns_suffix
+{
+my ($scope) = @_;
+my $key = 'ddns-qualifying-suffix';
+return if (!exists($in{$key}));
+&kea_set_optional_string($scope, $key, $in{$key});
+$scope->{$key} = '' if ($in{'ddns_no_suffix'} && !exists($scope->{$key}));
+}
+
 # kea_count_array(&scope, key)
 # Safely counts an array field on a Kea config object.
 sub kea_count_array

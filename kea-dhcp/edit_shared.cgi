@@ -101,6 +101,7 @@ print &ui_tabs_end_tab("mode", "options");
 print &ui_tabs_start_tab("mode", "advanced");
 print &ui_div($text{'shared_advanced_desc'});
 print &ui_table_start($text{'shared_advanced'}, "width=100%", 4);
+print &kea_ddns_suffix_row($shared);
 if ($ver == 4) {
 	print &ui_table_row(&kea_field_hlink('authoritative'),
 		&ui_select("authoritative", &kea_bool_value($shared->{'authoritative'}),

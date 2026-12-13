@@ -1,7 +1,13 @@
 <header>Qualifying suffix</header>
 
-DNS suffix appended to client hostnames before Kea sends dynamic DNS updates. This is usually the forward zone that should contain DHCP-managed client records.<p>
+Kea appends this suffix to partial hostnames for dynamic DNS updates. Use the
+domain where client records belong, such as <tt>home.arpa.</tt> or
+<tt>example.org.</tt>. A blank global suffix means Kea adds no suffix by
+default.<p>
 
-Use a fully qualified domain name such as <tt>home.arpa.</tt> or <tt>example.org.</tt>. Leave empty to inherit Kea's default behavior.<p>
+A shared network inherits the global suffix. A subnet inherits its shared
+network's suffix, or the global suffix if it has no shared network. Enter a
+domain to override the inherited suffix, or leave it blank to inherit. If you
+leave it blank and ignore the inherited suffix, Kea adds no suffix.<p>
 
 <footer>
