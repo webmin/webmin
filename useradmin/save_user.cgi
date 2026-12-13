@@ -32,6 +32,7 @@ elsif ($in{'clone'}) {
 
 # Strip out \n characters in inputs
 $in{'real'} =~ s/\r|\n//g;
+$in{'extra'} =~ s/\r|\n//g;
 $in{'user'} =~ s/\r|\n//g;
 $in{'user'} =~ s/\0.*$//;	# some people reports \0 in usernames!
 $in{'pass'} =~ s/\r|\n//g;
