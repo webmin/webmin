@@ -389,13 +389,13 @@ LINE: foreach $line (split(/[\r\n]+/, $data)) {
 		if ($in{'delhome'} && $user->{'home'} !~ /^\/+$/) {
 			if ($mconfig{'delete_only'}) {
 				&lock_file($user->{'home'});
-				&system_logged("find \"$user->{'home'}\" ! -type d -user $user->{'uid'} | xargs rm -f >/dev/null 2>&1");
-				&system_logged("find \"$user->{'home'}\" -type d -user $user->{'uid'} | xargs rmdir >/dev/null 2>&1");
+				&system_logged("find ".quotemeta($user->{'home'})." ! -type d -user $user->{'uid'} | xargs rm -f >/dev/null 2>&1");
+				&system_logged("find ".quotemeta($user->{'home'})." -type d -user $user->{'uid'} | xargs rmdir >/dev/null 2>&1");
 				rmdir($user->{'home'});
 				&unlock_file($user->{'home'});
 				}
 			else {
-				&system_logged("rm -rf \"$user->{'home'}\" >/dev/null 2>&1");
+				&system_logged("rm -rf ".quotemeta($user->{'home'})." >/dev/null 2>&1");
 				}
 			}
 
