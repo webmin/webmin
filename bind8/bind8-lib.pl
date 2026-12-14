@@ -2307,21 +2307,19 @@ if ($freeze_zone_count{$zone->{'name'}}) {
 sub restart_zone
 {
 my ($dom, $view) = @_;
-my ($out, $ex);
+my ($out, $ok);
 my $zone = &get_zone_name($dom, $view);
 my $dyn = $zone && $zone->{'dynamic'};
 if ($view) {
 	# Reload a zone in a view
 	&try_cmd("freeze ".quotemeta($dom)." IN ".quotemeta($view)) if ($dyn);
-	$out = &try_cmd("reload ".quotemeta($dom)." IN ".quotemeta($view));
-	$ex = $?;
+	($out, $ok) = &try_cmd("reload ".quotemeta($dom)." IN ".quotemeta($view));
 	&try_cmd("thaw ".quotemeta($dom)." IN ".quotemeta($view)) if ($dyn);
 	}
 else {
 	# Just reload one top-level zone
 	&try_cmd("freeze ".quotemeta($dom)) if ($dyn);
-	$out = &try_cmd("reload ".quotemeta($dom));
-	$ex = $?;
+	($out, $ok) = &try_cmd("reload ".quotemeta($dom));
 	&try_cmd("thaw ".quotemeta($dom)) if ($dyn);
 	}
 if ($out =~ /not found/i) {
@@ -2340,7 +2338,7 @@ if ($out =~ /not found/i) {
 			}
 		}
 	}
-elsif ($ex || $out =~ /failed|not found|error/i) {
+elsif (!$ok || $out =~ /failed|not found|error/i) {
 	return &text('restart_endc', "<tt>".&html_escape($out)."</tt>");
 	}
 &refresh_nscd();
