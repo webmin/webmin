@@ -1176,6 +1176,12 @@ return @sockets;
 
 =head2 fetch_updates(url, [login, pass], [sig-mode])
 
+Webmin verifies HTTPS certificates by default. To skip certificate and
+hostname checks for trusted internal mirrors, set C<unverified_update_urls>
+in C</etc/webmin/webmin/config> to the exact URLs of their update lists,
+separated by spaces. The exception also covers signature downloads, relative
+module URLs and HTTPS redirects. Entries for C<download.webmin.com> are ignored.
+
 Returns a list of updates from some URL, or calls &error. Each element is an
 array reference containing :
 
@@ -1205,7 +1211,10 @@ sub fetch_updates
 my ($url, $user, $pass, $sigmode) = @_;
 my ($host, $port, $page, $ssl) = &parse_http_url($url);
 $host || &error($text{'update_eurl'});
-$ssl = 2 if ($ssl == 1); # verify all HTTPS update sources
+if ($ssl == 1 && (lc($host) eq $update_host ||
+    &indexof($url, split(/\s+/, $config{'unverified_update_urls'})) < 0)) {
+	$ssl = 2;
+	}
 
 # Download the file
 my $temp = &transname();
