@@ -30,7 +30,7 @@ our $osdn_host = "prdownloads.sourceforge.net";
 our $osdn_port = 80;
 
 our $update_host = "download.webmin.com";
-our $update_ssl = $can_http_ssl;
+our $update_ssl = $can_http_ssl ? 2 : 1;
 our $update_port = $update_ssl ? 443 : 80;
 our $update_page = "/updates/updates.txt";
 our $update_url = "$http_proto://$update_host:$update_port$update_page";
