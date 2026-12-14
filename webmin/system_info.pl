@@ -26,29 +26,52 @@ if (@st && $st[9] > time() - $webmin_announce_cache_time) {
 	@ann = @$cache;
 	}
 else {
-	# Fetch the index of announcements
+	# Fetch the index of announcements and the signature
 	my ($host, $port, $page, $ssl) = &parse_http_url($webmin_announce_url);
+	$ssl = $ssl ? 2 : 0;
 	return ( ) if (!$host);
-	my ($out, $err);
+	my ($ec, $emsg) = &gnupg_setup();
+	return ( ) if ($ec);
+	my ($out, $sig, $err);
 	&http_download($host, $port, $page, \$out, \$err,
 		       undef, $ssl, undef, undef, 5);
+	if (!$err) {
+		&http_download($host, $port, $page."-sig.asc", \$sig, \$err,
+			       undef, $ssl, undef, undef, 5);
+		}
+	if (!$err) {
+		# Check the signature
+		my ($vc, $vmsg) = &verify_data($out, $sig);
+		return () if ($vc > 1);
+		}
 
 	if (!$err) {
 		# Parse the announcements index file
 		$out ||= "";
 		foreach my $l (split(/\r?\n/, $out)) {
+			# Download the data file for each announcement
 			$l =~ s/^#.*//;		# Skip comments and spaces
 			$l =~ s/^\s+//;
 			$l =~ s/\s+$//;
 			next if (!$l);
 			my ($ahost, $aport, $apage, $assl) =
 				&parse_http_url($l, $host, $port, $page, $ssl);
+			$assl = $assl ? 2 : 0;
 			next if (!$ahost);	# Invalid URL??
-
 			my $afile = &transname();
 			&http_download($ahost, $aport, $apage, $afile, \$err,
 				       undef, $assl, undef, undef, 5);
 			last if ($err);
+
+			# Also download the signature and check it
+			my $asig;
+			&http_download($ahost, $aport, $apage."-sig.asc", \$asig,
+				       \$err, undef, $assl, undef, undef, 5);
+			last if ($err);
+			my $adata = &read_file_contents($afile);
+			my ($vc, $vmsg) = &verify_data($adata, $asig);
+			next if ($vc > 1);
+
 			my %a = ( 'file' => $l );
 			&read_file($afile, \%a);
 			&unlink_file($afile);
@@ -127,7 +150,7 @@ foreach my $a (@ann) {
 	(my $id = $a->{'file'}) =~ s/\.//;
 	my $info = { 'id' => "announce_".$id,
 		     'open' => 1,
-		     'desc' => $a->{'title'},
+		     'desc' => &html_escape($a->{'title'}),
 		   };
 	my $hide = &ui_link_button(
 		&get_webprefix()."/$module_name/hide.cgi?id=".&urlize($a->{'file'}),
@@ -142,7 +165,7 @@ foreach my $a (@ann) {
 			$link = &get_webprefix().$link
 				if (&get_webprefix() && $link =~ /^\//);
 			$info->{'warning'} .= &ui_link_button(
-				$link, $a->{'desc'.$b}, "_new")."\n";
+				$link, &html_escape($a->{'desc'.$b}), "_new")."\n";
 			}
 		$info->{'warning'} .= $hide;
 		}
@@ -156,7 +179,7 @@ foreach my $a (@ann) {
 			$link = &get_webprefix().$link
 				if (&get_webprefix() && $link =~ /^\//);
 			$info->{'html'} .= &ui_link_button(
-				$link, $a->{'desc'.$b}, "_new")."\n";
+				$link, &html_escape($a->{'desc'.$b}), "_new")."\n";
 			}
 		$info->{'html'} .= $hide;
 		}
