@@ -30,7 +30,7 @@ our $osdn_host = "prdownloads.sourceforge.net";
 our $osdn_port = 80;
 
 our $update_host = "download.webmin.com";
-our $update_ssl = $can_http_ssl ? 2 : 1;
+our $update_ssl = $can_http_ssl ? 2 : 0;
 our $update_port = $update_ssl ? 443 : 80;
 our $update_page = "/updates/updates.txt";
 our $update_url = "$http_proto://$update_host:$update_port$update_page";
@@ -1205,6 +1205,7 @@ sub fetch_updates
 my ($url, $user, $pass, $sigmode) = @_;
 my ($host, $port, $page, $ssl) = &parse_http_url($url);
 $host || &error($text{'update_eurl'});
+$ssl = 2 if ($ssl == 1); # verify all HTTPS update sources
 
 # Download the file
 my $temp = &transname();
