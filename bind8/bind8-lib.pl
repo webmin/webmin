@@ -3162,7 +3162,7 @@ sub try_cmd
 my ($args, $rndc_args) = @_;
 $rndc_args ||= $args;
 my $out = "";
-my $ex;
+my $ex = 1;
 if (&has_ndc() == 2) {
 	# Try with rndc
 	my $conf = $config{'rndc_conf'} && -r $config{'rndc_conf'} ?
