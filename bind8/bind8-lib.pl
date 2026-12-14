@@ -3742,7 +3742,7 @@ while($tries++ < 10) {
 		&try_cmd("sync -clean");
 		}
 	}
-return $out if ($tries > 10);
+return $out || "The DNSSEC signer failed without output" if ($tries > 10);
 
 # Merge records back into original file, by deleting all NSEC and RRSIG records
 # and then copying over
