@@ -44,7 +44,7 @@ push(@rv, $out =~ /Description:\n([\0-\177]*\S)/i ? $1 : $text{'bsd_unknown'});
 push(@rv, $system_arch);
 push(@rv, $_[0] =~ /-([^\-]+)$/ ? $1 : $text{'bsd_unknown'});
 push(@rv, "OpenBSD");
-local @st = stat(&translate_filename("$package_dir/$_[0]"));
+local @st = stat("$package_dir/$_[0]");
 push(@rv, @st ? ctime($st[9]) : $text{'bsd_unknown'});
 return @rv;
 }
@@ -69,7 +69,7 @@ local $qm = quotemeta($_[0]);
 while($file = <PKGINFO>) {
 	$file =~ s/\r|\n//g;
 	next if ($file !~ /^\//);
-	local $real = &translate_filename($file);
+	local $real = $file;
 	local @st = stat($real);
 	$files{$i,'path'} = $file;
 	$files{$i,'type'} = -l $real ? 3 :
@@ -105,7 +105,7 @@ for($i=0; $i<$n; $i++) {
 	close(PKGINFO);
 	}
 if (@pkgin) {
-	local $real = &translate_filename($_[0]);
+	local $real = $_[0];
 	local @st = stat($real);
 	$file{'path'} = $_[0];
 	$file{'type'} = -l $real ? 3 :
