@@ -95,7 +95,8 @@ foreach my $zi (@zones) {
 				       $in{'new'}, $r->{'cmt'});
 			$rcount++;
 			}
-		elsif ($in{'type'} eq 'ttl' && defined($r->{'defttl'})) {
+		elsif ($in{'type'} eq 'ttl' && defined($r->{'defttl'}) &&
+		       ($r->{'defttl'} eq $in{'old'} || $in{'old_def'})) {
 			# Update an existing default TTL, including zero.
 			&lock_file($realfile);
 			&modify_defttl($zi->{'file'}, $r, $in{'new'});
