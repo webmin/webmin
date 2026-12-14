@@ -4178,8 +4178,7 @@ sub dt_sign_zone
 	&unlock_file($z_chroot);
 
 	&dt_rollerd_restart();
-	&restart_bind();
-	return;
+	return &restart_bind();
 }
 
 # dt_resign_zone(zone-name, zonefile, krfile, threshold)
@@ -4234,9 +4233,7 @@ sub dt_resign_zone
 
 	return $out if ($?);
 
-	&restart_zone($d);
-
-	return;
+	return &restart_zone($d);
 }
 
 # dt_zskroll_zone(zone-name)
