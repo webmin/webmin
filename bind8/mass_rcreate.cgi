@@ -97,6 +97,7 @@ foreach my $zi (@zones) {
 			print &text('rmass_eclash',
 			    "<tt>".join(" ", @{$clash->{'values'}})."</tt>"),
 			    "<p>\n";
+			&after_editing($zi);
 			next;
 			}
 		}
@@ -107,6 +108,7 @@ foreach my $zi (@zones) {
 	if ($clash) {
 		print &text('rmass_eclash2',
 		    "<tt>".join(" ", @{$clash->{'values'}})."</tt>"),"<p>\n";
+		&after_editing($zi);
 		next;
 		}
 	&create_record($zi->{'file'}, $in{'name'}, $in{'ttl'}, "IN",
