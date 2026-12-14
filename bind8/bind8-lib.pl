@@ -3715,6 +3715,7 @@ $fn =~ /^(.*)\/([^\/]+$)/;
 my @recs = &read_zone_file($fn, $dom);
 if ($bump) {
 	&bump_soa_record($fn, \@recs);
+	@recs = &read_zone_file($fn, $dom);
 	}
 
 # Get the zone algorithm
