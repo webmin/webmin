@@ -224,4 +224,27 @@ subtest 'TLS line and byte reads keep their existing buffer contract' => sub {
 		}
 	};
 
+subtest 'HTTPS downloads preserve certificate checks across redirects' => sub {
+	local *main::check_in_http_cache = sub { undef };
+	foreach my $mode (1, 2) {
+		my @replies = ("HTTP/1.0 302 Found\r\nLocation: https://two.test/file\r\n\r\n",
+			       "HTTP/1.0 200 OK\r\n\r\nsecond", "");
+		local *Net::SSLeay::read = sub { shift(@replies) };
+		my @hosts;
+		local *main::validate_ssl_connection = sub {
+			push(@hosts, $_[1]);
+			return undef;
+			};
+		my ($out, $err);
+		my $defaults = 0;
+		local *Net::SSLeay::CTX_set_default_verify_paths = sub { ++$defaults };
+		main::http_download('one.test', 443, '/moved', \$out, \$err,
+				    undef, $mode, undef, undef, 0, 0, 1);
+		is($out, 'second', "mode $mode follows the redirect") or diag($err);
+		is_deeply(\@hosts, $mode == 2 ? [ 'one.test', 'two.test' ] : [],
+			  "mode $mode hostname checks");
+		is($defaults, $mode == 2 ? 2 : 0, "mode $mode CA checks");
+		}
+	};
+
 done_testing();
