@@ -960,12 +960,12 @@ return (0) if (!-r $path);
 my @keys = &list_keys();
 foreach my $k (@keys) {
 	my $fp = &key_fingerprint($k);
-	# Key already been imported with correct contact
-	if ($k->{'email'}->[0] eq $email && $fp && $fp eq $finger) {
+	if (&indexof($email, @{$k->{'email'}}) >= 0 && $fp && $fp eq $finger) {
+		# Key already been imported with correct contact
 		return (0);
 		}
-	# Key been imported before but contact changed, delete first
-	elsif ($k->{'email'}->[0] ne $email && $fp && $fp eq $finger) {
+	elsif (&indexof($email, @{$k->{'email'}}) < 0 && $fp && $fp eq $finger) {
+		# Key been imported before but contact changed, delete first
 		my $lfinger = $finger;
 		$lfinger =~ s/\s+//g;
 		my $out = &backquote_logged("$gpgpath --batch --delete-key ".quotemeta($lfinger)." 2>&1");
