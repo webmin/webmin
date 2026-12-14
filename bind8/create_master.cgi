@@ -179,8 +179,7 @@ if ($in{'onslave'} && $access{'remote'}) {
 if (&have_dnssec_tools_support() && $in{'enable_dt'}) {
 	my $err;
 	my $nsec3 = 0;
-	my $zone = &get_zone_name($in{'zone'},
-			$in{'view'} eq '' ? 'ANY' : $in{'view'});
+	my $zone = &get_zone_name($in{'zone'}, $in{'view'});
 
 	if ($zone) {
 		if ($in{'dne'} eq "NSEC") {
