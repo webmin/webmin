@@ -140,6 +140,9 @@ print &ui_table_row($text{'session_popts'},
 	ui_checkbox("pam_end", 1, $text{'session_pamend'},
 		     $miniserv{'pam_end'}).
 	"<br>\n".
+	ui_checkbox("pam_skip", 1, $text{'session_pamskip'},
+		     $miniserv{'pam_skip'}).
+	"<br>\n".
 	&text('session_pfile',
 	      &ui_textbox("passwd_file", $miniserv{'passwd_file'}, 12),
 	      &ui_textbox("passwd_uindex", $miniserv{'passwd_uindex'}, 2),

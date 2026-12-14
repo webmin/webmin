@@ -156,12 +156,17 @@ if ($config{'assume_pam'}) {
 elsif (!$config{'no_pam'}) {
 	eval "use Authen::PAM;";
 	if (!$@) {
-		# check if the PAM authentication can be used by opening a
+		# Check if the PAM authentication can be used by opening a
 		# PAM handle
-		local $pamh;
-		if (ref($pamh = new Authen::PAM($config{'pam'},
-						$config{'pam_test_user'},
-						\&pam_conv_func))) {
+		my $pamh = new Authen::PAM($config{'pam'},
+					   $config{'pam_test_user'},
+					   \&pam_conv_func);
+		if (!ref($pamh)) {
+			# PAM module didn't load
+			push(@startup_msg,
+			     "PAM initialization of Authen::PAM failed");
+			}
+		else {
 			# Now test a login to see if /etc/pam.d/webmin is set
 			# up properly.
 			$pam_conv_func_called = 0;
@@ -174,15 +179,17 @@ elsif (!$config{'no_pam'}) {
 				     "PAM authentication enabled");
 				$use_pam = 1;
 				}
+			elsif ($config{'pam_skip'}) {
+				push(@startup_msg,
+				     "PAM test failed, but using it anyway");
+				$use_pam = 1;
+				}
 			else {
 				push(@startup_msg,
 				    "PAM test failed - maybe ".
 				    "/etc/pam.d/$config{'pam'} does not exist");
+				$use_pam = 0;
 				}
-			}
-		else {
-			push(@startup_msg,
-			     "PAM initialization of Authen::PAM failed");
 			}
 		}
 	}

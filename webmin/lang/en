@@ -666,6 +666,7 @@ session_popts=Password options
 session_pamconv=Support full PAM conversations?
 session_pamwarn=(WARNING! Bypasses 2FA authentication!)
 session_pamend=Pass on PAM status to other modules?
+session_pamskip=Use PAM even if authentication test fails?
 session_cmddef=Expired password change
 session_cmddef1=Change expired passwords via PAM
 session_cmddef0=Change passwords with command:
