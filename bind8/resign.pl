@@ -82,7 +82,8 @@ foreach my $z (@zones) {
 		$donecount++ if (!$err);
 		}
 	}
-if ($donecount) {
-	&restart_bind();
+if ($donecount && ($err = &restart_bind())) {
+	print STDERR &html_strip($err), "\n";
+	$errcount++;
 	}
 exit($errcount);
