@@ -329,6 +329,9 @@ if ($letsencrypt_cmd) {
 	if ($directory_url) {
 		$server_flags = " --server ".quotemeta($directory_url);
 		}
+	elsif ($staging) {
+		$server_flags = " --test-cert";
+		}
 	$dir =~ s/\/[^\/]+$//;
 	my $out;
 	my $common_flags = " --duplicate".
@@ -339,8 +342,7 @@ if ($letsencrypt_cmd) {
 			   ($key_type eq 'rsa' ?
 			    " --rsa-key-size ".quotemeta($size) : "").
 			   " --cert-name ".quotemeta($certname).
-			   " --no-autorenew".
-			   (!$directory_url && $staging ? " --test-cert" : "");
+			   " --no-autorenew";
 	if ($mode eq "web") {
 		# Webserver based validation
 		&clean_environment();
@@ -454,9 +456,12 @@ if ($letsencrypt_cmd) {
 	&set_ownership_permissions(undef, undef, 0600, $chain) if ($chain);
 
 	if ($account_email) {
-		# Attempt to update the contact email on file with let's encrypt
+		# Certbot 0.30 introduced update_account for contact changes.
+		my $update = $cmd_ver &&
+			&compare_version_numbers($cmd_ver, '<', '0.30') ?
+				"register --update-registration" : "update_account";
 		&system_logged(
-		    "$letsencrypt_cmd register --update-registration".
+		    "$letsencrypt_cmd $update --non-interactive".
 		    " --config ".quotemeta($temp).
 		    " --email ".quotemeta($account_email).
 		    $server_flags.
