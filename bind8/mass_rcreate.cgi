@@ -50,6 +50,7 @@ elsif ($in{'type'} eq 'MX') {
 	$mxpri = $1;
 	}
 elsif ($in{'type'} eq 'TXT' || $spf =~ /^"?v=spf1/i) {
+	$in{'value'} =~ /[\r\n]/ && &error($text{'edit_eline'});
 	my $quoted = qr/"((?:[^"\\]|\\.)*)"/;
 	$in{'value'} = "\"$in{'value'}\""
 		if ($spf !~ /^"/ && $in{'value'} !~ /^$quoted(?:\s*$quoted)*$/);
