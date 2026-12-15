@@ -1,5 +1,5 @@
 #!/usr/bin/perl
-# Regression tests for Certbot output path parsing used by Webmin SSL.
+# Regression tests for Certbot requests and output parsing in Webmin SSL.
 
 use strict;
 use warnings;
@@ -25,6 +25,28 @@ $output = "letsencrypt 0.40.2-1\n";
 is(get_certbot_version("letsencrypt"), '0.40.2-1', 'keeps the packaged client version');
 $output = "unknown";
 is(get_certbot_version("certbot"), undef, 'no version for unknown output');
+
+# A wildcard in web mode stops at local validation even with valid EAB values.
+sub unique { return @_; }
+sub check_ipaddress { return 0; }
+{
+	our ($letsencrypt_cmd, %text);
+	local $letsencrypt_cmd = 'certbot';
+	local $text{'letsencrypt_eeabline'} = 'Invalid account binding';
+	my @args = ('*.example.org', undef, undef, undef, 'web', undef,
+		    undef, undef, undef, 'https://ca.example.org/directory');
+	my $failure = [0, $text{'letsencrypt_eeabline'}];
+	foreach my $case (['CR', "\r"], ['LF', "\n"], ['CRLF', "\r\n"]) {
+		my ($name, $break) = @$case;
+		my $value = "first".$break."second";
+		is_deeply([request_letsencrypt_cert(@args, $value, 'key')],
+			  $failure, "rejects $name in EAB key ID");
+		is_deeply([request_letsencrypt_cert(@args, 'id', $value)],
+			  $failure, "rejects $name in EAB HMAC key");
+		}
+	my ($ok, $error) = request_letsencrypt_cert(@args, 'id', 'key');
+	like($error, qr/Wildcard hostname/, 'single-line EAB values pass validation');
+}
 
 my $certbot_out = <<'EOF';
 Successfully received certificate.

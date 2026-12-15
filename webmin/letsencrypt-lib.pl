@@ -158,6 +158,10 @@ sub request_letsencrypt_cert
 my ($dom, $webroot, $email, $size, $mode, $staging, $account_email,
     $key_type, $reuse_key, $directory_url, $server_key, $server_hmac,
     $subset) = @_;
+# Certbot reads each account binding value from a single config line.
+if (grep { defined($_) && /[\r\n]/ } ($server_key, $server_hmac)) {
+	return (0, $text{'letsencrypt_eeabline'});
+	}
 my @doms = ref($dom) ? @$dom : ($dom);
 @doms = &unique(@doms);
 my @ips = grep { &letsencrypt_is_ip_cert_identifier($_) } @doms;

@@ -1265,6 +1265,7 @@ letsencrypt_erenewipauto=Automatic renewal for IP address certificates must use 
 letsencrypt_eacmedir=Missing or invalid ACME directory URL
 letsencrypt_eeabdir=An ACME directory URL must be entered when using External Account Binding
 letsencrypt_eeabpair=Both the External Account Binding key ID and HMAC key must be entered
+letsencrypt_eeabline=The External Account Binding key ID and HMAC key cannot contain line breaks
 letsencrypt_eeabnative=External Account Binding can only be used when the native ACME client is installed
 letsencrypt_ecertbotport=Certbot validation requires TCP port 80 to be free, but it is already in use by another service. Stop that service temporarily, or use webroot or DNS validation instead.
 letsencrypt_ecertbotwebmin=Certbot validation cannot be used while Webmin is listening on TCP port 80. Use webroot or DNS validation instead, or move Webmin to another port.
