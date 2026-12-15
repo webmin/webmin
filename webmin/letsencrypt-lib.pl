@@ -278,10 +278,17 @@ my @rv;
 if ($letsencrypt_cmd) {
 	# Call the native Let's Encrypt client
 	my $temp = &transname();
+	my $mask = umask(0077);
 	&open_tempfile(TEMP, ">$temp");
 	&print_tempfile(TEMP, "email = ",($account_email || $email),"\n");
 	&print_tempfile(TEMP, "text = True\n");
+	# Keep account binding out of the command line and Webmin's action log.
+	if ($directory_url) {
+		&print_tempfile(TEMP, "eab-kid = ",$server_key,"\n") if ($server_key);
+		&print_tempfile(TEMP, "eab-hmac-key = ",$server_hmac,"\n") if ($server_hmac);
+		}
 	&close_tempfile(TEMP);
+	umask($mask);
 	my $dir = $letsencrypt_cmd;
 	my $old_flags = "";
 	my $new_flags = "";
@@ -321,13 +328,6 @@ if ($letsencrypt_cmd) {
 		}
 	if ($directory_url) {
 		$server_flags = " --server ".quotemeta($directory_url);
-		if ($server_key) {
-			$server_flags .= " --eab-kid ".quotemeta($server_key);
-			}
-		if ($server_hmac) {
-			$server_flags .= " --eab-hmac-key ".
-					 quotemeta($server_hmac);
-			}
 		}
 	$dir =~ s/\/[^\/]+$//;
 	my $out;
@@ -457,6 +457,7 @@ if ($letsencrypt_cmd) {
 		# Attempt to update the contact email on file with let's encrypt
 		&system_logged(
 		    "$letsencrypt_cmd register --update-registration".
+		    " --config ".quotemeta($temp).
 		    " --email ".quotemeta($account_email).
 		    $server_flags.
 		    " >/dev/null 2>&1 </dev/null");
