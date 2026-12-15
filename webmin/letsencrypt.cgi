@@ -136,8 +136,8 @@ else {
 	print &text($mode eq 'dns' ? 'letsencrypt_doingdns' :
 		    $mode eq 'certbot' ? 'letsencrypt_doingcertbot' :
 					 'letsencrypt_doing',
-		    "<tt>".&html_escape(join(", ", @doms))."</tt>",
-		    "<tt>".&html_escape($webroot)."</tt>"),"<br>\n";
+		    &ui_tag('tt', &html_escape(join(", ", @doms))),
+		    &ui_tag('tt', &html_escape($webroot))), &ui_br();
 	my ($ok, $cert, $key, $chain) = &request_letsencrypt_cert(
 		\@doms, $webroot, undef, $size, $mode, $in{'staging'},
 		undef, undef, undef, $in{'directory_url'},

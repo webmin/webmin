@@ -52,12 +52,12 @@ if (!$python || !&has_command("openssl")) {
         }
 my $out = &backquote_command("$python -c 'import argparse' 2>&1");
 if ($?) {
-        return &text('letsencrypt_epythonmod', '<tt>argparse</tt>');
+        return &text('letsencrypt_epythonmod', &ui_tag('tt', 'argparse'));
         }
 my $ver = &backquote_command("$python --version 2>&1");
 if ($ver !~ /Python\s+([0-9\.]+)/) {
         return &text('letsencrypt_epythonver',
-                     "<tt>".&html_escape($out)."</tt>");
+                     &ui_tag('tt', &html_escape($out)));
         }
 $ver = $1;
 if ($ver < 2.5) {
