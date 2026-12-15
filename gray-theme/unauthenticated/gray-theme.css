@@ -1271,8 +1271,9 @@ table.header:has(+ .ui_post_header) {
 }
 .page-panel > hr.ui_hr { margin-block: var(--card-gap); }
 /* Tabs run across the whole panel, so their line divides the title part
- * from the page. The first tab's text lines up with the title. */
-:is(.page-panel, .page-panel > form) > div.ui_tabs {
+ * from the page. The first tab's text lines up with the title. Tabs that a
+ * page wraps in ui_page_start are treated the same way. */
+:is(.page-panel, .page-panel > form, .page-panel > .ui_page) > div.ui_tabs {
 	margin-left: calc(-1 * var(--panel-gutter));
 	margin-right: calc(-1 * var(--panel-gutter));
 	margin-bottom: var(--panel-gutter);
@@ -1280,7 +1281,7 @@ table.header:has(+ .ui_post_header) {
 	border-bottom-color: var(--border-color-light);
 }
 /* The open tab is part of the panel, never a box of its own */
-:is(.page-panel, .page-panel > form) > div.ui_tabs_box {
+:is(.page-panel, .page-panel > form, .page-panel > .ui_page) > div.ui_tabs_box {
 	padding: 0;
 	background: none;
 	border: 0;
@@ -1355,6 +1356,18 @@ table.header:has(+ .ui_post_header) {
 .page-panel form.ui_form > div:not([class]):last-child > details[open].ui_hidden_table_start:not(table *, details *, .ui_page *) {
 	margin-bottom: var(--card-gap);
 	& > table { padding-bottom: calc(var(--part-pad-y) - var(--panel-gutter)); }
+}
+/* A part that ends the panel does the same, so the gap under its rows
+ * matches the gap above them. */
+.page-panel > table.shrinkwrapper:nth-last-child(1 of :not(script, style, p:empty)) {
+	margin-bottom: var(--card-gap);
+	& > tbody > tr > td > table.ui_table > tbody > tr.ui_table_body:last-child > td {
+		padding-bottom: calc(var(--row-inset) - (1lh - 1cap) / 2 - var(--panel-gutter));
+		&:has(> table > tbody > tr.ui_form_field:only-child > .ui_form_value:only-child
+			:is(table.ui_columns, details.ui_hidden_table_start, textarea)) {
+			padding-bottom: 0;
+		}
+	}
 }
 /* Buttons right after such parts end the form under a line of their own */
 .page-panel :is(table.shrinkwrapper, div:not([class]):has(> details.ui_hidden_table_start)):not(table *, details *, .ui_page *) + table.ui_form_end_buttons {
@@ -1570,6 +1583,9 @@ table.wrapper:has(> tbody > tr > td > .ui_columns_scroll) {
 	max-width: 100%;
 	overflow-x: auto;
 }
+/* A table card in a ui_table_layout stack is spaced by the stack, so the
+ * rows around it stay close and no card gap is added under the last one. */
+.ui_table_scroll > table.wrapper { margin-bottom: 0; }
 /* A wide editor must fit inside the section that contains it. */
 table.shrinkwrapper:has(tr.ui_form_field),
 table.shrinkwrapper > tbody > tr > td > .ui_table { table-layout: fixed; }
