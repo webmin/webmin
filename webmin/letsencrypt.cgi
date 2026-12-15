@@ -13,7 +13,7 @@ our %in;
 our $config_directory;
 our %config;
 our $module_name;
-our $letsencrypt_cmd;
+our ($letsencrypt_cmd, $module_config_file);
 &ReadParse();
 &error_setup($in{'save'} ? $text{'letsencrypt_esave'} : $text{'letsencrypt_err'});
 
@@ -216,11 +216,15 @@ else {
 
 # save_renewal_only(&doms, webroot, mode, size, subset-mode, used-by-webmin,
 #		    directory-url, eab-kid, eab-hmac, [reset-renewal-time])
-# Save for future renewals
+# Read the latest settings under lock after a potentially long request.
 sub save_renewal_only
 {
 my ($doms, $webroot, $mode, $size, $subset, $usewebmin, $directory_url,
     $eab_kid, $eab_hmac, $reset_renewal_time) = @_;
+&lock_file($module_config_file, 0, 0, 1) || &error($text{'letsencrypt_elock'});
+my %latest;
+&read_file($module_config_file, \%latest) || &error($text{'letsencrypt_eread'});
+%config = %latest;
 $config{'letsencrypt_doms'} = join(" ", @$doms);
 $config{'letsencrypt_webroot'} = $webroot;
 $config{'letsencrypt_mode'} = $mode;
@@ -282,4 +286,5 @@ if (&foreign_check("webmincron")) {
 		&webmincron::create_webmin_cron($job);
 		}
 	}
+&unlock_file($module_config_file);
 }
