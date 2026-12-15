@@ -672,16 +672,24 @@ while ($bd =~ /\./) {
 return undef;
 }
 
-# get_certbot_major_version(cmd)
-# Returns Let's Encrypt client major version, such as 1.11 or 0.40
-sub get_certbot_major_version
+# get_certbot_version(cmd)
+# Return the complete version for display, including the patch level.
+sub get_certbot_version
 {
 my ($cmd) = @_;
-my $out = &backquote_command("$cmd --version 2>&1");
-if ($out && $out =~ /\s*(\d+\.\d+)\s*/) {
-	return $1;
-	}
+my $out = &backquote_command(quotemeta($cmd)." --version 2>&1 </dev/null");
+return undef if ($? || !$out);
+return $1 if ($out =~ /^\s*(?:certbot|letsencrypt)(?:-auto)?\s+(\d+\.\d+[\w.+~-]*)/mi);
+return $1 if ($out =~ /(\d+\.\d+(?:\.\d+)*)/);
 return undef;
+}
+
+# get_certbot_major_version(cmd)
+# Keep the major.minor value used for feature checks in Webmin and Virtualmin.
+sub get_certbot_major_version
+{
+my $version = &get_certbot_version(@_);
+return $version && $version =~ /^(\d+\.\d+)/ ? $1 : undef;
 }
 
 # get_certbot_key_params(certname)

@@ -17,6 +17,15 @@ my $script = File::Spec->rel2abs(
 			    'webmin', 'letsencrypt-lib.pl'));
 do $script or die "failed to load $script: $@ $!";
 
+my $output = "Python 3.13 warning\ncertbot 4.0.1\n";
+sub backquote_command { $? = 0; return $output; }
+is(get_certbot_version("certbot"), '4.0.1', 'display version includes patch level');
+is(get_certbot_major_version("certbot"), '4.0', 'feature checks still use major and minor');
+$output = "letsencrypt 0.40.2-1\n";
+is(get_certbot_version("letsencrypt"), '0.40.2-1', 'keeps the packaged client version');
+$output = "unknown";
+is(get_certbot_version("certbot"), undef, 'no version for unknown output');
+
 my $certbot_out = <<'EOF';
 Successfully received certificate.
 Certificate is saved at: /etc/letsencrypt/live/test.example/fullchain.pem
