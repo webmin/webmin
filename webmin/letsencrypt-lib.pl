@@ -242,8 +242,8 @@ elsif ($mode eq "dns") {
 	&foreign_require("bind8");
 	foreach my $d (@doms) {
 		my $z = &get_bind_zone_for_domain($d);
-		my $d = &get_virtualmin_for_domain($d);
-		$z || $d || return (0, "Neither DNS zone $d or any of its ".
+		my $v = &get_virtualmin_for_domain($d);
+		$z || $v || return (0, "Neither DNS zone $d or any of its ".
 				       "sub-domains exist on this system");
 		}
 	}
