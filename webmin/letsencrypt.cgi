@@ -14,7 +14,8 @@ our $config_directory;
 our %config;
 our $module_name;
 our $letsencrypt_cmd;
-&error_setup($text{'letsencrypt_err'});
+&ReadParse();
+&error_setup($in{'save'} ? $text{'letsencrypt_esave'} : $text{'letsencrypt_err'});
 
 my $letsencrypt_ip_cert_renewal_max_days = 5;
 
@@ -23,7 +24,6 @@ my $err = &check_letsencrypt();
 &error($err) if ($err);
 
 # Validate inputs
-&ReadParse();
 my @doms = split(/\s+/, $in{'dom'});
 foreach my $dom (@doms) {
 	$dom =~ /^(\*\.)?[a-z0-9\-\.\_]+$/i ||
@@ -161,7 +161,9 @@ else {
 			});
 		print "<div data-x-br=\"\"></div>\n";
 
-		# Save the renewal schedule
+		# Issuance succeeded, so any later error must not suggest
+		# requesting another certificate.
+		&error_setup($text{'letsencrypt_eissued'});
 		&save_renewal_only(\@doms, $webroot, $mode,
 				   $size, $in{'subset'}, $in{'use'},
 				   $in{'directory_url'},
@@ -169,6 +171,7 @@ else {
 
 		# Copy cert, key and chain to Webmin
 		if ($in{'use'}) {
+			&error_setup($text{'letsencrypt_einstall'});
 			print $text{'letsencrypt_webmin'},"<br>\n";
 			&lock_file($ENV{'MINISERV_CONFIG'});
 			&get_miniserv_config(\%miniserv);

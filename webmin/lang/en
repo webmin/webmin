@@ -1247,6 +1247,9 @@ twofactor_esession=Two-factor authentication cannot be used unless session-based
 
 letsencrypt_title=SSL Provider Certificate Request
 letsencrypt_err=Failed to request certificate
+letsencrypt_esave=Failed to save renewal settings
+letsencrypt_eissued=The certificate was issued, but the renewal settings could not be saved
+letsencrypt_einstall=The certificate was issued, but it could not be installed
 letsencrypt_ecmds=Neither the native ACME client command <tt>certbot</tt> nor the <tt>python</tt> command were found on your system
 letsencrypt_epythonmod=The Python module $1 needed by the built-in ACME client is not installed
 letsencrypt_epythonver=Failed to get the Python version : $1
