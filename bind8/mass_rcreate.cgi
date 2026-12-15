@@ -51,7 +51,8 @@ elsif ($in{'type'} eq 'MX') {
 	}
 elsif ($in{'type'} eq 'TXT' || $spf =~ /^"?v=spf1/i) {
 	my $quoted = qr/"((?:[^"\\]|\\.)*)"/;
-	$in{'value'} = "\"$in{'value'}\"" if ($in{'value'} !~ /^$quoted(?:\s*$quoted)*$/);
+	$in{'value'} = "\"$in{'value'}\""
+		if ($spf !~ /^"/ && $in{'value'} !~ /^$quoted(?:\s*$quoted)*$/);
 	# Split each quoted string separately, counting each DNS escape as one byte.
 	$in{'value'} =~ s{$quoted}{
 		'"'.join('" "', $1 =~ /((?:\\\d{3}|\\.|.){1,255})/g).'"'
