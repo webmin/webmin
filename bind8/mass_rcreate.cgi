@@ -27,6 +27,7 @@ $access{'ro'} && &error($text{'master_ero'});
 &valdnsname($in{'name'}, 0, undef, $in{'type'}) || $in{'name'} eq '@' || &error($text{'rmass_ename'});
 $in{'name'} =~ /\.$/ && &error($text{'rmass_ename2'});
 my $mxpri;
+my $spf = $in{'type'} eq 'SPF' ? $in{'value'} : "";
 if ($in{'type'} eq 'A') {
 	&check_ipaddress($in{'value'}) ||
 		&error(&text('edit_eip', $in{'value'}));
@@ -48,7 +49,8 @@ elsif ($in{'type'} eq 'MX') {
 		&error(&text('emass_emx', $in{'value'}));
 	$mxpri = $1;
 	}
-elsif ($in{'type'} eq 'TXT') {
+elsif ($in{'type'} eq 'TXT' || $spf =~ /^v=spf1/i) {
+	$in{'value'} = join("\" \"", $spf =~ /(.{1,255})/g) if (length($spf) > 255);
 	$in{'value'} = "\"$in{'value'}\"";
 	}
 elsif ($in{'type'} eq 'PTR') {
@@ -104,7 +106,8 @@ foreach my $zi (@zones) {
 	# Check if a record with the same name and value exists
 	($clash) = grep { $_->{'name'} eq $fullname &&
 			  $_->{'type'} eq $in{'type'} &&
-			  join(" ", @{$_->{'values'}}) eq $in{'value'} } @recs;
+			  ($spf ? join("", @{$_->{'values'}}) eq $spf :
+			          join(" ", @{$_->{'values'}}) eq $in{'value'}) } @recs;
 	if ($clash) {
 		print &text('rmass_eclash2',
 		    "<tt>".join(" ", @{$clash->{'values'}})."</tt>"),"<p>\n";
