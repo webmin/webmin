@@ -505,7 +505,6 @@ else {
 		@rv = (0, &text('letsencrypt_ecsr', &html_escape($csr)));
 		goto FAILED;
 		}
-	&copy_source_dest($csr, "/tmp/lets.csr", 1);
 
 	# Find a reasonable python version
 	my $python = &get_python_cmd();
