@@ -2998,11 +2998,10 @@ elsif ($mode eq "web" && !-d $webroot) {
 	print "Webroot $webroot does not exist!\n";
 	return;
 	}
-my ($ok, $cert, $key, $chain) = &request_letsencrypt_cert(\@doms, $webroot,
-							  undef, $size, $mode,
-							  undef, undef, undef,
-							  undef, $directory_url,
-							  $eab_kid, $eab_hmac);
+my ($ok, $cert, $key, $chain) = &request_letsencrypt_cert(
+	\@doms, $webroot, undef, $size, $mode, undef, undef, undef, undef,
+	$directory_url, $eab_kid, $eab_hmac,
+	$config{'letsencrypt_subset'});
 if (!$ok) {
 	print "Failed to renew certificate : $cert\n";
 	return;
