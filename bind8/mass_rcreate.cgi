@@ -49,11 +49,13 @@ elsif ($in{'type'} eq 'MX') {
 		&error(&text('emass_emx', $in{'value'}));
 	$mxpri = $1;
 	}
-elsif ($in{'type'} eq 'TXT' || $spf =~ /^v=spf1/i) {
-	# Count each DNS escape as one byte and leave existing splits alone.
-	$in{'value'} = join('" "', $in{'value'} =~ /((?:\\\d{3}|\\.|.){1,255})/g)
-		if (length($in{'value'}) > 255 && $in{'value'} !~ /"\s*"/);
-	$in{'value'} = "\"$in{'value'}\"";
+elsif ($in{'type'} eq 'TXT' || $spf =~ /^"?v=spf1/i) {
+	my $quoted = qr/"((?:[^"\\]|\\.)*)"/;
+	$in{'value'} = "\"$in{'value'}\"" if ($in{'value'} !~ /^$quoted(?:\s*$quoted)*$/);
+	# Split each quoted string separately, counting each DNS escape as one byte.
+	$in{'value'} =~ s{$quoted}{
+		'"'.join('" "', $1 =~ /((?:\\\d{3}|\\.|.){1,255})/g).'"'
+		}ge;
 	}
 elsif ($in{'type'} eq 'PTR') {
 	&valname($in{'value'}) ||
