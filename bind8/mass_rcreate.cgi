@@ -27,6 +27,7 @@ $access{'ro'} && &error($text{'master_ero'});
 &valdnsname($in{'name'}, 0, undef, $in{'type'}) || $in{'name'} eq '@' || &error($text{'rmass_ename'});
 $in{'name'} =~ /\.$/ && &error($text{'rmass_ename2'});
 my $mxpri;
+# Users can choose SPF even when Webmin saves it as TXT.
 my $spf = $in{'type'} eq 'SPF' ? $in{'value'} : "";
 if ($in{'type'} eq 'A') {
 	&check_ipaddress($in{'value'}) ||
@@ -49,11 +50,15 @@ elsif ($in{'type'} eq 'MX') {
 		&error(&text('emass_emx', $in{'value'}));
 	$mxpri = $1;
 	}
-elsif ($in{'type'} eq 'TXT' || $spf =~ /^"?v=spf1/i) {
+elsif ($in{'type'} eq 'TXT' || $spf) {
 	$in{'value'} =~ /[\r\n]/ && &error($text{'edit_eline'});
 	my $quoted = qr/"((?:[^"\\]|\\.)*)"/;
-	$in{'value'} = "\"$in{'value'}\""
-		if ($spf !~ /^"/ && $in{'value'} !~ /^$quoted(?:\s*$quoted)*$/);
+	# TXT values may already have quotes. Add quotes to plain SPF
+	# values only if they aren't already quoted.
+	my $needs_quotes = $spf
+		? &parse_spf(lc($spf))
+		: $in{'value'} !~ /^$quoted(?:\s*$quoted)*$/;
+	$in{'value'} = qq("$in{'value'}") if ($needs_quotes);
 	# Split each quoted string separately, counting each DNS escape as one byte.
 	$in{'value'} =~ s{$quoted}{
 		'"'.join('" "', $1 =~ /((?:\\\d{3}|\\.|.){1,255})/g).'"'
