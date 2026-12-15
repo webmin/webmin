@@ -50,7 +50,9 @@ elsif ($in{'type'} eq 'MX') {
 	$mxpri = $1;
 	}
 elsif ($in{'type'} eq 'TXT' || $spf =~ /^v=spf1/i) {
-	$in{'value'} = join("\" \"", $spf =~ /(.{1,255})/g) if (length($spf) > 255);
+	# Count each DNS escape as one byte and leave existing splits alone.
+	$in{'value'} = join('" "', $in{'value'} =~ /((?:\\\d{3}|\\.|.){1,255})/g)
+		if (length($in{'value'}) > 255 && $in{'value'} !~ /"\s*"/);
 	$in{'value'} = "\"$in{'value'}\"";
 	}
 elsif ($in{'type'} eq 'PTR') {
