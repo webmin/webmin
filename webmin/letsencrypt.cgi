@@ -30,6 +30,7 @@ foreach my $dom (@doms) {
 	    &letsencrypt_is_ip_cert_identifier($dom) ||
 		&error($text{'letsencrypt_edom'});
 	}
+@doms || &error($text{'letsencrypt_edom'});
 my $has_ip_doms = &letsencrypt_doms_have_ips(\@doms);
 # Ignore unused EAB fields, even if a password manager filled them in
 if ($in{'eab_kid_def'}) {
