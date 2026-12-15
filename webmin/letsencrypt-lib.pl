@@ -502,7 +502,7 @@ else {
 	my ($ok, $csr) = &generate_ssl_csr($key, undef, undef, undef,
 					   undef, undef, \@doms, undef);
 	if (!$ok) {
-		@rv = &text('letsencrypt_ecsr', $csr);
+		@rv = (0, &text('letsencrypt_ecsr', &html_escape($csr)));
 		goto FAILED;
 		}
 	&copy_source_dest($csr, "/tmp/lets.csr", 1);
