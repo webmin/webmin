@@ -1696,7 +1696,8 @@ my ($dbh, $proto, $fromid, $toid);
 # Check if the source user/group is in a DB
 my $userdb = &get_userdb_string();
 if ($userdb) {
-	my ($dbh, $proto, $prefix, $args) = &connect_userdb($userdb);
+	my ($prefix, $args);
+	($dbh, $proto, $prefix, $args) = &connect_userdb($userdb);
 	&error($dbh) if (!ref($dbh));
 	if ($proto eq "mysql" || $proto eq "postgresql") {
 		# Search in SQL DB
