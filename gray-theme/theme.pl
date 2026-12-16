@@ -556,6 +556,8 @@ sub theme_ui_help
 {
 my ($title) = @_;
 $main::gray_theme_has_tip = 1;
+# Preserve line breaks through ui_tag's attribute whitespace cleanup.
+$title =~ s/\r?\n/&#10;/g;
 return &ui_tag('span', '?', { 'class' => 'ui_help ui_tip', 'tabindex' => 0,
 	'role' => 'img', 'aria-label' => &html_strip($title),
 	'data-tooltip' => undef });

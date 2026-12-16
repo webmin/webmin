@@ -195,6 +195,10 @@
 .ui_help.ui_tip[data-tooltip][aria-label]::before {
 	left: 50%;
 	translate: -50% 0;
+	padding: 5px 6px 6px;
+	line-height: 1.35;
+	text-align: center;
+	white-space: pre-line;
 }
 .ui_help.ui_tip[data-tooltip][aria-label]::after {
 	left: calc(50% - 4px);
