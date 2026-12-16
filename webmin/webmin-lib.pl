@@ -2239,6 +2239,7 @@ Returns a hash of details of a cert in some file.
 sub cert_info
 {
 my %rv;
+my $san_indent;
 local $_;
 open(OUT, "openssl x509 -in ".quotemeta($_[0])." -issuer -subject -enddate -text |");
 while(<OUT>) {
@@ -2264,13 +2265,26 @@ while(<OUT>) {
 	if (/notAfter\s*=\s*(.*)/) {
 		$rv{'notafter'} = $1;
 		}
-	if (/Subject\s+Alternative\s+Name/i) {
-		my $alts = <OUT>;
-		$alts =~ s/^\s+//;
-		foreach my $a (split(/[, ]+/, $alts)) {
-			if ($a =~ /^DNS:(\S+)/) {
-				push(@{$rv{'alt'}}, $1);
-				}
+	# The issuer's signature algorithm can differ from the subject's key.
+	if (/^\s*Public Key Algorithm:\s*(\S+)/i) {
+		my $algo = lc($1);
+		$rv{'algo'} = $algo eq 'id-ecpublickey' ? 'ec' :
+			      $algo =~ /^rsa/ ? 'rsa' : $algo;
+		}
+	if (/^\s*(?:RSA )?Public-Key:\s*\((\d+) bit\)/i) {
+		$rv{'size'} = $1;
+		}
+	# OpenSSL can wrap long lists of names across several indented lines.
+	if (/^(\s*)X509v3 Subject Alternative Name:\s*(.*)$/i) {
+		$san_indent = length($1);
+		$_ = $2;
+		}
+	elsif (defined($san_indent) && /^(\s*)/ && length($1) <= $san_indent) {
+		undef $san_indent;
+		}
+	if (defined($san_indent)) {
+		while (/(?:^|[,\s])(?:DNS|IP Address):([^,\s]+)/g) {
+			push(@{$rv{'alt'}}, $1);
 			}
 		}
 	}
