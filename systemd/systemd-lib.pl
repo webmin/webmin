@@ -779,10 +779,10 @@ Unmasks a systemd unit so it can be started again.
 sub unmask_unit
 {
 my ($name) = @_;
-my ($state, $error) = get_unit_state($name);
-return (0, $error) if (!$state);
-# Plain unmask can report success while leaving a runtime mask in place.
-my $runtime = ($state->{'UnitFileState'} || '') eq 'masked-runtime'
+return (0, $text{'systemd_ename'}) if (!valid_unit_name($name));
+# Plain unmask still works in a chroot where systemctl show returns no state.
+my ($state) = get_unit_state($name);
+my $runtime = $state && ($state->{'UnitFileState'} || '') eq 'masked-runtime'
 	? ' --runtime'
 	: '';
 my $out = backquote_logged(

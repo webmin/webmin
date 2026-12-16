@@ -938,9 +938,13 @@ like(get_unit_root(), qr{^/(etc|usr/lib|lib)/systemd/system$},
     like($cmds[-1], qr/systemctl --runtime unmask demo\\.timer/,
          'temporary masks are removed from the runtime directory');
     local *main::get_unit_state = sub { return (undef, 'lookup failed') };
-    is_deeply([unmask_unit('demo.timer')], [0, 'lookup failed'],
-              'a failed state lookup stops unmasking');
-    is($reloaded, 5, 'failed lookup does not reload systemd');
+    ($ok) = unmask_unit('demo.timer');
+    ok($ok, 'unmask can succeed when the state lookup fails');
+    like($cmds[-1], qr/systemctl unmask demo\\.timer/,
+         'a failed lookup falls back to plain unmask');
+    is_deeply([unmask_unit('bad;unit.service')], [0, 'bad unit name'],
+              'unmask rejects invalid unit names before the fallback');
+    is($reloaded, 6, 'only the valid unit triggers a reload');
 }
 
 {
