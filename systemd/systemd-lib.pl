@@ -780,11 +780,11 @@ sub unmask_unit
 {
 my ($name) = @_;
 return (0, $text{'systemd_ename'}) if (!valid_unit_name($name));
-# Plain unmask still works in a chroot where systemctl show returns no state.
-my ($state) = get_unit_state($name);
-my $runtime = $state && ($state->{'UnitFileState'} || '') eq 'masked-runtime'
-	? ' --runtime'
-	: '';
+# Plain unmask leaves a runtime mask in place. Unlike systemctl show,
+# is-enabled also reads unit files in a chroot.
+my $state = backquote_logged("systemctl is-enabled ".
+	quotemeta($name)." 2>/dev/null </dev/null");
+my $runtime = $state =~ /^masked-runtime$/m ? ' --runtime' : '';
 my $out = backquote_logged(
 	"systemctl$runtime unmask ".quotemeta($name)." 2>&1 </dev/null");
 my $rv = $?;
