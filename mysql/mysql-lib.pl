@@ -1544,7 +1544,8 @@ foreach (@$lref) {
 		my $dir = $1;
 		$dir =~ s/\/$//;
 		opendir(DIR, $dir);
-		my @files = map { $dir."/".$_ } readdir(DIR);
+		my @files = map { $dir."/".$_ }
+				grep { $_ ne "." && $_ ne ".." } readdir(DIR);
 		closedir(DIR);
 		foreach my $file (@files) {
 			push(@rv, &parse_mysql_config($file));
