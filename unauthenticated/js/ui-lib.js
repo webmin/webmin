@@ -464,9 +464,11 @@
 	// Tabbing out of an open menu closes it
 	on('focusout', function (e) {
 		var menu = e.target.closest && e.target.closest('details.ui_dropdown[open]');
-		if (menu && (!e.relatedTarget || !menu.contains(e.relatedTarget))) {
-			closeDropdown(menu);
-		}
+		if (!menu || menu.contains(e.relatedTarget)) return;
+		// Safari can blur the summary without focusing the pressed item.
+		// Keep it visible until the click handler runs.
+		if (!e.relatedTarget && menu.querySelector('.ui_dropdown_item:active')) return;
+		closeDropdown(menu);
 	});
 
 	// ---- Dialogs ----

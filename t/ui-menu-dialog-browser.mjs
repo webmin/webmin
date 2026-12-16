@@ -179,6 +179,42 @@ try {
     assert.equal(answer, true, 'the script API resolves with the answer');
     assert.equal(await evaluate("q('#ui_confirm_title').textContent"), 'Ask', 'title from the options');
 
+    // Safari can blur the summary without focusing the pressed entry.
+    // Use real mouse input so closing the menu early loses the click.
+    async function clickEntry(selector) {
+        const point = await evaluate(`(() => {
+            const summary = q('#menu_file > summary');
+            summary.focus();
+            summary.click();
+            const item = q('${selector}');
+            item.addEventListener('mousedown', e => {
+                e.preventDefault();
+                summary.blur();
+            }, { once: true });
+            const r = item.getBoundingClientRect();
+            return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        })()`);
+        for (const type of ['mousePressed', 'mouseReleased']) {
+            await page('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 });
+        }
+        await evaluate('tick()');
+        assert.equal(await evaluate("q('#menu_file').open"), false, 'menu closes after the entry');
+    }
+    await clickEntry('#item_new');
+    assert.equal(await evaluate("q('#dlg_rename').open"), true, 'mouse click opens the dialog');
+    await evaluate("q('#dlg_rename').close()");
+    await clickEntry('#item_open');
+    assert.equal(await evaluate('location.hash'), '#open', 'entry follows its link');
+    await evaluate("window.submitted = 0");
+    await clickEntry('#item_submit');
+    assert.equal(await evaluate('window.submitted'), 1, 'entry submits its form once');
+
+    // Losing focus without pressing an entry still closes the menu.
+    await evaluate("q('#menu_file > summary').click(); q('#item_new').focus(); q('#open_rename').focus()");
+    assert.equal(await evaluate("q('#menu_file').open"), false, 'moving focus outside closes the menu');
+    await evaluate("q('#menu_file > summary').click(); q('#item_new').focus(); q('#item_new').blur()");
+    assert.equal(await evaluate("q('#menu_file').open"), false, 'blur without a click closes the menu');
+
     // Breadcrumbs and pager render their current items
     assert.equal(await evaluate("q('.ui_breadcrumb_current').getAttribute('aria-current')"), 'page');
     assert.equal(await evaluate("q('.ui_pager_current').textContent"), '3');
