@@ -906,9 +906,11 @@ like(get_unit_root(), qr{^/(etc|usr/lib|lib)/systemd/system$},
 {
     my @cmds;
     my $reloaded = 0;
+    my $mask = 'masked';
     local *main::backquote_logged = sub {
         push(@cmds, $_[0]);
         $? = 0;
+        return "LoadState=masked\nUnitFileState=$mask\n" if ($_[0] =~ /^systemctl show /);
         return 'ok';
     };
     local *main::reload_manager = sub { $reloaded++ };
@@ -930,6 +932,15 @@ like(get_unit_root(), qr{^/(etc|usr/lib|lib)/systemd/system$},
     like($cmds[-1], qr/systemctl unmask demo\\.timer/,
          'unmask command is quoted');
     is($reloaded, 4, 'unmask reloads systemd once');
+    $mask = 'masked-runtime';
+    ($ok) = unmask_unit('demo.timer');
+    ok($ok, 'unmask_unit handles a temporary mask');
+    like($cmds[-1], qr/systemctl --runtime unmask demo\\.timer/,
+         'temporary masks are removed from the runtime directory');
+    local *main::get_unit_state = sub { return (undef, 'lookup failed') };
+    is_deeply([unmask_unit('demo.timer')], [0, 'lookup failed'],
+              'a failed state lookup stops unmasking');
+    is($reloaded, 5, 'failed lookup does not reload systemd');
 }
 
 {

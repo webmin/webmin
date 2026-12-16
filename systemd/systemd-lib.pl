@@ -779,9 +779,14 @@ Unmasks a systemd unit so it can be started again.
 sub unmask_unit
 {
 my ($name) = @_;
-return (0, $text{'systemd_ename'}) if (!valid_unit_name($name));
+my ($state, $error) = get_unit_state($name);
+return (0, $error) if (!$state);
+# Plain unmask can report success while leaving a runtime mask in place.
+my $runtime = ($state->{'UnitFileState'} || '') eq 'masked-runtime'
+	? ' --runtime'
+	: '';
 my $out = backquote_logged(
-	"systemctl unmask ".quotemeta($name)." 2>&1 </dev/null");
+	"systemctl$runtime unmask ".quotemeta($name)." 2>&1 </dev/null");
 my $rv = $?;
 reload_manager();
 return (!$rv, $out);
