@@ -86,6 +86,7 @@ gedit_members=Members of group
 save_err=Failed to save user
 save_euser1=Missing username
 save_euser2=Username cannot contain the : character
+save_euser3=Username cannot contain a newline character
 save_epass=Password cannot contain the : character
 save_eclash=A user with the same name already exists
 save_eoldpass=Old password is not correct

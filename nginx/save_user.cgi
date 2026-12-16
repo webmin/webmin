@@ -34,6 +34,7 @@ else {
 	# Validate inputs
 	$in{'htuser'} || &error($htaccess_htpasswd::text{'save_euser1'});
 	$in{'htuser'} =~ /:/ && &error($htaccess_htpasswd::text{'save_euser2'});
+	$in{'htuser'} =~ /\r|\n/ && &error($htaccess_htpasswd::text{'save_euser3'});
 	$user->{'user'} = $in{'htuser'};
 
 	if (!$in{'htpass_def'}) {

@@ -29,6 +29,7 @@ else {
 	# Validate inputs
 	$in{'htuser'} || &error($text{'save_euser1'});
 	$in{'htuser'} =~ /:/ && &error($text{'save_euser2'});
+	$in{'htuser'} =~ /\r|\n/ && &error($text{'save_euser3'});
 	if ($in{'new'} || $user->{'user'} ne $in{'htuser'}) {
 		($clash) = grep { $_->{'user'} eq $in{'htuser'} } @$users;
 		$clash && &error($text{'save_eclash'});
