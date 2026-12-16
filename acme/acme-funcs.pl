@@ -248,18 +248,20 @@ return unless (@opened && -f _ && $before[0] == $opened[0] && $before[1] == $ope
 my $data = '';
 my $size = $opened[7];
 if ($name =~ /\.gz$/) {
-	eval { require IO::Uncompress::Gunzip; 1 } or return;
-	my $gz = IO::Uncompress::Gunzip->new($fh, Transparent => 0, MultiStream => 1) or return;
+	&open_execute_command($fh, "gunzip -c ".quotemeta($file), 1, 1) or return;
 	$size = 0;
 	while (1) {
-		my $n = $gz->read(my $chunk, 65536);
-		return if (!defined($n) || $n < 0);
+		defined(my $n = read($fh, my $chunk, 65536)) or return;
 		last unless ($n);
 		# Bound decompression work as well as the size of the page.
 		return if (($size += $n) > 32*1024*1024);
 		$data .= $chunk;
 		substr($data, 0, -$limit, '') if (length($data) > $limit);
 		}
+	close($fh) or return;
+	# gunzip opens the log by name, so check for rotation again.
+	my @after = lstat($file);
+	return unless (@after && $opened[0] == $after[0] && $opened[1] == $after[1]);
 	}
 else {
 	return if ($size > $limit && !seek($fh, -$limit, 2));

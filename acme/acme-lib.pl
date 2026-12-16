@@ -30,7 +30,7 @@ return &has_command("letsencrypt-auto") || &has_command("letsencrypt") ||
 # List the independent settings and timer permissions.
 sub acme_edit_permissions
 {
-return qw(edit_dns_wait edit_provider edit_keys edit_history edit_log_dir edit_timer edit_client edit_hooks);
+return qw(edit_dns_wait edit_provider edit_keys edit_history edit_timer edit_client edit_log_dir edit_hooks);
 }
 
 # acme_acl_defaults(&access)

@@ -5,6 +5,8 @@ no warnings qw(once redefine);
 use FindBin;
 use File::Temp qw(tempdir);
 use Test::More;
+use lib "$FindBin::Bin/../..";
+use WebminCore qw(open_execute_command);
 
 our ($module_var_directory, %config, %text);
 $module_var_directory = tempdir(CLEANUP => 1);
@@ -158,14 +160,25 @@ is_deeply([acme_certbot_events($log, 1)], [$events[0]], 'a limit of one shows th
 		'search cannot find redacted arguments');
 	is_deeply(search_acme_logs('   ', list_acme_logs())->{'matches'}, [], 'no empty search');
 	SKIP: {
-		skip 'gzip modules unavailable', 3 unless eval {
-			require IO::Compress::Gzip; require IO::Uncompress::Gunzip; 1 };
-		IO::Compress::Gzip::gzip(\$log, "$file.1.gz") or die 'gzip failed';
+		skip 'gzip or gunzip unavailable', 5
+			if system('command -v gzip >/dev/null && command -v gunzip >/dev/null');
+		local $main::readonly_mode_cache = 1;
+		local $WebminCore::null_file = '/dev/null';
+		my $qfile = quotemeta($file);
+		system("gzip -c $qfile >$qfile.1.gz") == 0 or die 'gzip failed';
 		is((read_acme_log('acme.sh.log.1.gz', 4096))[0], $log, 'reads compressed rotations');
 		is_deeply([read_acme_log('acme.sh.log.1.gz', 32)], [substr($log, -32), 1],
 			'compressed rotations also return the newest bytes');
 		is(scalar(@{search_acme_logs('challenges', list_acme_logs())->{'matches'}}), 2,
 			'search includes both the current file and compressed rotations');
+		{
+			local $ENV{'PATH'} = $module_var_directory;
+			is_deeply([read_acme_log('acme.sh.log.1.gz', 4096)], [],
+				'skips compressed logs when gunzip is unavailable');
+		}
+		truncate("$file.1.gz", (-s "$file.1.gz") - 4) or die $!;
+		is_deeply([read_acme_log('acme.sh.log.1.gz', 4096)], [],
+			'discards partial output when a compressed log is truncated');
 		}
 	open($fh, '>', $file) or die $!;
 	print $fh "past the cutoff\n", "a" x (1024*1024), "\n", "match\n" x 201;

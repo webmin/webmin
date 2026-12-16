@@ -429,10 +429,10 @@ is_deeply($search->('DIAGNOSTIC')->{'matches'},
 is_deeply($search->('hidden-value')->{'matches'}, [], 'search hides command arguments');
 is_deeply($search->('unrelated')->{'matches'}, [], 'search ignores supplied paths and symlinks');
 SKIP: {
-	skip 'gzip modules unavailable', 4 unless eval {
-		require IO::Compress::Gzip; require IO::Uncompress::Gunzip; 1 };
-	my $compressed = "first line\nArguments: hidden-value\nArchive [a+b] & more\n";
-	IO::Compress::Gzip::gzip(\$compressed, "$logs/certbot.log.2.gz") or die 'gzip failed';
+	skip 'gzip or gunzip unavailable', 4
+		if system('command -v gzip >/dev/null && command -v gunzip >/dev/null');
+	write_text("$logs/certbot.log.2", "first line\nArguments: hidden-value\nArchive [a+b] & more\n");
+	system('gzip', "$logs/certbot.log.2") == 0 or die 'gzip failed';
 	write_text("$logs/letsencrypt.log.3.gz", "broken archive");
 	my $result = $search->('[a+b] &');
 	is_deeply($result->{'matches'}, [['certbot.log.2.gz', ['Archive [a+b] &amp; more', 3]]],
