@@ -9,7 +9,6 @@ use File::Temp qw(tempdir);
 use Cwd qw(abs_path getcwd);
 use IPC::Open3;
 use POSIX ();
-use Symbol qw(gensym);
 
 plan skip_all => 'requires WEBMIN_ACME_VM_TEST=1 on a Linux VM'
 	unless ($ENV{'WEBMIN_ACME_VM_TEST'} && $^O eq 'linux');
@@ -100,14 +99,14 @@ local %ENV = (
 	'CONTENT_LENGTH' => $save ? length($data) : 0);
 my $cwd = getcwd();
 chdir("$root/$module") or die $!;
-my $err = gensym();
-my $pid = open3(my $in, my $out, $err, $^X, "-I$root", "$root/$module/$script");
+local *CGIERR;
+my $pid = open3(my $in, my $out, \*CGIERR, $^X, "-I$root", "$root/$module/$script");
 chdir($cwd) or die $!;
 print $in $data if ($save);
 close($in);
 local $/;
 my $html = <$out> // '';
-my $errors = <$err> // '';
+my $errors = <CGIERR> // '';
 waitpid($pid, 0);
 diag($errors) if (!$html);
 return $html;

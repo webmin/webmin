@@ -191,17 +191,18 @@ close($fh);
 # Read the newest complete entries up to the configured limit.
 sub list_acme_requests
 {
-open(my $fh, '<', "$module_var_directory/requests") or return ();
-flock($fh, LOCK_SH) or return ();
+local *REQUESTS;
+&open_readfile(\*REQUESTS, "$module_var_directory/requests") or return ();
+flock(REQUESTS, LOCK_SH) or return ();
 my $limit = &acme_history_limit('history_limit');
 my @rv;
-while (@rv < $limit && defined(my $line = <$fh>)) {
+while (@rv < $limit && defined(my $line = <REQUESTS>)) {
 	chomp($line);
 	my @row = split(/\t/, $line, -1);
 	next unless (@row == 7 && $row[0] =~ /^\d+$/ && $row[5] =~ /^\d+$/);
 	push(@rv, \@row);
 	}
-close($fh);
+close(REQUESTS);
 return @rv;
 }
 
@@ -242,30 +243,31 @@ return unless ($name =~ $log_name);
 my $file = &acme_log_directory()."/$name";
 my @before = lstat($file);
 return unless (@before && -f _);
-sysopen(my $fh, $file, O_RDONLY|O_NONBLOCK) or return;
-my @opened = stat($fh);
-return unless (@opened && -f _ && $before[0] == $opened[0] && $before[1] == $opened[1]);
+local *ACMELOG;
 my $data = '';
-my $size = $opened[7];
+my $size = 0;
 if ($name =~ /\.gz$/) {
-	&open_execute_command($fh, "gunzip -c ".quotemeta($file), 1, 1) or return;
-	$size = 0;
+	&open_execute_command(\*ACMELOG, "gunzip -c ".quotemeta($file), 1, 1) or return;
 	while (1) {
-		defined(my $n = read($fh, my $chunk, 65536)) or return;
+		defined(my $n = read(ACMELOG, my $chunk, 65536)) or return;
 		last unless ($n);
 		# Bound decompression work as well as the size of the page.
 		return if (($size += $n) > 32*1024*1024);
 		$data .= $chunk;
 		substr($data, 0, -$limit, '') if (length($data) > $limit);
 		}
-	close($fh) or return;
+	close(ACMELOG) or return;
 	# gunzip opens the log by name, so check for rotation again.
 	my @after = lstat($file);
-	return unless (@after && $opened[0] == $after[0] && $opened[1] == $after[1]);
+	return unless (@after && $before[0] == $after[0] && $before[1] == $after[1]);
 	}
 else {
-	return if ($size > $limit && !seek($fh, -$limit, 2));
-	defined(read($fh, $data, $limit)) or return;
+	&open_readfile(\*ACMELOG, $file) or return;
+	my @opened = stat(ACMELOG);
+	return unless (@opened && -f _ && $before[0] == $opened[0] && $before[1] == $opened[1]);
+	$size = $opened[7];
+	return if ($size > $limit && !seek(ACMELOG, -$limit, 2));
+	defined(read(ACMELOG, $data, $limit)) or return;
 	}
 return ($data, $size > $limit);
 }

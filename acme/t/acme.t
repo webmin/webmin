@@ -6,7 +6,7 @@ use FindBin;
 use File::Temp qw(tempdir);
 use Test::More;
 use lib "$FindBin::Bin/../..";
-use WebminCore qw(open_execute_command);
+use WebminCore qw(open_readfile open_execute_command);
 
 our ($module_var_directory, %config, %text);
 $module_var_directory = tempdir(CLEANUP => 1);
