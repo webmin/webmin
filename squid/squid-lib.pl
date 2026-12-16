@@ -476,13 +476,7 @@ system("chown -Rf ".quotemeta("$user:$group")." ".
 sub can_access
 {
 my ($file) = @_;
-my @f = grep { $_ ne '' } split(/\//, $file);
-return 1 if ($access{'root'} eq '/');
-my @a = grep { $_ ne '' } split(/\//, $access{'root'});
-for(my $i=0; $i<@a; $i++) {
-	return 0 if ($a[$i] ne $f[$i]);
-	}
-return 1;
+return &is_under_directory($access{'root'}, $file);
 }
 
 # get_auth_file(&config)
