@@ -22,7 +22,7 @@ my $root = "$tmp/root";
 make_path($root);
 opendir(my $dh, $source) or die $!;
 foreach my $name (readdir($dh)) {
-	next if ($name =~ /^\./ || -f "$source/$name/acme_renewals.pl");
+	next if ($name =~ /^\./ || $name eq 'systemd' || -f "$source/$name/acme_renewals.pl");
 	symlink("$source/$name", "$root/$name") or die "$name: $!";
 	}
 closedir($dh);
@@ -74,11 +74,12 @@ write_text("$tmp/var/miniserv.lastcrons", "100=".time()."\n");
 # Run a Webmin handler as a fixture user with an isolated configuration.
 sub run_cgi
 {
-my ($user, $script, $params) = @_;
+my ($user, $script, $params, $method) = @_;
 $script ||= 'index.cgi';
 my $module = $script =~ /_acl\.cgi$/ ? 'acl' :
 	     $script eq 'edit_ssl.cgi' || $script eq 'letsencrypt.cgi' ? 'webmin' : 'acme';
-my $save = $script eq 'save.cgi' || $script eq 'letsencrypt.cgi' ||
+my $save = $method ? $method eq 'POST' :
+	$script eq 'save.cgi' || $script eq 'letsencrypt.cgi' || $script eq 'timer.cgi' ||
 	$script eq 'save_acl.cgi' ||
 	($script eq 'allmanual_form.cgi' && exists($params->{'log_search'}));
 my $data = join('&', map {
@@ -455,7 +456,7 @@ my $acl_page = run_cgi('admin', 'edit_acl.cgi', {mod => 'acme', user => 'reader'
 like($acl_page, qr/Can edit module configuration\?.*?name="noconfig".*?value="0".*?Yes.*?name="noconfig".*?value="1".*?No/s,
 	'standard configuration permission uses Yes for 0 and No for 1');
 my @rights = qw(noconfig view requests logs edit_dns_wait edit_provider edit_keys edit_history
-		edit_log_dir edit_client edit_hooks);
+		edit_log_dir edit_timer edit_client edit_hooks);
 foreach my $key (@rights) {
 	my ($selected) = $acl_page =~ /<input\b(?=[^>]*name="\Q$key\E")(?=[^>]*\bchecked\b)[^>]*value="([01])"/;
 	is($selected, $key =~ /^(view|requests)$/ ? 1 : 0, "legacy reader default for $key");
@@ -541,6 +542,83 @@ write_text("$conf/acme/limited.acl", "");
 like(run_cgi('limited'), qr/do not have permission/, 'negative defaults deny access');
 like(run_cgi('admin', 'save.cgi', {%$updated, log_dir => ''}), qr/saved=1/, 'clears custom directory');
 is(edit_form('history')->{'log_dir'}, '/var/log/letsencrypt', 'empty directory restores the default');
+
+# Exercise the systemd ACL and command builders without touching the VM's timers.
+make_path("$root/systemd", "$conf/systemd");
+foreach my $file (qw(module.info defaultacl)) {
+	write_text("$root/systemd/$file", read_text("$source/systemd/$file"));
+	}
+write_text("$root/systemd/systemd-lib.pl", "do '$source/systemd/systemd-lib.pl' or die \$@;\n".<<'PERL');
+no warnings 'redefine';
+*reload_manager = sub { };
+*backquote_logged = sub {
+	my ($cmd) = @_;
+	$cmd =~ s/\\//g;
+	my $dir = $ENV{'WEBMIN_CONFIG'}."/systemd";
+	$? = 0;
+	return read_file_contents("$dir/$1") || "LoadState=not-found\n"
+		if ($cmd =~ /^systemctl show .* (\S+\.timer) /);
+	open(my $fh, '>>', "$dir/actions") or die $!;
+	print $fh "$cmd\n";
+	close($fh);
+	$? = -f "$dir/fail" ? 256 : 0;
+	return "";
+	};
+1;
+PERL
+write_text("$conf/webmin.acl", "admin: $all acl systemd\neditor: $all systemd\nreader: $all systemd\n");
+my $actions = "$conf/systemd/actions";
+my $unit = 'certbot-renew.timer';
+my $start_timer = {timer => $unit, action => 'start'};
+my $enable_timer = {timer => $unit, "boot_$unit" => 1};
+grant('editor', 'edit_timer');
+unlike(run_cgi('admin'), qr/timer\.cgi/, 'no timer controls without a timer');
+write_text("$conf/systemd/$unit", "LoadState=loaded\nUnitFileState=disabled\nActiveState=inactive\n");
+my $timer_page = run_cgi('editor');
+like($timer_page, qr/action='timer\.cgi'.*?method='post'.*?Start Certbot Renewal Timer/s,
+	'timer-only access offers start via POST');
+like($timer_page, qr/name="boot_certbot-renew.timer" value="0" checked/, 'boot setting is independent');
+unlike($timer_page, qr/edit\.cgi\?section=|Stop Certbot/, 'only available timer controls are shown');
+unlike(run_cgi('reader'), qr/timer\.cgi/, 'viewing requests does not grant timer access');
+like(run_cgi('reader', 'timer.cgi', $start_timer), qr/do not have permission/, 'ACME permission required');
+write_text("$conf/editor.acl", "readonly=1\n");
+like(run_cgi('editor', 'timer.cgi', $start_timer), qr/do not have permission/, 'read-only blocks timer changes');
+write_text("$conf/editor.acl", "");
+grant('editor', qw(noconfig edit_timer));
+like(run_cgi('editor', 'timer.cgi', $start_timer), qr/do not have permission/, 'noconfig blocks timer changes');
+grant('editor', 'edit_timer');
+like(run_cgi('editor', 'timer.cgi', $start_timer, 'GET'), qr/do not have permission/, 'timer requires POST');
+like(run_cgi('editor', 'timer.cgi', {timer => 'other.timer', action => 'start'}),
+	qr/do not have permission/, 'cannot target another unit');
+like(run_cgi('editor', 'timer.cgi', {timer => $unit, "boot_$unit" => 'bad'}),
+	qr/do not have permission/, 'invalid radio value cannot disable the timer');
+write_text("$conf/systemd/editor.acl", "start=0\nboot=0\n");
+like(run_cgi('editor', 'timer.cgi', $start_timer), qr/do not have permission/, 'systemd start denied');
+like(run_cgi('editor', 'timer.cgi', $enable_timer), qr/do not have permission/, 'systemd boot change denied');
+write_text("$conf/systemd/editor.acl", "");
+ok(!-e $actions, 'viewing the page and denied actions leave timers unchanged');
+like(run_cgi('editor', 'timer.cgi', $start_timer), qr/Location:/, 'start timer');
+like(run_cgi('editor', 'timer.cgi', $enable_timer), qr/Location:/, 'enable at boot');
+write_text("$conf/systemd/$unit", "LoadState=loaded\nUnitFileState=enabled\nActiveState=active\n");
+like(run_cgi('editor'), qr/Stop Certbot Renewal Timer.*?name="boot_certbot-renew.timer" value="1" checked/s,
+	'active timer shows stop and the current startup setting');
+like(run_cgi('editor', 'timer.cgi', {timer => $unit, action => 'stop'}), qr/Location:/, 'stop timer');
+like(run_cgi('editor', 'timer.cgi', {timer => $unit, "boot_$unit" => 0}), qr/Location:/, 'disable at boot');
+write_text("$conf/systemd/$unit", "LoadState=not-found\n");
+write_text("$conf/systemd/certbot.timer", "LoadState=masked\nUnitFileState=masked\nActiveState=inactive\n");
+my $masked = run_cgi('editor');
+like($masked, qr/Unmask Certbot Renewal Timer/, 'masked timer offers explicit unmasking');
+unlike($masked, qr/Start Certbot|Start at boot/, 'no implicit unmasking');
+my $unmask = {timer => 'certbot.timer', action => 'unmask'};
+write_text("$conf/systemd/editor.acl", "mask=0\n");
+like(run_cgi('editor', 'timer.cgi', $unmask), qr/do not have permission/, 'systemd mask permission required');
+write_text("$conf/systemd/editor.acl", "");
+like(run_cgi('editor', 'timer.cgi', $unmask), qr/Location:/, 'unmask timer');
+is_deeply([read_text($actions) =~ /^systemctl (\w+ \S+)/mg],
+	[ "start $unit", "enable $unit", "stop $unit", "disable $unit", "unmask certbot.timer" ],
+	'each action changes only the requested timer setting');
+write_text("$conf/systemd/fail", "1\n");
+like(run_cgi('editor', 'timer.cgi', $unmask), qr/Could not update certbot.timer/, 'systemd failure reported');
 
 # Exercise the package form without submitting it or installing a package.
 make_path("$conf/software");

@@ -27,10 +27,10 @@ return &has_command("letsencrypt-auto") || &has_command("letsencrypt") ||
 }
 
 # acme_edit_permissions()
-# List the independent capabilities on the five settings forms.
+# List the independent settings and timer permissions.
 sub acme_edit_permissions
 {
-return qw(edit_dns_wait edit_provider edit_keys edit_history edit_log_dir edit_client edit_hooks);
+return qw(edit_dns_wait edit_provider edit_keys edit_history edit_log_dir edit_timer edit_client edit_hooks);
 }
 
 # acme_acl_defaults(&access)
@@ -59,6 +59,42 @@ if ($access{'noconfig'}) {
 return %access;
 }
 
+# acme_certbot_timers(&access)
+# Offer only installed Certbot timers and actions allowed in both modules.
+# Rebuild the same list on submission so a form cannot target another unit.
+sub acme_certbot_timers
+{
+my ($access) = @_;
+return () unless ($access->{'edit_timer'} && &foreign_available("systemd") &&
+		  &foreign_installed("systemd"));
+&foreign_require("systemd");
+return () unless (defined(&systemd::get_unit_state));
+my @timers;
+foreach my $name (qw(certbot.timer certbot-renew.timer)) {
+	my ($state) = &systemd::get_unit_state($name);
+	next unless ($state && $state->{'LoadState'} =~ /^(loaded|masked)$/);
+	my $file = $state->{'UnitFileState'} // '';
+	my $masked = $state->{'LoadState'} eq 'masked' || $file =~ /^masked/;
+	my %actions;
+	if ($state->{'ActiveState'} eq 'active') {
+		$actions{'stop'} = \&systemd::stop_unit if (&systemd::systemd_can_runtime('stop', 0));
+		}
+	elsif (!$masked && &systemd::systemd_can_runtime('start', 0)) {
+		$actions{'start'} = \&systemd::start_unit;
+		}
+	if ($masked) {
+		$actions{'unmask'} = \&systemd::unmask_unit if (&systemd::systemd_can_mask(0));
+		}
+	elsif ($file =~ /^(enabled|disabled|enabled-runtime)$/ && &systemd::systemd_can_boot(0)) {
+		$actions{'enable'} = \&systemd::enable_unit;
+		$actions{'disable'} = \&systemd::disable_unit;
+		}
+	push(@timers, { 'name' => $name, 'enabled' => $file eq 'enabled',
+			'actions' => \%actions }) if (%actions);
+	}
+return @timers;
+}
+
 # can_view_acme_logs(&access, webmin-ssl, restricted)
 # Client logs can include requests from every module and outside Webmin.
 sub can_view_acme_logs
@@ -73,7 +109,8 @@ sub acme_header_link
 {
 return '' unless (&foreign_available("acme"));
 my %access = &acme_access();
-if (!$access{'view'} && !$access{'requests'} && !&acme_sections(\%access)) {
+if (!$access{'view'} && !$access{'requests'} && !&acme_sections(\%access) &&
+    !&acme_certbot_timers(\%access)) {
 	return '' unless ($access{'logs'} && &acme_webmin_ssl_access());
 	my $restricted;
 	&list_acme_renewal_modules(\$restricted);

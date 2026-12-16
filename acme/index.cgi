@@ -10,14 +10,16 @@ our (%in, %text);
 &ReadParse();
 my %access = &acme_access();
 my @sections = &acme_sections(\%access);
+my @timers = &acme_certbot_timers(\%access);
 my $activity = $access{'view'} || $access{'requests'};
-&error($text{'err_denied'}) unless (@sections || $activity || $access{'logs'});
+my $content = @sections || $activity || @timers;
+&error($text{'err_denied'}) unless ($content || $access{'logs'});
 &foreign_require("webmin");
 my $webmin = &acme_webmin_ssl_access();
 my $restricted;
 my @modules = &list_acme_renewal_modules(\$restricted);
 my $logs = &can_view_acme_logs(\%access, $webmin, $restricted);
-&error($text{'err_denied'}) unless (@sections || $activity || $logs);
+&error($text{'err_denied'}) unless ($content || $logs);
 my $cmd = $webmin::letsencrypt_cmd;
 my $problem = &webmin::check_letsencrypt();
 my $version = $cmd && &webmin::get_certbot_version($cmd);
@@ -76,6 +78,30 @@ if (@sections || $logs) {
 	print &ui_hr() if ($activity);
 	print &ui_subheading($text{'index_global'});
 	&icons_table(\@links, \@titles, \@icons, scalar(@links));
+	}
+
+if (@timers) {
+	print &ui_hr() if ($activity || @sections || $logs);
+	my $rows = &ui_buttons_start();
+	foreach my $timer (@timers) {
+		my $name = $timer->{'name'};
+		my $unit = &ui_tag('tt', $name);
+		my $actions = $timer->{'actions'};
+		foreach my $action (qw(start stop unmask)) {
+			next unless ($actions->{$action});
+			$rows .= &ui_buttons_row('timer.cgi', $text{'index_'.$action},
+				&text('index_'.$action.'desc', $unit),
+				[ [ 'timer', $name ], [ 'action', $action ] ]);
+			}
+		if ($actions->{'enable'}) {
+			$rows .= &ui_buttons_row('timer.cgi', $text{'index_boot'},
+				&text('index_bootdesc', $unit), [ [ 'timer', $name ] ],
+				&ui_yesno_radio("boot_$name", $timer->{'enabled'}));
+			}
+		}
+	# Some themes hard-code GET for button rows.
+	$rows =~ s/\bmethod=(['"])get\1/method='post'/gi;
+	print $rows, &ui_buttons_end();
 	}
 
 &ui_print_footer("/", $text{'index_return'});
