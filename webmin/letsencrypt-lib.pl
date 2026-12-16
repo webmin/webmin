@@ -1,14 +1,8 @@
 # Functions for cert creation with Let's Encrypt
 
-if ($config{'letsencrypt_cmd'}) {
-	$letsencrypt_cmd = &has_command($config{'letsencrypt_cmd'});
-	}
-else {
-	$letsencrypt_cmd = &has_command("letsencrypt-auto") ||
-			   &has_command("letsencrypt") ||
-			   &has_command("certbot-auto") ||
-			   &has_command("certbot");
-	}
+&foreign_require("acme");
+$acme_settings = &acme::get_acme_settings(\%config);
+$letsencrypt_cmd = &acme::get_acme_client($acme_settings->{'cmd'});
 
 $account_key = "$module_config_directory/letsencrypt.pem";
 
@@ -149,11 +143,23 @@ return undef;
 # 			   [request-mode], [use-staging], [account-email],
 # 			   [key-type], [reuse-key],
 # 			   [directory-url, server-key, server-hmac],
-# 			   [allow-subset])
-# Attempt to request a cert using a generated key with the Let's Encrypt client
-# command, and write it to the given path. Returns a status flag, and either
-# an error message or the paths to cert, key and chain files.
+# 			   [allow-subset], [source])
+# Request a certificate and record the result under the caller's source.
+# Return a status flag and either an error message or the paths to the
+# certificate, private key and chain files.
 sub request_letsencrypt_cert
+{
+my ($names, $mode, $staging, $directory, $source) = @_[0,4,5,9,13];
+my $started = time();
+my @result = &run_letsencrypt_request(@_);
+&acme::record_acme_request($names, $mode, $staging, $directory,
+			   $source, \@result, $started);
+return @result;
+}
+
+# run_letsencrypt_request(...)
+# The caller records the result even if a check fails before the client runs.
+sub run_letsencrypt_request
 {
 my ($dom, $webroot, $email, $size, $mode, $staging, $account_email,
     $key_type, $reuse_key, $directory_url, $server_key, $server_hmac,
@@ -168,7 +174,7 @@ my @ips = grep { &letsencrypt_is_ip_cert_identifier($_) } @doms;
 @doms = grep { !&letsencrypt_is_ip_cert_identifier($_) } @doms;
 $email ||= (@doms ? "root\@$doms[0]" : "root\@".&get_system_hostname());
 $mode ||= "web";
-$reuse_key = $config{'letsencrypt_reuse'} if (!defined($reuse_key));
+$reuse_key = $acme_settings->{'reuse'} if (!defined($reuse_key));
 my ($challenge, $wellknown, $challenge_new, $wellknown_new, $wildcard);
 my $cmd_ver = $letsencrypt_cmd ? &get_certbot_major_version($letsencrypt_cmd)
 			       : undef;
@@ -271,8 +277,8 @@ if ($mode eq "dns") {
 	}
 
 # Run the before command
-if ($config{'letsencrypt_before'}) {
-	my $out = &backquote_logged("$config{'letsencrypt_before'} 2>&1 </dev/null");
+if ($acme_settings->{'before'}) {
+	my $out = &backquote_logged("$acme_settings->{'before'} 2>&1 </dev/null");
 	if ($?) {
 		return (0, "Pre-request command failed : $out");
 		}
@@ -299,7 +305,7 @@ if ($letsencrypt_cmd) {
 	my $reuse_flags = "";
 	my $server_flags = "";
 	my $subset_flags = "";
-	$key_type ||= $config{'letsencrypt_algo'} || 'rsa';
+	$key_type ||= $acme_settings->{'algo'} || 'rsa';
 	$size ||= 4096;
 	my $certname = @doms ? $doms[0] : $ips[0];
 	if (&compare_version_numbers($cmd_ver, '<', 1.11)) {
@@ -629,8 +635,8 @@ FAILED:
 if ($wellknown_new) {
 	&cleanup_wellknown($wellknown_new, $challenge_new);
 	}
-if ($config{'letsencrypt_after'}) {
-	&backquote_logged("$config{'letsencrypt_after'} 2>&1 </dev/null");
+if ($acme_settings->{'after'}) {
+	&backquote_logged("$acme_settings->{'after'} 2>&1 </dev/null");
 	}
 
 return @rv;

@@ -18,7 +18,7 @@ our $strong_ssl_ciphers;
 our $pfs_ssl_ciphers;
 our $info;
 our %config;
-our $letsencrypt_cmd;
+our ($letsencrypt_cmd, $acme_settings);
 
 ui_print_header(undef, $text{'ssl_title'}, "");
 ReadParse();
@@ -271,7 +271,6 @@ if ($err) {
 	print &get_letsencrypt_install_message(
 		"/$module_name/edit_ssl.cgi?mode=lets", $text{'ssl_title'});
 	print "<p>\n";
-	print &text('ssl_letserr2', "../config.cgi?$module_name"),"<p>\n";
 	}
 else {
 	# Show form to create a cert
@@ -339,7 +338,7 @@ else {
 		# Keep the warning aligned with the validation options (hacky as
 		# we have no API for this yet)
 		$certbot_warning .= " ".$text{'ssl_certbotprehook'}
-		    if (!$certbot_by_webmin && $config{'letsencrypt_before'});
+		    if (!$certbot_by_webmin && $acme_settings->{'before'});
 		my $warning_note = &ui_note($certbot_warning, 0);
 		my $warning_html =
 			"<tr><td colspan='2'>".
@@ -361,40 +360,17 @@ else {
 		&ui_opt_textbox("size", $config{'letsencrypt_size'}, 6,
 				$text{'default'})." ".$text{'ssl_bits'});
 
-	# Staging mode
-	print &ui_table_row($text{'ssl_staging'},
-		&ui_radio("staging", 0,
-			  [ [ 0, $text{'ssl_staging0'} ],
-			    [ 1, $text{'ssl_staging1'} ] ]));
-
-	# Provider settings are ordinary rows in the certificate form
-	print &ui_table_row($text{'ssl_acmedir'},
-		&ui_textbox("directory_url",
-			    $config{'letsencrypt_directory_url'}, 40)."<br>\n".
-		&ui_note($text{'ssl_acmedirdesc'}, 0));
-	# Keep both EAB credentials controlled by the same choice
-	my $eab_disabled = $config{'letsencrypt_eab_kid'} eq '';
-	print &ui_table_row($text{'ssl_acmeeab'},
-		&ui_radio_table("eab_kid_def", $eab_disabled ? 1 : 0,
-			[ [ 1, $text{'config_none'}, undef,
-			    &js_disable_inputs([ "eab_kid", "eab_hmac" ],
-					       [ ], "onClick") ],
-			  [ 0, $text{'config_setto'},
-			    &ui_textbox("eab_kid",
-				$config{'letsencrypt_eab_kid'}, 32,
-				$eab_disabled, undef, 'autocomplete="off" '.
-				'placeholder="'.&quote_escape($text{'ssl_acmekid'}).'" '.
-				'aria-label="'.&quote_escape($text{'ssl_acmekid'}).'"')."<br>\n".
-			    &ui_textbox("eab_hmac",
-				$config{'letsencrypt_eab_hmac'}, 32,
-				$eab_disabled, undef,
-				'autocomplete="new-password" '.
-				'placeholder="'.&quote_escape($text{'ssl_acmehmac'}).'" '.
-				'aria-label="'.&quote_escape($text{'ssl_acmehmac'}).'"'),
-			    &js_disable_inputs([ ], [ "eab_kid", "eab_hmac" ],
-					       "onClick") ] ], 1)."<br>\n".
-		&ui_note($text{'ssl_acmekiddesc'}, 0)."<br>\n".
-		&ui_note($text{'ssl_acmehmacdesc'}, 0));
+	# A custom directory always takes precedence over the test endpoint.
+	if ($acme_settings->{'directory_url'}) {
+		print &ui_table_row($text{'ssl_staging'},
+			&html_escape($acme_settings->{'directory_url'}));
+		}
+	else {
+		print &ui_table_row($text{'ssl_staging'},
+			&ui_radio("staging", 0,
+				  [ [ 0, $text{'ssl_staging0'} ],
+				    [ 1, $text{'ssl_staging1'} ] ]));
+		}
 
 	# Renewal option
 	my $job = &find_letsencrypt_cron_job();

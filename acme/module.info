@@ -1,0 +1,6 @@
+name=ACME
+desc=ACME Certificates
+category=system
+depends=webmin
+longdesc=Configure Certbot and the ACME provider, review renewals and recent requests, and search client logs.
+readonly=1
