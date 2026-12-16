@@ -67,6 +67,26 @@ my ($access, $webmin, $restricted) = @_;
 return $access->{'logs'} && $webmin && !$restricted;
 }
 
+# acme_header_link()
+# Link certificate editors directly to the shared ACME module.
+sub acme_header_link
+{
+return '' unless (&foreign_available("acme"));
+my %access = &acme_access();
+if (!$access{'view'} && !$access{'requests'} && !&acme_sections(\%access)) {
+	return '' unless ($access{'logs'} && &acme_webmin_ssl_access());
+	my $restricted;
+	&list_acme_renewal_modules(\$restricted);
+	return '' if ($restricted);
+	}
+my $title = $text{'index_title'};
+return &ui_tag('a', &ui_icon('cog', { 'aria-hidden' => 'true' }).
+	&ui_tag('span', $title, { 'class' => 'sr-only' }), {
+	'href' => '../acme/', 'title' => $title, 'aria-label' => $title,
+	'class' => 'btn btn-link text-lighter text-decoration-none',
+	'data-toggle' => 'tooltip', 'data-container' => 'body' });
+}
+
 # list_acme_renewal_modules([&restricted])
 # Modules opt in through acme_renewals.pl. For restricted users,
 # acme_renewal_info() returns undef, which also hides the shared client logs.

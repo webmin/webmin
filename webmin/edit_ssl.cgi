@@ -20,7 +20,8 @@ our $info;
 our %config;
 our ($letsencrypt_cmd, $acme_settings);
 
-ui_print_header(undef, $text{'ssl_title'}, "");
+ui_print_header(undef, $text{'ssl_title'}, "", undef, 0, 0, 0,
+		&acme::acme_header_link());
 ReadParse();
 get_miniserv_config(\%miniserv);
 

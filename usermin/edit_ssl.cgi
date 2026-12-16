@@ -4,7 +4,8 @@
 
 require './usermin-lib.pl';
 $access{'ssl'} || &error($text{'acl_ecannot'});
-&ui_print_header(undef, $text{'ssl_title'}, "");
+&ui_print_header(undef, $text{'ssl_title'}, "", undef, 0, 0, 0,
+		 &acme::acme_header_link());
 &ReadParse();
 &get_usermin_miniserv_config(\%miniserv);
 

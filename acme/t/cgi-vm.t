@@ -186,6 +186,17 @@ foreach my $tab (qw(renewals requests)) {
 	like($html, qr!href=['"]\.\./webmin/edit_ssl\.cgi\?mode=lets['"]!,"direct Webmin request link from $tab");
 	unlike($html, qr/name="mode"|ui_buttons_form/, "no conflicting mode field or submit form on $tab");
 	}
+foreach my $user (qw(admin reader limited webonly)) {
+	my $ssl = run_cgi($user, 'edit_ssl.cgi', {mode => 'lets'});
+	like($ssl, qr/headln2r/, "$user can open Webmin SSL settings");
+	my @links = $ssl =~ m!href=['"]\.\./acme/['"]!g;
+	my $allowed = $user eq 'admin' || $user eq 'reader';
+	is(scalar(@links), $allowed ? 1 : 0, "ACME shortcut respects $user access");
+	if ($allowed) {
+		like($ssl, qr!headln2r[^>]*>\s*<a [^>]*aria-label="ACME Certificates"[^>]*>\s*<i [^>]*fa-cog!,
+		     'labelled gear in the header');
+		}
+	}
 foreach my $section (qw(client provider keys hooks history)) {
 	like($page, qr/edit\.cgi\?section=$section/, "index links to $section");
 	}
@@ -478,6 +489,7 @@ unlike($logs_only, qr/Recent requests|Renewal schedules|edit\.cgi\?section=/, 'o
 like(run_cgi('reader', $viewer, {log_search => 'diagnostic'}), qr/diagnostic/, 'read-only log search');
 write_text("$conf/webmin/reader.acl", "disallow=ssl\n");
 like(run_cgi('reader', $viewer), qr/do not have permission/, 'log-only users still need SSL access');
+unlike(run_cgi('reader', 'edit_ssl.cgi', {mode => 'lets'}), qr!href=['"]\.\./acme/!, 'no unusable shortcut');
 write_text("$conf/webmin/reader.acl", "");
 
 grant('editor', qw(edit_dns_wait edit_history));
