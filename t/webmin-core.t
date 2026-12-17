@@ -80,6 +80,41 @@ for my $case (
 	::like(theme_ui_alert('Notice', 'info', 'fa-lock'), qr/ui_svg_icon_shield/,
 		'Framed can render alerts when a CGI loads the theme directly');
 	{
+		no warnings qw(once redefine);
+		# Load the footer hooks through WebminCore as ui_print_header does.
+		local $WebminCore::current_theme = 'gray-theme';
+		local @WebminCore::theme_root_directories = ("$root/gray-theme");
+		local @WebminCore::theme_configs = ({ 'functions' => 'theme.pl' });
+		load_theme_library();
+		# Loading a provider can leave WebminCore pointing at another module.
+		local %WebminCore::module_info = ( 'dir' => 'proc' );
+		local $main::ui_page_assets_done = 1;
+		local *WebminCore::footer = sub {};
+		my $render = sub {
+			local $WebminCore::scriptname = shift;
+			my $html = '';
+			local *STDOUT;
+			open(STDOUT, '>', \$html) or die $!;
+			ui_print_footer();
+			return $html;
+			};
+		local %FramedCGI::module_info;
+		::is($render->('allmanual_form.cgi'), '',
+			'Framed skips search when the module lists no pages');
+		$FramedCGI::module_info{'file_search'} = 'viewer.cgi allmanual_form.cgi';
+		::is($render->('viewer.cgi'), '',
+			'Framed skips search without a search script');
+		$FramedCGI::module_info{'file_search_script'} = 'find.cgi';
+		::like($render->('viewer.cgi'), qr/action="find\.cgi"/,
+			'Framed shows search on the first listed page');
+		my $viewer = $render->('allmanual_form.cgi');
+		::is(() = $viewer =~ /action="find\.cgi"/g, 1,
+			'Framed uses the same search script once on the second page');
+		::unlike($viewer, qr{<p></p>}, 'Framed adds no empty paragraph after search');
+		::is($render->('manual_form.cgi'), '',
+			'Framed matches only complete script names');
+	}
+	{
 		no warnings 'once';
 		local *WebminCore::theme_ui_icons = sub {
 			return { 'alert' => { 'info' => 'clock' }, 'fa' => { } };

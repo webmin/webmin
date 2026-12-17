@@ -6115,6 +6115,41 @@ return &ui_tag('span',
 				"width:".$opts->{'width'} : undef }));
 }
 
+=head2 ui_file_search(script)
+
+Returns a search form for a file viewer or editor. The widget places it
+beside the file selector named C<file> and selects matching lines in the
+textarea named C<data>. Pass the name of the module's search script.
+
+Themes can use C<module.info> to add search to multiple pages. List the
+page names separated by spaces and specify one search script for them all.
+
+    file_search=view.cgi edit.cgi
+    file_search_script=find.cgi
+
+The search script receives the query as C<q> by POST. It returns JSON
+with C<matches> containing [filename, [escaped text, line number]] pairs
+and an optional C<notice>. Line numbers start at one.
+
+=cut
+sub ui_file_search
+{
+return &theme_ui_file_search(@_) if (defined(&theme_ui_file_search));
+my ($script) = @_;
+return '' unless ($script);
+my $label = $text{'ui_search_files'};
+my $input = &ui_search({ 'name' => 'q', 'id' => 'ui_file_query', 'size' => 32,
+	'placeholder' => $label, 'attrs' => { 'aria-label' => $label } });
+my $form = &ui_tag('form', $input.' '.&ui_submit($text{'ui_search'}, ''),
+	{ 'action' => $script, 'method' => 'post', 'class' => 'ui_form' });
+# The widget script places the search form beside the file selector.
+return &ui_page_assets().&ui_tag('div',
+	&ui_cluster([ $form ], { 'align' => 'between' }).
+	&ui_tag('div', '', { 'class' => 'ui_file_matches', 'aria-live' => 'polite',
+		'data-empty' => $text{'ui_multi_nomatch'}, 'data-error' => $text{'ui_search_failed'} }),
+	{ 'class' => 'ui_page ui_file_search', 'hidden' => undef });
+}
+
 =head2 ui_field(label, input-html, [&opts])
 
 Returns HTML for one form field laid out vertically : the label above

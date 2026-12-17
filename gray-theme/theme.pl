@@ -26,6 +26,16 @@ if ($module eq "virtual-server") {
 return ( $url, $label );
 }
 
+# theme_ui_pre_footer()
+# Add search to the pages listed in the module's file_search setting.
+sub theme_ui_pre_footer
+{
+my $info = &get_module_variable('%module_info', 1);
+my @pages = split(' ', $info->{'file_search'} || '');
+return '' if (&indexof($scriptname, @pages) < 0);
+return &ui_file_search($info->{'file_search_script'});
+}
+
 # ui_print_footer(args...)
 # Print HTML for a footer with the pre-footer line. Args are the same as those
 # passed to footer()
