@@ -28,6 +28,7 @@ if (@files) {
 		print &ui_table_row(undef, &ui_textarea("data", $data, 24, 100, "off", 0,
 			'readonly spellcheck="false" style="width:100%"'), 2);
 		print &ui_table_end();
+		print &ui_file_search("search_logs.cgi");
 		}
 	else {
 		print &ui_alert($text{'err_log_read'}, 'warning');
