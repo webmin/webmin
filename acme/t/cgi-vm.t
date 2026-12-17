@@ -488,8 +488,14 @@ is_deeply(\%saved, { edit => 0, edit_hooks => 0, %options }, 'only selected righ
 }
 
 grant('reader', 'view');
+my $failed_at = time() - 600;
+write_text("$tmp/var/modules/acme/requests",
+	"$failed_at\trenew\tweb\tproduction\tdns\t14\tpanel.example.org\n");
 my $schedule = run_cgi('reader', 'index.cgi', {tab => 'requests'});
 like($schedule, qr/Renewal schedules.*site-b\.example\.org/s, 'schedule-only access');
+my ($webmin_row) = $schedule =~ m{(panel\.example\.org.*?</tr>)}s;
+like($webmin_row, qr/Failed.*data-order="$failed_at"/s,
+	'Webmin shows the failed renewal and last attempt without request history access');
 unlike($schedule, qr/Recent requests|allmanual_form|edit\.cgi\?section=|timer\.cgi|Certbot version/,
 	'no other activity, settings, timers or client version');
 grant('reader', 'requests');

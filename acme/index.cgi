@@ -40,7 +40,7 @@ if (!$cmd && $access{'edit_client'} && &foreign_available("software")) {
 my (@modules, @requests);
 if ($activity) {
 	@modules = &list_acme_renewal_modules();
-	@requests = &list_acme_requests() if ($access{'requests'});
+	@requests = &list_acme_requests() if ($access{'requests'} || $webmin);
 	my @tabs;
 	push(@tabs, [ 'renewals', $text{'tab_renewals'} ]) if ($access{'view'});
 	push(@tabs, [ 'requests', $text{'tab_requests'} ]) if ($access{'requests'});
