@@ -836,11 +836,12 @@ if ($config{'session'} && !$validated) {
 		while($cookie =~ s/(^|\s|;)$sidname=([a-f0-9]+)//) {
 			$session_id = $2;
 			print $PASSINw "verify $session_id $acptip 1\n";
-			<$PASSOUTr> =~ /(\d+)\s+(\S+)/;
+			<$PASSOUTr> =~ /(\d+)\s+(\S+)(?: (.*))?/;
 			if ($1 == 2) {
 				# Valid session continuation
 				$validated = 1;
 				$authuser = $2;
+				$config{"preroot_$authuser"} = $3;
 				$already_authuser = $authuser;
 				$timed_out = undef;
 				last;
