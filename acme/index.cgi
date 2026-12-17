@@ -12,24 +12,23 @@ my %access = &acme_access();
 my @sections = &acme_sections(\%access);
 my @timers = &acme_certbot_timers(\%access);
 my $activity = $access{'view'} || $access{'requests'};
-my $content = @sections || $activity || @timers;
-&error($text{'err_denied'}) unless ($content || $access{'logs'});
-&foreign_require("webmin");
 my $webmin = &acme_webmin_ssl_access();
-my $restricted;
-my @modules = &list_acme_renewal_modules(\$restricted);
-my $logs = &can_view_acme_logs(\%access, $webmin, $restricted);
-&error($text{'err_denied'}) unless ($content || $logs);
-my $cmd = $webmin::letsencrypt_cmd;
-my $problem = &webmin::check_letsencrypt();
-my $version = $cmd && &webmin::get_certbot_version($cmd);
-my $subtitle = $version ? &text('index_version', $version) :
-	       $cmd ? $text{'client_unknown'} :
-	       $problem ? $text{'client_missing'} : $text{'client_builtin'};
+my $logs = &can_view_acme_logs(\%access, $webmin);
+&error($text{'err_denied'}) unless (@sections || $activity || @timers || $logs);
+&foreign_require("webmin");
+my ($cmd, $problem, $subtitle);
+if (@sections) {
+	$cmd = $webmin::letsencrypt_cmd;
+	$problem = &webmin::check_letsencrypt();
+	my $version = $cmd && &webmin::get_certbot_version($cmd);
+	$subtitle = $version ? &text('index_version', $version) :
+		    $cmd ? $text{'client_unknown'} :
+		    $problem ? $text{'client_missing'} : $text{'client_builtin'};
+	}
 
 &ui_print_header($subtitle, $text{'index_title'}, "", undef, 0, 1);
 print &ui_alert($text{'saved'}, 'success') if (@sections && $in{'saved'});
-if ($webmin::acme_settings->{'cmd'} && !$cmd) {
+if (@sections && $webmin::acme_settings->{'cmd'} && !$cmd) {
 	print &ui_alert($text{'client_path_error'}, 'warning');
 	}
 print &ui_alert($problem, 'danger') if ($problem);
@@ -38,8 +37,9 @@ if (!$cmd && $access{'edit_client'} && &foreign_available("software")) {
 	print &ui_alert_box($form, 'warn') if ($form);
 	}
 
-my @requests;
+my (@modules, @requests);
 if ($activity) {
+	@modules = &list_acme_renewal_modules();
 	@requests = &list_acme_requests() if ($access{'requests'});
 	my @tabs;
 	push(@tabs, [ 'renewals', $text{'tab_renewals'} ]) if ($access{'view'});
@@ -309,7 +309,7 @@ foreach my $d (@domains) {
 return @certs;
 }
 
-# Show recorded attempts only for products the user can access.
+# Show attempts only from sources whose full history the user may see.
 sub print_requests
 {
 my %sources;
@@ -317,6 +317,7 @@ if ($webmin) {
 	@sources{qw(webmin renew)} = @text{qw(source_webmin source_renew)};
 	}
 foreach my $m (@modules) {
+	next unless ($m->{'requests'});
 	my $source = $m->{'source'} || $m->{'dir'};
 	$sources{$source} = &html_escape($m->{'name'});
 	$sources{$source.'_renew'} = &text('source_module_renew', $sources{$source});

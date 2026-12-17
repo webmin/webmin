@@ -15,8 +15,7 @@ plan skip_all => 'requires WEBMIN_ACME_VM_TEST=1 on a Linux VM'
 my $source = abs_path("$FindBin::Bin/../..");
 require "$source/t/test-lib.pl";
 my $tmp = tempdir('webmin-acme-XXXXXX', TMPDIR => 1, CLEANUP => 1);
-# Only the fixture modules should supply renewals. An installed provider
-# outside the test user's grants would correctly hide the client logs.
+# Only the fixture modules should supply renewals.
 my $root = "$tmp/root";
 make_path($root);
 opendir(my $dh, $source) or die $!;
@@ -40,8 +39,7 @@ foreach my $mod (qw(site-a site-b private empty)) {
 	write_text("$tmp/modules/$mod/acme_renewals.pl", <<PERL);
 sub acme_renewal_info {
 	return {} if ('$mod' eq 'empty');
-	return { days_key => 'acme_renewal_$mod', default_days => 12,
-		 desc => 'Retries may delay renewal.' };
+	return { requests => '$mod' eq 'site-a', desc => 'Retries may delay renewal.' };
 }
 sub list_acme_renewals {
 	return () if ('$mod' eq 'empty');
@@ -75,7 +73,7 @@ sub run_cgi
 {
 my ($user, $script, $params, $method) = @_;
 $script ||= 'index.cgi';
-my $module = $script =~ /_acl\.cgi$/ ? 'acl' :
+my $module = $script =~ /_acl\.cgi$/ || $script eq 'edit_user.cgi' ? 'acl' :
 	     $script eq 'edit_ssl.cgi' || $script eq 'letsencrypt.cgi' ? 'webmin' : 'acme';
 my $save = $method ? $method eq 'POST' :
 	$script eq 'save.cgi' || $script eq 'letsencrypt.cgi' || $script eq 'timer.cgi' ||
@@ -339,6 +337,13 @@ like($tables[0], qr!href="\.\./site-a/cert\.cgi\?dom=123&amp;mode=lets"!,
 unlike($tables[0], qr/\bui_link\b/, 'expandable names have no button styling');
 like($overview, qr/site-b\.example\.org/, 'second module supplies its own schedule');
 unlike($overview, qr/private\.example\.org/, 'schedules from unavailable modules stay private');
+foreach my $source (qw(site-a site-b site-b_renew)) {
+	write_text("$tmp/var/modules/acme/requests",
+		"1797279820\t$source\tweb\tproduction\tok\t1\trequest.example.org\n");
+	my $html = run_cgi('admin');
+	is($html =~ /request\.example\.org/ ? 1 : 0, $source eq 'site-a' ? 1 : 0,
+		"request history respects the module grant for $source");
+	}
 like(run_cgi('admin', 'edit.cgi', {section => 'renewal'}), qr/do not have permission/,
 	'old renewal editor is unavailable');
 my $prior = read_text("$conf/acme/config");
@@ -371,13 +376,13 @@ unlike($save_error, qr/Failed to request certificate/, 'saving a schedule does n
 is(read_text($job), $old_job, 'existing renewal job is unchanged');
 is(read_text("$tmp/var/modules/acme/requests"), $attempts, 'no extra attempt recorded');
 
-# Read logs only for administrators who can see all certificate sources.
+# Log access is independent of which modules supply schedules.
 my $viewer = 'allmanual_form.cgi';
 my $search_cgi = 'search_logs.cgi';
-unlike($overview, qr/allmanual_form\.cgi/, 'a hidden module also hides the log viewer');
-like(run_cgi('admin', $viewer), qr/do not have permission/, 'a hidden module blocks direct access');
-like(run_cgi('admin', $search_cgi, {q => 'test'}), qr/do not have permission/,
-	'a hidden module blocks log searches');
+like($overview, qr/allmanual_form\.cgi/, 'a hidden module does not hide the log viewer');
+like(run_cgi('admin', $viewer), qr/View Logs/, 'a hidden module allows direct log access');
+like(run_cgi('admin', $search_cgi, {q => 'test'}), qr/"matches"/,
+	'a hidden module allows log searches');
 my $all = 'acme webmin site-a site-b private empty';
 write_text("$conf/webmin.acl", "admin: $all\nreader: $all\neditor: $all\n");
 foreach my $user (qw(reader editor)) {
@@ -456,6 +461,9 @@ foreach my $name ('../letsencrypt.log', 'other.log', 'acme.log', "$logs/certbot.
 make_path("$conf/acl");
 write_text("$conf/acl/admin.acl", "mode=2\nmods=acme\n");
 write_text("$conf/webmin.acl", "admin: $all acl\nreader: $all\neditor: $all\nlimited: $all\n");
+like(run_cgi('admin', 'edit_user.cgi'), qr/name="mod"[^>]*value="acme"/, 'ACME offered to ordinary users');
+unlike(run_cgi('admin', 'edit_user.cgi', {safe => 1}), qr/name="mod"[^>]*value="acme"/,
+	'ACME omitted from safe modules');
 my $acl_page = run_cgi('admin', 'edit_acl.cgi', {mod => 'acme', user => 'reader'});
 like($acl_page, qr/Can edit module configuration\?.*?name="noconfig".*?value="0".*?Yes.*?name="noconfig".*?value="1".*?No/s,
 	'standard configuration permission uses Yes for 0 and No for 1');
@@ -482,7 +490,8 @@ is_deeply(\%saved, { edit => 0, edit_hooks => 0, %options }, 'only selected righ
 grant('reader', 'view');
 my $schedule = run_cgi('reader', 'index.cgi', {tab => 'requests'});
 like($schedule, qr/Renewal schedules.*site-b\.example\.org/s, 'schedule-only access');
-unlike($schedule, qr/Recent requests|allmanual_form|edit\.cgi\?section=/, 'no other activity or settings');
+unlike($schedule, qr/Recent requests|allmanual_form|edit\.cgi\?section=|timer\.cgi|Certbot version/,
+	'no other activity, settings, timers or client version');
 grant('reader', 'requests');
 my $history_only = run_cgi('reader');
 like($history_only, qr/Recent requests/, 'history only');
@@ -540,8 +549,6 @@ is_deeply(\@selected, [qw(noconfig view edit_keys)], 'the ACL form retains indiv
 grant('editor', grep { $_ ne 'noconfig' } @selected);
 like(run_cgi('editor', 'edit.cgi', {section => 'keys'}), qr/name="algo"/, 'key editing restored');
 like(run_cgi('editor', 'edit.cgi', {section => 'hooks'}), qr/do not have permission/, 'commands remain denied');
-write_text("$conf/acme/editor.acl", "_safe=1\nedit_provider=1\nlogs=1\n");
-like(run_cgi('editor'), qr/do not have permission/, 'safe user restrictions apply');
 write_text("$conf/limited.acl", "negative=1\n");
 write_text("$conf/acme/limited.acl", "");
 like(run_cgi('limited'), qr/do not have permission/, 'negative defaults deny access');
@@ -626,6 +633,7 @@ write_text("$conf/systemd/fail", "1\n");
 like(run_cgi('editor', 'timer.cgi', $unmask), qr/Could not update certbot.timer/, 'systemd failure reported');
 
 # Exercise the package form without submitting it or installing a package.
+grant('reader', 'view');
 make_path("$conf/software");
 write_text("$conf/software/config", "package_system=debian\nupdate_system=apt\n");
 write_text("$conf/webmin.acl", "admin: acme webmin software\nreader: acme webmin software\n");
@@ -634,7 +642,8 @@ write_text("$conf/acme/config", "letsencrypt_cmd=$tmp/missing\n");
 my ($warning) = run_cgi('admin') =~ m{ui_alert_box alert alert-warning.*?ui_alert_body['"]>(.*?)</div>}s;
 like($warning, qr{<form\b[^>]*install_pack\.cgi.*?value="certbot".*?Install Now.*?</form>}s,
 	'warning contains the Certbot installation form');
-unlike(run_cgi('reader'), qr/install_pack\.cgi/, 'read-only users cannot install Certbot');
+unlike(run_cgi('reader'), qr/install_pack\.cgi|The configured client|No ACME client|Built-in ACME client/,
+	'schedule-only users see no client warnings or installation prompt');
 write_text("$conf/software/config", "package_system=debian\nupdate_system=*\n");
 unlike(run_cgi('admin'), qr/ui_alert_box alert alert-warning|install_pack\.cgi/,
 	'no empty installation warning when package installation is unavailable');
