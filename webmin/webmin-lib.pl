@@ -11,7 +11,7 @@ no warnings 'redefine';
 no warnings 'uninitialized';
 use WebminCore;
 &init_config();
-our ($module_root_directory, %text, %gconfig, $root_directory, %config,
+our ($module_root_directory, $acme_settings, %text, %gconfig, $root_directory, %config,
      $module_name, $remote_user, $base_remote_user, $gpgpath,
      $module_config_directory, @lang_order_list, @root_directories,
      $module_var_directory);
@@ -2239,6 +2239,7 @@ Returns a hash of details of a cert in some file.
 sub cert_info
 {
 my %rv;
+my $san_indent;
 local $_;
 open(OUT, "openssl x509 -in ".quotemeta($_[0])." -issuer -subject -enddate -text |");
 while(<OUT>) {
@@ -2264,13 +2265,26 @@ while(<OUT>) {
 	if (/notAfter\s*=\s*(.*)/) {
 		$rv{'notafter'} = $1;
 		}
-	if (/Subject\s+Alternative\s+Name/i) {
-		my $alts = <OUT>;
-		$alts =~ s/^\s+//;
-		foreach my $a (split(/[, ]+/, $alts)) {
-			if ($a =~ /^DNS:(\S+)/) {
-				push(@{$rv{'alt'}}, $1);
-				}
+	# The issuer's signature algorithm can differ from the subject's key.
+	if (/^\s*Public Key Algorithm:\s*(\S+)/i) {
+		my $algo = lc($1);
+		$rv{'algo'} = $algo eq 'id-ecpublickey' ? 'ec' :
+			      $algo =~ /^rsa/ ? 'rsa' : $algo;
+		}
+	if (/^\s*(?:RSA )?Public-Key:\s*\((\d+) bit\)/i) {
+		$rv{'size'} = $1;
+		}
+	# OpenSSL can wrap long lists of names across several indented lines.
+	if (/^(\s*)X509v3 Subject Alternative Name:\s*(.*)$/i) {
+		$san_indent = length($1);
+		$_ = $2;
+		}
+	elsif (defined($san_indent) && /^(\s*)/ && length($1) <= $san_indent) {
+		undef $san_indent;
+		}
+	if (defined($san_indent)) {
+		while (/(?:^|[,\s])(?:DNS|IP Address):([^,\s]+)/g) {
+			push(@{$rv{'alt'}}, $1);
 			}
 		}
 	}
@@ -2983,25 +2997,20 @@ my $webroot = $config{'letsencrypt_webroot'};
 my $mode = $config{'letsencrypt_mode'} || "web";
 my $size = $config{'letsencrypt_size'};
 my $usewebmin = !$config{'letsencrypt_nouse'};
-my $directory_url = $config{'letsencrypt_directory_url'};
-my $eab_kid = $config{'letsencrypt_eab_kid'};
-my $eab_hmac = $config{'letsencrypt_eab_hmac'};
-if (!@doms) {
-	print "No domains saved to renew cert for!\n";
-	return;
-	}
-if ($mode eq "web" && !$webroot) {
-	print "No webroot saved to renew cert for!\n";
-	return;
-	}
-elsif ($mode eq "web" && !-d $webroot) {
-	print "Webroot $webroot does not exist!\n";
+my $problem = !@doms ? "No domains saved to renew cert for!" :
+	      $mode eq "web" && !$webroot ? "No webroot saved to renew cert for!" :
+	      $mode eq "web" && !-d $webroot ? "Webroot $webroot does not exist!" :
+	      undef;
+if ($problem) {
+	&acme::record_acme_request(\@doms, $mode, 0, $acme_settings->{'directory_url'},
+				   "renew", [ 0, $problem ], time());
+	print "$problem\n";
 	return;
 	}
 my ($ok, $cert, $key, $chain) = &request_letsencrypt_cert(
 	\@doms, $webroot, undef, $size, $mode, undef, undef, undef, undef,
-	$directory_url, $eab_kid, $eab_hmac,
-	$config{'letsencrypt_subset'});
+	@$acme_settings{qw(directory_url eab_kid eab_hmac)},
+	$config{'letsencrypt_subset'}, "renew");
 if (!$ok) {
 	print "Failed to renew certificate : $cert\n";
 	return;

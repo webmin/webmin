@@ -1,1 +1,1 @@
-acl cron init inittab man proc servers system-status webmin webmincron webminlog
+acl acme cron init inittab man proc servers system-status webmin webmincron webminlog

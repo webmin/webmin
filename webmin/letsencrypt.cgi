@@ -13,7 +13,7 @@ our %in;
 our $config_directory;
 our %config;
 our $module_name;
-our ($letsencrypt_cmd, $module_config_file);
+our ($letsencrypt_cmd, $acme_settings, $module_config_file);
 &ReadParse();
 &error_setup($in{'save'} ? $text{'letsencrypt_esave'} : $text{'letsencrypt_err'});
 
@@ -32,23 +32,6 @@ foreach my $dom (@doms) {
 	}
 @doms || &error($text{'letsencrypt_edom'});
 my $has_ip_doms = &letsencrypt_doms_have_ips(\@doms);
-# Ignore unused EAB fields, even if a password manager filled them in
-if ($in{'eab_kid_def'}) {
-	$in{'eab_kid'} = $in{'eab_hmac'} = '';
-	}
-$in{'directory_url'} = &trim($in{'directory_url'});
-$in{'eab_kid'} = &trim($in{'eab_kid'});
-$in{'eab_hmac'} = &trim($in{'eab_hmac'});
-if ($in{'directory_url'}) {
-	my ($host, $port, $page, $ssl) = &parse_http_url($in{'directory_url'});
-	$host && $ssl < 2 || &error($text{'letsencrypt_eacmedir'});
-	}
-if ($in{'eab_kid'} || $in{'eab_hmac'}) {
-	$in{'directory_url'} || &error($text{'letsencrypt_eeabdir'});
-	$in{'eab_kid'} && $in{'eab_hmac'} ||
-		&error($text{'letsencrypt_eeabpair'});
-	$letsencrypt_cmd || &error($text{'letsencrypt_eeabnative'});
-	}
 if (!$in{'renew_def'}) {
 	$in{'renew'} =~ /^[1-9][0-9]*$/ ||
 		&error($text{'letsencrypt_erenew'});
@@ -124,9 +107,7 @@ else {
 if ($in{'save'}) {
 	# Just update renewal
 	&save_renewal_only(\@doms, $webroot, $mode, $size,
-			   $in{'subset'}, $in{'use'},
-			   $in{'directory_url'},
-			   $in{'eab_kid'}, $in{'eab_hmac'});
+			   $in{'subset'}, $in{'use'});
 	&redirect("edit_ssl.cgi?mode=lets");
 	}
 else {
@@ -140,8 +121,8 @@ else {
 		    &ui_tag('tt', &html_escape($webroot))), &ui_br();
 	my ($ok, $cert, $key, $chain) = &request_letsencrypt_cert(
 		\@doms, $webroot, undef, $size, $mode, $in{'staging'},
-		undef, undef, undef, $in{'directory_url'},
-		$in{'eab_kid'}, $in{'eab_hmac'}, $in{'subset'});
+		undef, undef, undef,
+		@$acme_settings{qw(directory_url eab_kid eab_hmac)}, $in{'subset'});
 	if (!$ok) {
 		print &text('letsencrypt_failed', $cert),"\n";
 		}
@@ -165,10 +146,8 @@ else {
 		# Issuance succeeded, so any later error must not suggest
 		# requesting another certificate.
 		&error_setup($text{'letsencrypt_eissued'});
-		&save_renewal_only(\@doms, $webroot, $mode,
-				   $size, $in{'subset'}, $in{'use'},
-				   $in{'directory_url'},
-				   $in{'eab_kid'}, $in{'eab_hmac'}, 1);
+		&save_renewal_only(\@doms, $webroot, $mode, $size,
+				   $in{'subset'}, $in{'use'}, 1);
 
 		# Copy cert, key and chain to Webmin
 		if ($in{'use'}) {
@@ -214,13 +193,11 @@ else {
 	&ui_print_footer("", $text{'index_return'});
 	}
 
-# save_renewal_only(&doms, webroot, mode, size, subset-mode, used-by-webmin,
-#		    directory-url, eab-kid, eab-hmac, [reset-renewal-time])
+# save_renewal_only(&doms, webroot, mode, size, subset, usewebmin, [reset])
 # Read the latest settings under lock after a potentially long request.
 sub save_renewal_only
 {
-my ($doms, $webroot, $mode, $size, $subset, $usewebmin, $directory_url,
-    $eab_kid, $eab_hmac, $reset_renewal_time) = @_;
+my ($doms, $webroot, $mode, $size, $subset, $usewebmin, $reset_renewal_time) = @_;
 &lock_file($module_config_file, 0, 0, 1) || &error($text{'letsencrypt_elock'});
 my %latest;
 &read_file($module_config_file, \%latest) || &error($text{'letsencrypt_eread'});
@@ -236,24 +213,6 @@ my $renew_unit = $in{'renew_unit'} =~ /^(days|months)$/ ?
 		 $in{'renew_unit'} :
 		 ($renew_has_ip_doms ? "days" : "months");
 $config{'letsencrypt_renew_unit'} = $renew_unit;
-if ($directory_url) {
-	$config{'letsencrypt_directory_url'} = $directory_url;
-	}
-else {
-	delete($config{'letsencrypt_directory_url'});
-	}
-if ($directory_url && $eab_kid) {
-	$config{'letsencrypt_eab_kid'} = $eab_kid;
-	}
-else {
-	delete($config{'letsencrypt_eab_kid'});
-	}
-if ($directory_url && $eab_hmac) {
-	$config{'letsencrypt_eab_hmac'} = $eab_hmac;
-	}
-else {
-	delete($config{'letsencrypt_eab_hmac'});
-	}
 &save_module_config();
 if (&foreign_check("webmincron")) {
 	my $job = &find_letsencrypt_cron_job();

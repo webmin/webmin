@@ -1,7 +1,7 @@
 name=Webmin
 category=webmin
 desc=Webmin Configuration
-depends=cron
+depends=cron acme
 longdesc=Configure Webmin itself, such as allowed hosts, SSL, installed modules and themes.
 cpan=1
 syslog=1

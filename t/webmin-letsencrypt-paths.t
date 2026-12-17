@@ -10,7 +10,10 @@ use File::Spec;
 our %config;
 our $module_config_directory = "/etc/webmin/webmin";
 
-sub has_command { return undef; }
+sub foreign_require { }
+sub acme::get_acme_settings { return {}; }
+sub acme::get_acme_client { return undef; }
+sub acme::record_acme_request { }
 
 my $script = File::Spec->rel2abs(
 	File::Spec->catfile(dirname(__FILE__), '..',

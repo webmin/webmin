@@ -1,5 +1,7 @@
 ## Changelog
-#### 2.681 (December, 2026)
+
+#### 2.690 (December, 2026)
+* Add an ACME Certificates module for Certbot and provider settings
 * Add socket activation options to systemd unit API
 * Add support for importing RFC4716 SSH public keys in Users and Groups when `ssh-keygen` is installed
 * Add detection for Pop!_OS 26.04
