@@ -79,8 +79,7 @@ my $module = $script =~ /_acl\.cgi$/ ? 'acl' :
 	     $script eq 'edit_ssl.cgi' || $script eq 'letsencrypt.cgi' ? 'webmin' : 'acme';
 my $save = $method ? $method eq 'POST' :
 	$script eq 'save.cgi' || $script eq 'letsencrypt.cgi' || $script eq 'timer.cgi' ||
-	$script eq 'save_acl.cgi' ||
-	($script eq 'allmanual_form.cgi' && exists($params->{'log_search'}));
+	$script eq 'save_acl.cgi' || $script eq 'search_logs.cgi';
 my $data = join('&', map {
 	my $v = $params->{$_};
 	$v =~ s/([^a-z0-9])/sprintf("%%%02X",ord($1))/gie;
@@ -374,17 +373,22 @@ is(read_text("$tmp/var/modules/acme/requests"), $attempts, 'no extra attempt rec
 
 # Read logs only for administrators who can see all certificate sources.
 my $viewer = 'allmanual_form.cgi';
+my $search_cgi = 'search_logs.cgi';
 unlike($overview, qr/allmanual_form\.cgi/, 'a hidden module also hides the log viewer');
 like(run_cgi('admin', $viewer), qr/do not have permission/, 'a hidden module blocks direct access');
+like(run_cgi('admin', $search_cgi, {q => 'test'}), qr/do not have permission/,
+	'a hidden module blocks log searches');
 my $all = 'acme webmin site-a site-b private empty';
 write_text("$conf/webmin.acl", "admin: $all\nreader: $all\neditor: $all\n");
 foreach my $user (qw(reader editor)) {
 	like(run_cgi($user, $viewer), qr/do not have permission/, "$user cannot read client logs");
-	like(run_cgi($user, $viewer, {log_search => 'test'}), qr/do not have permission/,
+	like(run_cgi($user, $search_cgi, {q => 'test'}), qr/do not have permission/,
 		"$user cannot search client logs");
 	}
 write_text("$conf/webmin/admin.acl", "disallow=ssl\n");
 like(run_cgi('admin', $viewer), qr/do not have permission/, 'SSL permissions also apply to logs');
+like(run_cgi('admin', $search_cgi, {q => 'test'}), qr/do not have permission/,
+	'SSL permissions also apply to log searches');
 write_text("$conf/webmin/admin.acl", "");
 my $logs = "$tmp/client logs";
 make_path($logs);
@@ -408,8 +412,8 @@ like($view, qr{<label\b[^>]*for="file"[^>]*>Log file</label>\s*<select\b[^>]*id=
 like($view, qr{<select[^>]*name="file".*?</form>.*?<textarea[^>]*name="data"[^>]*readonly}s,
 	'read-only editor is separate from the file selector');
 like($view, qr/diagnostic &lt;\/textarea&gt;/, 'newest log is opened and escaped');
-like($view, qr/<textarea\b[^>]*readonly[^>]*data-log-search="Find in logs"/,
-	'opts into read-only manual editor search');
+like(run_cgi('admin', $viewer, {log_search => 'diagnostic'}, 'POST'),
+	qr/<textarea\b[^>]*readonly/, 'the viewer always returns HTML');
 unlike($view, qr/hidden-value|save\.cgi|other\.log|value="acme\.log"/, 'no save, arguments or unrelated files');
 like(run_cgi('admin', $viewer, {file => 'letsencrypt.log.1'}), qr/previous run/, 'opens numbered rotations');
 like(run_cgi('admin', $viewer, {file => 'acme.log-20261215'}), qr/dated log/, 'opens dated rotations');
@@ -419,10 +423,11 @@ is(read_text("$logs/certbot.log"), "other client\n", 'log contents unchanged');
 require JSON::PP;
 my $search = sub {
 	my ($query) = @_;
-	my $response = run_cgi('admin', $viewer, {log_search => $query, file => 'other.log'});
+	my $response = run_cgi('admin', $search_cgi, {q => $query, file => 'other.log'});
 	my ($json) = $response =~ m{Content-type: application/json.*?\r?\n\r?\n(.*)}is;
 	return JSON::PP::decode_json($json);
 	};
+is_deeply($search->(' ')->{'matches'}, [], 'blank searches return no matches');
 is_deeply($search->('DIAGNOSTIC')->{'matches'},
 	[['letsencrypt.log', ['diagnostic &lt;/textarea&gt;', 2]]], 'returns an escaped preview and line number');
 is_deeply($search->('hidden-value')->{'matches'}, [], 'search hides command arguments');
@@ -486,7 +491,8 @@ grant('reader', 'logs');
 my $logs_only = run_cgi('reader');
 like($logs_only, qr/allmanual_form\.cgi/, 'logs are independent of settings access');
 unlike($logs_only, qr/Recent requests|Renewal schedules|edit\.cgi\?section=/, 'only the viewer is offered');
-like(run_cgi('reader', $viewer, {log_search => 'diagnostic'}), qr/diagnostic/, 'read-only log search');
+like(run_cgi('reader', $search_cgi, {q => 'diagnostic'}), qr/"matches".*diagnostic/s,
+	'read-only log search');
 write_text("$conf/webmin/reader.acl", "disallow=ssl\n");
 like(run_cgi('reader', $viewer), qr/do not have permission/, 'log-only users still need SSL access');
 unlike(run_cgi('reader', 'edit_ssl.cgi', {mode => 'lets'}), qr!href=['"]\.\./acme/!, 'no unusable shortcut');

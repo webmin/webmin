@@ -296,7 +296,7 @@ return (&acme_log_text($data), $short);
 }
 
 # search_acme_logs(query, files...)
-# Return matching lines in the manual editor's search result format.
+# Return the log name, escaped text and line number for each match.
 sub search_acme_logs
 {
 my ($query, @files) = @_;

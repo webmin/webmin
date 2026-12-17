@@ -1,5 +1,5 @@
 #!/usr/local/bin/perl
-# View ACME client logs using the theme's read-only manual editor.
+# View ACME client logs.
 
 use strict;
 use warnings;
@@ -7,18 +7,7 @@ require './acme-lib.pl';
 our (%in, %text);
 
 &ReadParse();
-my %access = &acme_access();
-my $restricted;
-&list_acme_renewal_modules(\$restricted);
-&error($text{'err_denied'}) unless (
-	&can_view_acme_logs(\%access, &acme_webmin_ssl_access(), $restricted));
-
-my @files = &list_acme_logs();
-if (($ENV{'REQUEST_METHOD'} // '') eq 'POST' && defined($in{'log_search'})) {
-	# Only search logs discovered here, regardless of submitted filenames.
-	&print_json(&search_acme_logs($in{'log_search'}, @files));
-	exit;
-	}
+my @files = &accessible_acme_logs();
 my $file = $in{'file'} // $files[0];
 &error($text{'err_log_file'}) if (defined($file) && !grep { $_ eq $file } @files);
 
@@ -37,8 +26,7 @@ if (@files) {
 		print &ui_note($text{'logs_tail'}) if ($short);
 		print &ui_table_start(undef, undef, 2);
 		print &ui_table_row(undef, &ui_textarea("data", $data, 24, 100, "off", 0,
-			'readonly spellcheck="false" style="width:100%" data-log-search="'.
-			&quote_escape($text{'logs_search'}).'"'), 2);
+			'readonly spellcheck="false" style="width:100%"'), 2);
 		print &ui_table_end();
 		}
 	else {

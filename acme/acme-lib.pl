@@ -103,6 +103,18 @@ my ($access, $webmin, $restricted) = @_;
 return $access->{'logs'} && $webmin && !$restricted;
 }
 
+# accessible_acme_logs()
+# Apply the same access checks before viewing or searching client logs.
+sub accessible_acme_logs
+{
+my %access = &acme_access();
+my $restricted;
+&list_acme_renewal_modules(\$restricted);
+&error($text{'err_denied'}) unless (
+	&can_view_acme_logs(\%access, &acme_webmin_ssl_access(), $restricted));
+return &list_acme_logs();
+}
+
 # acme_header_link()
 # Link certificate editors directly to the shared ACME module.
 sub acme_header_link

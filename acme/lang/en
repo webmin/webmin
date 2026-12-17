@@ -18,7 +18,6 @@ section_history=Request History
 logs_title=View Logs
 logs_file=Log file
 logs_view=View
-logs_search=Find in logs
 logs_more=Showing the first $1 matches, starting with the newest logs. Use a more specific search to narrow the results.
 logs_partial=Only the last 1 MiB of each large log was searched.
 logs_skipped=Some logs could not be read and were skipped.
