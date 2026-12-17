@@ -1169,7 +1169,9 @@ while(1) {
 					else {
 						# Session is OK, update last time
 						# and remote IP
-						print $outfd "2 $user\n";
+						# Refresh the theme on reused connections
+						my $theme = $config{"preroot_$user"};
+						print $outfd "2 $user", (defined($theme) ? " $theme" : ""), "\n";
 						if ($uptime) {
 							$sessiondb{$skey} = "$user $time_now $vip";
 							}
