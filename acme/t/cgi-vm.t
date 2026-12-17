@@ -270,6 +270,19 @@ unlike($short, qr/host4\.example\.org/, 'older rows are hidden');
 # Exercise the installed certificate reader without contacting an issuer.
 my $server = read_text("$conf/miniserv.conf");
 write_text("$conf/miniserv.conf", $server."certfile=$tmp/cert.pem\n");
+system('openssl', 'req', '-new', '-x509', '-nodes', '-days', '1',
+	'-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
+	'-subj', '/O=IPv6 Test', '-addext', 'subjectAltName=IP:2001:db8::1',
+	'-keyout', '/dev/null', '-out', "$tmp/cert.pem") == 0
+	or die "Cannot create IPv6 test certificate";
+my $webmin_config = read_text("$conf/webmin/config");
+write_text("$conf/webmin/config", "letsencrypt_doms=2001:db8::1\n");
+like(run_cgi('reader'), qr/IPv6 Test.*ECDSA.*256 bits/s,
+	'a compressed IPv6 address matches the installed certificate');
+write_text("$conf/webmin/config", "letsencrypt_doms=2001:db8::2\n");
+unlike(run_cgi('reader'), qr/IPv6 Test/, 'a different IPv6 address does not match');
+write_text("$conf/webmin/config", $webmin_config);
+
 foreach my $key ([ 'RSA', 2048, 'rsa:2048' ],
 		 [ 'ECDSA', 256, 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1' ]) {
 	my ($type, $bits, @args) = @$key;

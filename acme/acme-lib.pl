@@ -197,9 +197,14 @@ my $file = $server->{'certfile'} || $server->{'keyfile'};
 return {} unless ($file && -r $file);
 my $info = &webmin::cert_info($file);
 if ($names) {
-	my %names = map { lc($_) => 1 } split(/\s+/, $names);
-	return {} unless (grep { $names{lc($_)} }
-		($info->{'cn'} || '', @{$info->{'alt'} || []}));
+	my @requested = split(/\s+/, $names);
+	my @installed = ($info->{'cn'} || '', @{$info->{'alt'} || []});
+	# OpenSSL may expand a compressed IPv6 address in the certificate.
+	foreach my $name (@requested, @installed) {
+		$name = &webmin::canonicalize_ip6($name) if ($name =~ /:/);
+		}
+	my %names = map { lc($_) => 1 } @requested;
+	return {} unless (grep { $names{lc($_)} } @installed);
 	}
 my $expiry = $info->{'notafter'} // '';
 if ($expiry =~ /^(\w+)\s+(\d+)\s+(\d+):(\d+):(\d+)\s+(\d+) GMT$/) {
