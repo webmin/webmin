@@ -1698,23 +1698,27 @@ a.ui_list_link:hover { color: var(--ui-accent) !important; }
 
 /* ---- Search box ---- */
 
-.ui_file_search form:has(> .ui_search) {
+.ui_file_search .ui_cluster > form:has(> select[name="file"] + .ui_submit, > .ui_search) {
 	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	column-gap: 0;
 	min-width: 0;
 }
-.ui_file_search .ui_search { min-width: 0; }
+.ui_file_search :is(.ui_search, select[name="file"]) { min-width: 0; }
+.ui_file_search select[name="file"]:has(+ .ui_submit),
 .ui_file_search .ui_search_input {
 	border-start-end-radius: 0;
 	border-end-end-radius: 0;
 }
-.ui_file_search .ui_search + .ui_submit {
+.ui_file_search :is(.ui_search, select[name="file"]) + .ui_submit {
 	margin-block: 0;
 	margin-inline-start: -1px;
 	border-start-start-radius: 0;
 	border-end-start-radius: 0;
 }
-.ui_file_search .ui_search:focus-within,
-.ui_file_search .ui_search + .ui_submit:focus-visible {
+.ui_file_search :is(.ui_search, select[name="file"]):focus-within,
+.ui_file_search .ui_submit:focus-visible {
 	z-index: 1;
 }
 .ui_file_matches:empty { display: none; }
