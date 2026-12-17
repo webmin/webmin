@@ -363,7 +363,7 @@ subtest 'backup commands run as the non-root backup user' => sub {
 	   'backup commands receive the destination path');
 };
 
-subtest 'database backup arguments preserve option boundaries' => sub {
+subtest 'database backup arguments and exit status' => sub {
 	no warnings 'redefine';
 	# Stub dump-client capabilities and capture the generated shell command.
 	my $tmp = tempdir('webmin-mysql-backup-XXXXXX',
@@ -377,7 +377,6 @@ subtest 'database backup arguments preserve option boundaries' => sub {
 	local *main::supports_mysqldump_events = sub { return 1; };
 	local *main::supports_mysqldump_setgtid = sub { return 0; };
 	local *main::set_authstr_env = sub { };
-	local *main::shell_is_bash = sub { return 1; };
 	# Capture the writer before the backup user wrapper is applied.
 	local *main::command_as_user = sub {
 		my ($user, $background, $command) = @_;
@@ -412,6 +411,20 @@ subtest 'database backup arguments preserve option boundaries' => sub {
 	     'the complete compatibility value is a single shell argument');
 	is($writer_command, 'cat >'.quotemeta($file),
 	   'only the output writer changes user, preserving database authentication');
+
+	# Run the pipeline with a client that stops after writing the header.
+	local *main::backquote_logged = sub { return `$_[0]`; };
+	local $main::text{'backup_err'} = 'Database backup failed';
+	$main::config{'mysqldump'} =
+		q{sh -c 'echo "-- MySQL dump"; echo "dump error" >&2; exit 2'};
+	is(main::backup_database('testdb', $file, 0, 0), "dump error\n",
+	   'a failed dump returns its error even when the writer succeeds');
+	$main::config{'mysqldump'} = q{sh -c 'echo "-- MySQL dump"; exit 2'};
+	is(main::backup_database('testdb', $file, 0, 0), 'Database backup failed',
+	   'a failed dump without error output returns a generic error');
+	$main::config{'mysqldump'} = q{sh -c 'echo "-- MySQL dump"; echo warning >&2'};
+	is(main::backup_database('testdb', $file, 0, 0), undef,
+	   'a warning alone does not fail a successful dump');
 };
 
 subtest 'backup CGI enforces restrictions before saving or running' => sub {

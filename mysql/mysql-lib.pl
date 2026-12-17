@@ -2045,15 +2045,14 @@ if ($user && $user ne "root") {
 	}
 &set_authstr_env();
 # Prevent database and table names from being parsed as dump options.
-my $cmd = "$config{'mysqldump'} $authstr $dropsql $singlesql $forcesql $quicksql $parameterssql $wheresql $charsetsql $compatiblesql $quotingsql $routinessql $eventssql $gtidsql -- ".quotemeta($db)." $tablessql | $writer";
-if (&shell_is_bash()) {
-	# Propagate dump-client failures through the output pipeline.
-	$cmd = "set -o pipefail ; $cmd";
-	}
-my $out = &backquote_logged("($cmd) 2>&1");
-if ($? || !-s $file || $out =~ /Aborted\s+connection|max_allowed_packet/i) {
+my $cmd = "$config{'mysqldump'} $authstr $dropsql $singlesql $forcesql $quicksql $parameterssql $wheresql $charsetsql $compatiblesql $quotingsql $routinessql $eventssql $gtidsql -- ".quotemeta($db)." $tablessql";
+# The pipeline status only reflects the writer, so flag dump failures on stderr.
+my $out = &backquote_logged(
+	"( ($cmd || echo WEBMIN_DUMP_FAILED >&2) | $writer ) 2>&1");
+my $failed = $out =~ s/WEBMIN_DUMP_FAILED\n//;
+if ($failed || $? || !-s $file || $out =~ /Aborted\s+connection|max_allowed_packet/i) {
 	# Return errors for command failures, empty output, or partial dumps.
-	return $out;
+	return $out || $text{'backup_err'};
 	}
 return undef;
 }
