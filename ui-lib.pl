@@ -2088,9 +2088,6 @@ by themes.
 sub ui_pre_footer
 {
 return &theme_ui_pre_footer(@_) if (defined(&theme_ui_pre_footer));
-my $rv;
-$rv .= "<p></p>\n";
-return $rv;
 }
 
 =head2 ui_print_header(subtext, title, image, [help], [config], [nomodule], [nowebmin], [rightside], [head-stuff], [body-stuff], [below])
