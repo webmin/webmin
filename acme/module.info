@@ -4,3 +4,5 @@ category=system
 depends=webmin
 longdesc=Configure Certbot and the ACME provider, review renewals and recent requests, and search client logs.
 readonly=1
+file_search=allmanual_form.cgi
+file_search_script=search_logs.cgi
