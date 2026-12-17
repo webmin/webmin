@@ -309,7 +309,11 @@ if ($showui) {
 # Start of security options section
 my $showsecurity = $access{'logouttime'} || $access{'ips'} ||
 		   $access{'minsize'} ||
-		   $access{'times'};
+		   $access{'times'} ||
+		   ($access{'nochange'} && $miniserv{'pass_maxdays'}) ||
+		   $user{'twofactor_provider'} ||
+		   $miniserv{'twofactor_provider'} ||
+		   ($access{'acl'} && !$memg->{'name'} && !$safe);
 if ($showsecurity) {
 	print &ui_hidden_table_start($text{'edit_security'}, "width=100%", 2,
 				     "security", 0, [ "width=30%" ]);
@@ -402,7 +406,9 @@ if ($access{'acl'} && !$memg->{'name'} && !$safe) {
 			    [ 0, $text{'acl_rpc0'} ] ]));
 	}
 
-print &ui_hidden_table_end("security");
+if ($showsecurity) {
+	print &ui_hidden_table_end("security");
+	}
 
 # Work out which modules can be selected
 @mcan = $access{'mode'} == 1 ? @{$me->{'modules'}} :
