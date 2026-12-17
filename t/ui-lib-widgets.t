@@ -384,16 +384,10 @@ main::ui_columns_end();
 like(main::ui_search({ 'name' => 'q', 'filter' => '#rows' }),
 	qr/data-ui-filter="#rows"/, 'search filter selector emitted');
 
-# File search is an explicit widget, independent of the standard footer.
-{
-	is(main::ui_file_search(), '', 'no search without a module endpoint');
-	my $html = main::ui_file_search('find.cgi');
-	like($html, qr/<form\b[^>]*action="find\.cgi"/, 'uses the supplied search script');
-	like($html, qr/placeholder="Find in files"/, 'labels the file search');
-	unlike(main::ui_pre_footer(), qr/ui_file_search/, 'the standard footer leaves search to themes');
-	like(main::ui_textarea('data', 'example', 24, 100), qr/^<textarea\b/,
-		'the editor textarea still renders on its own');
-}
+# Themes opt in to the file search widget.
+is(main::ui_file_search('find.cgi'), '', 'no search form without theme support');
+like(main::ui_textarea('data', 'example', 24, 100), qr/^<textarea\b/,
+	'the editor textarea still renders on its own');
 
 # A disabled search cannot offer an active clear action.
 {
