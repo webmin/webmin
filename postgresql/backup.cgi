@@ -32,10 +32,12 @@ if (!$cron && ($in{'sched'} || ($in{'save'} && !$module_info{'usermin'}))) {
 	&error($text{'backup_esave'});
 	}
 
-# Keep the table selection when saving without running a backup.
+# Selected tables need at least one table, even when only saving, as an empty
+# list would back up every table.
 my @tables;
 if (!$in{'all'} && !$in{'tables_def'}) {
 	@tables = split(/\0/, $in{'tables'});
+	@tables || &error($text{'backup_etables'});
 	}
 if (!$in{'save'} || $in{'sched'}) {
 	if ($in{'all'}) {
@@ -46,9 +48,6 @@ if (!$in{'save'} || $in{'sched'}) {
 		$in{'path'} =~ /^\/\S+$/ ||
 		  $in{'path'} =~ /^[a-z]:[\\\/]/i ||
 		    &error(&text('backup_pe3', $in{'path'})) ;
-		}
-	if (!$in{'all'} && !$in{'tables_def'}) {
-		@tables || &error($text{'backup_etables'});
 		}
 	}
 $cmode = 0;

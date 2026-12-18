@@ -437,7 +437,7 @@ subtest 'backup CGI enforces restrictions before saving or running' => sub {
 	# Stub external Webmin services while running the real validation code.
 	local $INC{'./mysql-lib.pl'} = 1;
 	local %main::text = map { $_ => $_ } qw(backup_epath backup_eunder
-		backup_eparameters backup_esave);
+		backup_eparameters backup_esave backup_etables);
 	local *main::ReadParse = sub { };
 	local *main::error_setup = sub { };
 	local *main::error = sub { die "$_[0]\n"; };
@@ -478,6 +478,13 @@ subtest 'backup CGI enforces restrictions before saving or running' => sub {
 		  { before => 'id' }, 'VALIDATED' ],
 		[ 'valid root backup without cron access', 'root', '/',
 		  {}, 'VALIDATED' ],
+		# An empty selection would back up every table.
+		[ 'backup with no selected tables', 'root', '/',
+		  { tables_def => 0 }, 'backup_etables' ],
+		[ 'saving no selected tables', 'root', '/',
+		  { save => 1, tables_def => 0 }, 'backup_etables', '' ],
+		[ 'saving selected tables', 'root', '/',
+		  { save => 1, tables_def => 0, tables => "t1\0t2" }, 'SAVED', '' ],
 		) {
 		# A sixth field, if given, replaces the user's database login.
 		my ($name, $user, $path, $input, $expected, $login) = @$case;

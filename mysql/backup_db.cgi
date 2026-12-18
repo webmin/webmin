@@ -45,10 +45,12 @@ if ($in{'parameters'} &&
 	&error($text{'backup_eparameters'});
 	}
 
-# Keep the table selection when saving without running a backup.
+# Selected tables need at least one table, even when only saving, as an empty
+# list would back up every table.
 my @tables;
 if (!$in{'all'} && !$in{'tables_def'}) {
 	@tables = split(/\0/, $in{'tables'});
+	@tables || &error($text{'backup_etables'});
 	}
 # Validate fields required to run a backup now or from a schedule.
 if (!$in{'save'} || $in{'sched'}) {
@@ -70,10 +72,6 @@ if (!$in{'save'} || $in{'sched'}) {
 		$in{'compress'} == 2 ? "bzip2" : undef;
 	!$ccmd || &has_command($ccmd) ||
 		&error(&text('backup_eccmd', "<tt>$ccmd</tt>"));
-	if (!$in{'all'} && !$in{'tables_def'}) {
-		# A custom table selection must include at least one table.
-		@tables || &error($text{'backup_etables'});
-		}
 	}
 @compat = $in{'compatible_def'} ? ( ) : ( $in{'compatible'} );
 push(@compat, split(/\0/, $in{'options'}));
