@@ -278,7 +278,7 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	my ($help_command, $sql_command);
 	local $main::config{'mysql'} = '/opt/Maria DB/bin/mariadb';
 	local $main::disable_session_binlog = 1;
-	local $main::sql_charset;
+	local $main::sql_charset = 'latin1';
 	local *main::quote_path = sub { return "'".$_[0]."'"; };
 	local *main::backquote_command = sub {
 		$help_command = $_[0];
@@ -302,7 +302,12 @@ subtest 'sandboxed SQL files use direct input' => sub {
 		$? = 0;
 		return '';
 		};
+	main::execute_sql_file('mysql', $sqlfile, undef, undef, undef, 'utf8mb4');
+	like($sql_command, qr/ --default-character-set=utf8mb4 /,
+	     'an import can override the configured charset');
 	my ($status, $output) = main::execute_sql_file('mysql', $sqlfile);
+	like($sql_command, qr/ --default-character-set=latin1 /,
+	     'the next import uses the configured charset');
 	is($status, 0, 'sandboxed SQL execution succeeds');
 	is($output, '', 'sandboxed SQL execution has no error output');
 	like($sql_command, qr/^'\/opt\/Maria DB\/bin\/mariadb' /,
