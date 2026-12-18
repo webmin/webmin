@@ -1377,8 +1377,11 @@ table.header:has(+ .ui_post_header) {
 	padding: var(--card-gap) var(--panel-gutter) 0;
 	border-top: 1px solid var(--border-color-light);
 }
-/* A final button row already leaves space below the controls. Webmin can
- * append scripts and an empty paragraph after the form. */
+/* Final forms and widget groups need the same bottom gap as cards. */
+.page-panel > :is(form.ui_form, .ui_page):nth-last-child(1 of :not(script, style, p:empty)) {
+	margin-bottom: var(--card-gap);
+}
+/* A final button row already leaves space below the controls. */
 .page-panel:has(> form.ui_form:nth-last-child(1 of :not(script, style, p:empty)) > table.ui_form_end_buttons:last-child) {
 	padding-bottom: 0;
 }
