@@ -20,8 +20,6 @@ my ($db, $proto);
 *main::get_miniserv_config = sub {
 	%{$_[0]} = (userdb => get_userdb_string());
 	};
-*main::connect_userdb = sub { return ($db, $proto); };
-*main::disconnect_userdb = sub {};
 *main::module_root_directory = sub { return $config_directory; };
 *main::get_module_preferences_acl = sub { return undef; };
 *main::list_modules = sub { return ('example'); };
@@ -62,6 +60,9 @@ for my $backend ('', 'mysql', 'postgresql') {
 	$config_directory = tempdir(TMPDIR => 1, CLEANUP => 1);
 	$db = DBI->connect('dbi:SQLite:dbname=:memory:', '', '',
 		{RaiseError => 1, PrintError => 0, AutoCommit => 1});
+	# Use the real commit and connection cleanup paths.
+	local $main::connect_userdb_cache{get_userdb_string()} = [$db, $proto];
+	local $main::connect_userdb_cache_time{get_userdb_string()} = time();
 	for my $kind ('user', 'group') {
 		$db->do("create table webmin_$kind ".
 			"(id integer primary key, name text, description text)");
@@ -112,6 +113,15 @@ for my $backend ('', 'mysql', 'postgresql') {
 				undef, $member);
 			}
 		copy_group_user_acl_files($name, $member, ['', 'example']);
+		if ($proto && $name eq 'child') {
+			# A failed replacement must leave both inherited ACLs intact.
+			$db->do("create trigger reject_copy before insert on webmin_user_acl ".
+				"when new.module = 'example' begin select raise(abort, 'copy denied'); end");
+			local $db->{'RaiseError'} = 0;
+			eval { copy_group_user_acl_files('source', $member, ['', 'example']); };
+			like($@, qr/copy denied/, "$label reports the failed copy");
+			$db->do('drop trigger reject_copy');
+			}
 		my %member_global = get_module_acl($member, '', 1, 1);
 		is_deeply(\%member_global, {fileunix => $expected, rpc => $rpc},
 			"$label $name member inherits global ACL");

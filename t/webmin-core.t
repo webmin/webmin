@@ -81,6 +81,28 @@ for my $case (
 		'Framed can render alerts when a CGI loads the theme directly');
 	{
 		no warnings 'once';
+		# Load Framed through WebminCore as ui_print_header does.
+		local $WebminCore::current_theme = 'gray-theme';
+		local $WebminCore::root_directory = $root;
+		local @WebminCore::theme_root_directories = ("$root/gray-theme");
+		local @WebminCore::theme_configs = ({ 'functions' => 'theme.pl' });
+		local %WebminCore::text;
+		read_file("$root/lang/en", \%WebminCore::text);
+		load_theme_library();
+		::is(ui_file_search(), '', 'no search form without a search script');
+		my $html = ui_file_search('find.cgi');
+		::like($html, qr/<form\b[^>]*action="find\.cgi"/, 'Framed uses the supplied search script');
+		::like($html, qr/placeholder="Find in files"/, 'Framed labels the file search');
+		::like($html, qr{js/ui-lib\.js}, 'Framed loads the search widget script');
+
+		# Old module metadata must not add a second form.
+		local $WebminCore::scriptname = 'viewer.cgi';
+		local %FramedCGI::module_info = ( 'file_search' => 'viewer.cgi',
+			'file_search_script' => 'find.cgi' );
+		::unlike(ui_pre_footer(), qr/ui_file_search/, 'the footer leaves search to the module');
+	}
+	{
+		no warnings 'once';
 		local *WebminCore::theme_ui_icons = sub {
 			return { 'alert' => { 'info' => 'clock' }, 'fa' => { } };
 			};

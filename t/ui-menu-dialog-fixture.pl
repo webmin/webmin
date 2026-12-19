@@ -25,6 +25,7 @@ my @items = (
 	{ 'label' => 'New', 'icon' => 'file-plus', 'dialog' => 'dlg_rename',
 	  'attrs' => { 'id' => 'item_new' } },
 	{ 'label' => 'Open', 'href' => '#open', 'attrs' => { 'id' => 'item_open' } },
+	{ 'label' => 'Submit', 'type' => 'submit', 'form' => 'confirm_form', 'id' => 'item_submit' },
 	'-',
 	{ 'heading' => 'Danger' },
 	{ 'label' => 'Delete', 'state' => 'danger', 'dialog' => 'dlg_confirm',

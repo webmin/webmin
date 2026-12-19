@@ -74,7 +74,7 @@ local %PgBackupFixture::access = (backup => 1, bpath => "$tmp/allowed",
 	buser => 'nobody', %{$acl || {}});
 local %PgBackupFixture::config = (dump_cmd => 'pg_dump');
 local %PgBackupFixture::text = map { $_ => $_ }
-	qw(backup_ecannot backup_esave csv_ebuser cvs_ebpath);
+	qw(backup_ecannot backup_esave backup_etables csv_ebuser cvs_ebpath);
 local $PgBackupFixture::expanded = $expanded;
 local ($PgBackupFixture::bpath, $PgBackupFixture::buser);
 local @PgBackupFixture::written;
@@ -152,6 +152,20 @@ subtest 'administrator and form compatibility' => sub {
 		is_deeply($buttons, $user eq 'root' ? ['backup', 'save'] : ['backup'],
 			"$user gets only permitted actions");
 	}
+};
+
+subtest 'selected tables need at least one table' => sub {
+	# An empty selection would back up every table, so refuse it even on save.
+	my $root_acl = {buser => 'root', bpath => '/'};
+	for my $request ({}, {save => 1}) {
+		my ($error, $written) = run_cgi('backup', {%$request, tables_def => 0}, $root_acl);
+		like($error, qr/backup_etables/, 'empty table selection is refused');
+		is_deeply($written, [], 'nothing is saved or backed up');
+	}
+	my ($error) = run_cgi('backup', {save => 1, tables_def => 0, tables => 't1'}, $root_acl);
+	is($error, "SAVED\n", 'a selected table can still be saved');
+	open(my $lang, '<', "$root/postgresql/lang/en") or die $!;
+	ok(scalar(grep { /^backup_etables=\S/ } <$lang>), 'the error has English text');
 };
 
 subtest 'Usermin personal backup settings' => sub {

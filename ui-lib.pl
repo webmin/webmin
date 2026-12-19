@@ -2088,9 +2088,6 @@ by themes.
 sub ui_pre_footer
 {
 return &theme_ui_pre_footer(@_) if (defined(&theme_ui_pre_footer));
-my $rv;
-$rv .= "<p></p>\n";
-return $rv;
 }
 
 =head2 ui_print_header(subtext, title, image, [help], [config], [nomodule], [nowebmin], [rightside], [head-stuff], [body-stuff], [below])
@@ -6113,6 +6110,29 @@ return &ui_tag('span',
 				$clear ? 'ui_search_clearable' : undef),
 		     'style' => $opts->{'width'} ?
 				"width:".$opts->{'width'} : undef }));
+}
+
+=head2 ui_file_search(script)
+
+Returns the theme's file search widget, or an empty string if the theme
+does not implement C<theme_ui_file_search>. Pass the module's search
+script after the viewer or editor form and before C<ui_print_footer>.
+
+    print &ui_file_search("find.cgi");
+
+The Framed theme places the search form beside the file selector named
+C<file> and selects matching lines in the textarea named C<data>.
+
+The search script receives the query as C<q> by POST. It returns JSON
+with C<matches> containing [filename, [escaped text, line number]] pairs
+and an optional C<notice>. Line numbers start at one.
+
+=cut
+sub ui_file_search
+{
+my ($script) = @_;
+return '' unless ($script && defined(&theme_ui_file_search));
+return &theme_ui_file_search($script);
 }
 
 =head2 ui_field(label, input-html, [&opts])

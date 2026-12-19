@@ -26,6 +26,23 @@ if ($module eq "virtual-server") {
 return ( $url, $label );
 }
 
+# theme_ui_file_search(script)
+# The widget script places the search form beside the file selector.
+sub theme_ui_file_search
+{
+my ($script) = @_;
+my $label = $text{'ui_search_files'};
+my $input = &ui_search({ 'name' => 'q', 'id' => 'ui_file_query', 'size' => 32,
+	'placeholder' => $label, 'attrs' => { 'aria-label' => $label } });
+my $form = &ui_tag('form', $input.' '.&ui_submit($text{'ui_search'}, ''),
+	{ 'action' => $script, 'method' => 'post', 'class' => 'ui_form' });
+return &ui_page_assets().&ui_tag('div',
+	&ui_cluster([ $form ], { 'align' => 'between' }).
+	&ui_tag('div', '', { 'class' => 'ui_file_matches', 'aria-live' => 'polite',
+		'data-empty' => $text{'ui_multi_nomatch'}, 'data-error' => $text{'ui_search_failed'} }),
+	{ 'class' => 'ui_page ui_file_search', 'hidden' => undef });
+}
+
 # ui_print_footer(args...)
 # Print HTML for a footer with the pre-footer line. Args are the same as those
 # passed to footer()

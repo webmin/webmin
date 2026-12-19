@@ -530,6 +530,7 @@ backup_after=Command to run after backup
 backup_tables=Tables to backup
 backup_alltables=All tables
 backup_seltables=Only table
+backup_etables=No tables selected to backup
 backup_ebefore=Before-backup command failed!
 backup_cmode=When to run commands
 backup_cmode1=Before/after all databases

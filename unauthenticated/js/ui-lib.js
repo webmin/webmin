@@ -95,6 +95,82 @@
 		var input = e.target.closest && e.target.closest('[data-ui-filter]');
 		if (input) applyFilter(input);
 	});
+
+	// Search the files the module makes available to the current user.
+	function initFileSearch() {
+		var box = document.querySelector('.ui_file_search');
+		if (!box) return;
+		var area = document.querySelector('textarea[name="data"]');
+		var file = document.querySelector('select[name="file"]');
+		if (!area || !file || !file.form) return;
+		var current = file.value;
+		var form = box.querySelector('form');
+		var input = form.elements.q;
+		var button = form.querySelector('[type="submit"]');
+		var results = box.querySelector('.ui_file_matches');
+		file.form.before(box);
+		form.before(file.form);
+		box.hidden = false;
+
+		function showLine(line) {
+			if (!line) return;
+			var lines = area.value.split('\n');
+			if (!lines[line - 1]) return;
+			var start = lines.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
+			area.setSelectionRange(start, start + lines[line - 1].length);
+			area.focus();
+			area.scrollTop = (line - 1) * area.scrollHeight / lines.length - area.clientHeight / 2;
+		}
+		showLine(Number(new URLSearchParams(location.search).get('editor_line')));
+
+		function showMessage(text) {
+			var message = document.createElement('div');
+			message.textContent = text;
+			results.replaceChildren(message);
+		}
+
+		on('submit', async function (event) {
+			event.preventDefault();
+			var query = input.value.trim();
+			if (!query || button.disabled) return;
+			results.replaceChildren();
+			button.disabled = true;
+			try {
+				var response = await fetch(form.action, {
+					method: form.method, body: new URLSearchParams({ q: query })
+				});
+				if (!response.ok) throw new Error(response.status);
+				var data = await response.json();
+				if (input.value.trim() !== query) return;
+				if (data.notice || !data.matches.length) showMessage(data.notice || results.dataset.empty);
+				var decoder = document.createElement('textarea');
+				data.matches.forEach(function (match) {
+					var name = match[0], line = match[1][1];
+					var link = document.createElement('a');
+					link.href = '?file=' + encodeURIComponent(name) + '&editor_line=' + line;
+					// Decode the escaped snippet once and render it as plain text.
+					decoder.innerHTML = match[1][0].replace(/</g, '&lt;');
+					var snippet = document.createElement('span');
+					snippet.textContent = decoder.value;
+					link.append(name + ':' + line, snippet);
+					if (name === current) {
+						link.onclick = function (e) {
+							e.preventDefault();
+							showLine(line);
+						};
+					}
+					results.append(link);
+				});
+			} catch (err) {
+				showMessage(results.dataset.error);
+			} finally {
+				button.disabled = false;
+			}
+		}, false, form);
+		on('input', function () { results.replaceChildren(); }, false, input);
+	}
+	initFileSearch();
+
 	// Choice lists : focusing an input of an option selects that option,
 	// as the existing ui_opt_textbox does
 	on('focusin', function (e) {
@@ -464,9 +540,11 @@
 	// Tabbing out of an open menu closes it
 	on('focusout', function (e) {
 		var menu = e.target.closest && e.target.closest('details.ui_dropdown[open]');
-		if (menu && (!e.relatedTarget || !menu.contains(e.relatedTarget))) {
-			closeDropdown(menu);
-		}
+		if (!menu || menu.contains(e.relatedTarget)) return;
+		// Safari can blur the summary without focusing the pressed item.
+		// Keep it visible until the click handler runs.
+		if (!e.relatedTarget && menu.querySelector('.ui_dropdown_item:active')) return;
+		closeDropdown(menu);
 	});
 
 	// ---- Dialogs ----

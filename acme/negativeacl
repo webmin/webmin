@@ -1,0 +1,12 @@
+view=0
+edit=0
+requests=0
+logs=0
+edit_dns_wait=0
+edit_provider=0
+edit_keys=0
+edit_history=0
+edit_log_dir=0
+edit_timer=0
+edit_client=0
+edit_hooks=0

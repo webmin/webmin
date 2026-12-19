@@ -1739,16 +1739,19 @@ if ($userdb) {
 
 if (defined($fromid) && defined($toid) &&
     ($proto eq "mysql" || $proto eq "postgresql")) {
-	# Copy from database to database
+	# Copy all modules in one transaction. disconnect_userdb commits it.
 	my $delcmd = $dbh->prepare("delete from webmin_${totype}_acl where id = ? and module = ?");
 	my $cmd = $dbh->prepare("insert into webmin_${totype}_acl select ?,module,attr,value from webmin_${fromtype}_acl where id = ? and module = ?");
+	$dbh->begin_work() if ($dbh->{'AutoCommit'});
 	foreach my $m (@$mods) {
-		$delcmd && $delcmd->execute($toid, $m) ||
-			&error("Failed to clear ACLs : ".$dbh->errstr);
-		$delcmd->finish();
-		$cmd && $cmd->execute($toid, $fromid, $m) ||
-			&error("Failed to copy ACLs : ".$dbh->errstr);
-		$cmd->finish();
+		if (!$delcmd || !$delcmd->execute($toid, $m) ||
+		    !$cmd || !$cmd->execute($toid, $fromid, $m)) {
+			# Undo the modules already copied and keep the error.
+			my $err = $dbh->errstr;
+			$dbh->rollback();
+			&disconnect_userdb($userdb, $dbh);
+			&error("Failed to copy ACLs : ".$err);
+			}
 		}
 	}
 elsif (!defined($fromid) && !defined($toid)) {

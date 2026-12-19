@@ -278,7 +278,7 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	my ($help_command, $sql_command);
 	local $main::config{'mysql'} = '/opt/Maria DB/bin/mariadb';
 	local $main::disable_session_binlog = 1;
-	local $main::sql_charset;
+	local $main::sql_charset = 'latin1';
 	local *main::quote_path = sub { return "'".$_[0]."'"; };
 	local *main::backquote_command = sub {
 		$help_command = $_[0];
@@ -302,7 +302,12 @@ subtest 'sandboxed SQL files use direct input' => sub {
 		$? = 0;
 		return '';
 		};
+	main::execute_sql_file('mysql', $sqlfile, undef, undef, undef, 'utf8mb4');
+	like($sql_command, qr/ --default-character-set=utf8mb4 /,
+	     'an import can override the configured charset');
 	my ($status, $output) = main::execute_sql_file('mysql', $sqlfile);
+	like($sql_command, qr/ --default-character-set=latin1 /,
+	     'the next import uses the configured charset');
 	is($status, 0, 'sandboxed SQL execution succeeds');
 	is($output, '', 'sandboxed SQL execution has no error output');
 	like($sql_command, qr/^'\/opt\/Maria DB\/bin\/mariadb' /,
@@ -363,7 +368,7 @@ subtest 'backup commands run as the non-root backup user' => sub {
 	   'backup commands receive the destination path');
 };
 
-subtest 'database backup arguments preserve option boundaries' => sub {
+subtest 'database backup arguments and exit status' => sub {
 	no warnings 'redefine';
 	# Stub dump-client capabilities and capture the generated shell command.
 	my $tmp = tempdir('webmin-mysql-backup-XXXXXX',
@@ -377,7 +382,6 @@ subtest 'database backup arguments preserve option boundaries' => sub {
 	local *main::supports_mysqldump_events = sub { return 1; };
 	local *main::supports_mysqldump_setgtid = sub { return 0; };
 	local *main::set_authstr_env = sub { };
-	local *main::shell_is_bash = sub { return 1; };
 	# Capture the writer before the backup user wrapper is applied.
 	local *main::command_as_user = sub {
 		my ($user, $background, $command) = @_;
@@ -412,6 +416,20 @@ subtest 'database backup arguments preserve option boundaries' => sub {
 	     'the complete compatibility value is a single shell argument');
 	is($writer_command, 'cat >'.quotemeta($file),
 	   'only the output writer changes user, preserving database authentication');
+
+	# Run the pipeline with a client that stops after writing the header.
+	local *main::backquote_logged = sub { return `$_[0]`; };
+	local $main::text{'backup_err'} = 'Database backup failed';
+	$main::config{'mysqldump'} =
+		q{sh -c 'echo "-- MySQL dump"; echo "dump error" >&2; exit 2'};
+	is(main::backup_database('testdb', $file, 0, 0), "dump error\n",
+	   'a failed dump returns its error even when the writer succeeds');
+	$main::config{'mysqldump'} = q{sh -c 'echo "-- MySQL dump"; exit 2'};
+	is(main::backup_database('testdb', $file, 0, 0), 'Database backup failed',
+	   'a failed dump without error output returns a generic error');
+	$main::config{'mysqldump'} = q{sh -c 'echo "-- MySQL dump"; echo warning >&2'};
+	is(main::backup_database('testdb', $file, 0, 0), undef,
+	   'a warning alone does not fail a successful dump');
 };
 
 subtest 'backup CGI enforces restrictions before saving or running' => sub {
@@ -419,7 +437,7 @@ subtest 'backup CGI enforces restrictions before saving or running' => sub {
 	# Stub external Webmin services while running the real validation code.
 	local $INC{'./mysql-lib.pl'} = 1;
 	local %main::text = map { $_ => $_ } qw(backup_epath backup_eunder
-		backup_eparameters backup_esave);
+		backup_eparameters backup_esave backup_etables);
 	local *main::ReadParse = sub { };
 	local *main::error_setup = sub { };
 	local *main::error = sub { die "$_[0]\n"; };
@@ -460,6 +478,13 @@ subtest 'backup CGI enforces restrictions before saving or running' => sub {
 		  { before => 'id' }, 'VALIDATED' ],
 		[ 'valid root backup without cron access', 'root', '/',
 		  {}, 'VALIDATED' ],
+		# An empty selection would back up every table.
+		[ 'backup with no selected tables', 'root', '/',
+		  { tables_def => 0 }, 'backup_etables' ],
+		[ 'saving no selected tables', 'root', '/',
+		  { save => 1, tables_def => 0 }, 'backup_etables', '' ],
+		[ 'saving selected tables', 'root', '/',
+		  { save => 1, tables_def => 0, tables => "t1\0t2" }, 'SAVED', '' ],
 		) {
 		# A sixth field, if given, replaces the user's database login.
 		my ($name, $user, $path, $input, $expected, $login) = @$case;

@@ -195,6 +195,39 @@ subtest 'directory redirect behind a proxy' => sub {
 	     'no backend-only prefix');
 };
 
+subtest 'theme changes on a reused connection' => sub {
+	no warnings 'once';
+	my $root = File::Temp::tempdir(CLEANUP => 1);
+	local @miniserv::roots = ($root);
+	local %miniserv::config = ( session => 1, agents_nosession => '^Other$',
+		preroot => 'default', preroot_alex => 'old' );
+	local %miniserv::users = ( alex => 'x' );
+	local $miniserv::sidname = 'sid';
+	local *miniserv::DEBUG;
+	open(miniserv::DEBUG, '>', \my $debug) or die $!;
+	for my $name (qw(old default new overlay), '') {
+		mkdir("$root/$name") or die $! if $name;
+		open(my $css, '>', "$root/$name/style.css") or die $!;
+		print $css $name || 'legacy';
+		close($css);
+		}
+
+	# The same worker gets the current theme with each successful reply.
+	my $replies = "2 alex new\n2 alex new overlay\n2 alex \n2 alex\n";
+	local ($miniserv::PASSOUTr, $miniserv::PASSINw);
+	open($miniserv::PASSOUTr, '<', \$replies) or die $!;
+	open($miniserv::PASSINw, '>', \my $requests) or die $!;
+	for my $expected (qw(new overlay legacy default)) {
+		local *miniserv::SOCK;
+		pipe(miniserv::SOCK, my $writer) or die $!;
+		print $writer "GET /style.css HTTP/1.0\r\nCookie: sid=abc\r\n\r\n";
+		close($writer);
+		local @written;
+		miniserv::handle_request('192.0.2.1', '192.0.2.2', 0);
+		is($written[-1], $expected, "served the $expected stylesheet");
+		}
+};
+
 # simplify_path — security-critical path canonicalization
 subtest 'simplify_path' => sub {
 	my $bogus;

@@ -26,6 +26,8 @@
 	--radius-panel: 14px;
 	--panel-gutter: 10px;
 	--control-height: 32px;
+	/* Space above and below each form row, and around a part's rows */
+	--form-row-pad: 6px;
 	/* Shared gap around the menu and between cards, buttons and blocks.
 	 * Light surfaces use a slightly tighter gap than dark surfaces.
 	 * The page bottom keeps scroll room under the last element. */
@@ -1319,10 +1321,16 @@ table.header:has(+ .ui_post_header) {
 		&:last-child { padding-inline-end: var(--row-inset); }
 	}
 	& > tbody > tr.ui_table_body > td {
-		padding: calc(var(--row-inset) - (1lh - 1cap) / 2) var(--row-inset);
+		--part-pad-y: calc(var(--row-inset) - (1lh - 1cap) / 2);
+		padding: var(--part-pad-y) var(--row-inset);
+		/* Form rows end as far from the part's lines as from each other. */
+		&:has(> table > tbody > tr.ui_form_field) {
+			--part-pad-y: var(--form-row-pad);
+		}
 		&:has(> table > tbody > tr.ui_form_field:only-child > .ui_form_value:only-child
 			:is(table.ui_columns, details.ui_hidden_table_start, textarea)) {
-			padding: var(--panel-gutter);
+			--part-pad-y: var(--panel-gutter);
+			padding-inline: var(--panel-gutter);
 		}
 	}
 	& > tbody > tr.ui_table_body > td > table > tbody > tr.ui_form_field {
@@ -1337,6 +1345,9 @@ table.header:has(+ .ui_post_header) {
 .page-panel details.ui_hidden_table_start:not(table *, details *, .ui_page *) > table {
 	--part-pad-y: calc(var(--row-inset) - (1lh - 1cap) / 2);
 	padding: var(--part-pad-y) var(--row-inset);
+	&:has(> tbody > tr.ui_form_field) {
+		--part-pad-y: var(--form-row-pad);
+	}
 	&:has(> tbody > tr.ui_form_field:only-child > .ui_form_value:only-child
 		:is(table.ui_columns, details.ui_hidden_table_start, textarea)) {
 		--part-pad-y: var(--panel-gutter);
@@ -1352,21 +1363,21 @@ table.header:has(+ .ui_post_header) {
 	padding: calc(var(--panel-pad-x) - var(--row-inset));
 }
 /* The last open part counts the panel's bottom gutter as part of its own
- * bottom gap. */
+ * bottom gap. Form rows need less than the gutter, so they give some back. */
 .page-panel form.ui_form > div:not([class]):last-child > details[open].ui_hidden_table_start:not(table *, details *, .ui_page *) {
 	margin-bottom: var(--card-gap);
-	& > table { padding-bottom: calc(var(--part-pad-y) - var(--panel-gutter)); }
+	& > table {
+		padding-bottom: max(0px, var(--part-pad-y) - var(--panel-gutter));
+		margin-bottom: min(0px, var(--part-pad-y) - var(--panel-gutter));
+	}
 }
 /* A part that ends the panel does the same, so the gap under its rows
  * matches the gap above them. */
 .page-panel > table.shrinkwrapper:nth-last-child(1 of :not(script, style, p:empty)) {
 	margin-bottom: var(--card-gap);
 	& > tbody > tr > td > table.ui_table > tbody > tr.ui_table_body:last-child > td {
-		padding-bottom: calc(var(--row-inset) - (1lh - 1cap) / 2 - var(--panel-gutter));
-		&:has(> table > tbody > tr.ui_form_field:only-child > .ui_form_value:only-child
-			:is(table.ui_columns, details.ui_hidden_table_start, textarea)) {
-			padding-bottom: 0;
-		}
+		padding-bottom: max(0px, var(--part-pad-y) - var(--panel-gutter));
+		& > table { margin-bottom: min(0px, var(--part-pad-y) - var(--panel-gutter)); }
 	}
 }
 /* Buttons right after such parts end the form under a line of their own */
@@ -1377,8 +1388,11 @@ table.header:has(+ .ui_post_header) {
 	padding: var(--card-gap) var(--panel-gutter) 0;
 	border-top: 1px solid var(--border-color-light);
 }
-/* A final button row already leaves space below the controls. Webmin can
- * append scripts and an empty paragraph after the form. */
+/* Final forms and widget groups need the same bottom gap as cards. */
+.page-panel > :is(form.ui_form, .ui_page):nth-last-child(1 of :not(script, style, p:empty)) {
+	margin-bottom: var(--card-gap);
+}
+/* A final button row already leaves space below the controls. */
 .page-panel:has(> form.ui_form:nth-last-child(1 of :not(script, style, p:empty)) > table.ui_form_end_buttons:last-child) {
 	padding-bottom: 0;
 }
@@ -1642,7 +1656,7 @@ tbody:has(> tr.ui_form_field) {
 	display: grid;
 	grid-template-columns: subgrid;
 	align-items: baseline;
-	padding-block: 9px;
+	padding-block: var(--form-row-pad);
 }
 
 /* Tall editors can put their baseline at the bottom of the control. */

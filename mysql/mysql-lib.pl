@@ -1263,18 +1263,18 @@ return 1 if (!defined($group));
 return &set_ownership_permissions($st[4], $group, 0640, $file);
 }
 
-# execute_sql_file(database, file, [user, pass], [unix-user])
+# execute_sql_file(database, file, [user, pass], [unix-user], [charset])
 # Executes some file of SQL commands, and returns the exit status and output
 sub execute_sql_file
 {
-my ($db, $file, $user, $pass, $unixuser) = @_;
+my ($db, $file, $user, $pass, $unixuser, $charset) = @_;
 if (&is_readonly_mode()) {
 	return (0, undef);
 	}
 -r $file || return (1, "$file does not exist");
 my $authstr = &make_authstr($user, $pass);
-my $cs = $sql_charset ? "--default-character-set=".quotemeta($sql_charset)
-			 : "";
+$charset ||= $sql_charset;
+my $cs = $charset ? "--default-character-set=".quotemeta($charset) : "";
 my $sandbox = &supports_sandbox_flag();
 my $sb = $sandbox ? "--sandbox" : "";
 my $init = $sandbox && $disable_session_binlog ?
@@ -2045,15 +2045,14 @@ if ($user && $user ne "root") {
 	}
 &set_authstr_env();
 # Prevent database and table names from being parsed as dump options.
-my $cmd = "$config{'mysqldump'} $authstr $dropsql $singlesql $forcesql $quicksql $parameterssql $wheresql $charsetsql $compatiblesql $quotingsql $routinessql $eventssql $gtidsql -- ".quotemeta($db)." $tablessql | $writer";
-if (&shell_is_bash()) {
-	# Propagate dump-client failures through the output pipeline.
-	$cmd = "set -o pipefail ; $cmd";
-	}
-my $out = &backquote_logged("($cmd) 2>&1");
-if ($? || !-s $file || $out =~ /Aborted\s+connection|max_allowed_packet/i) {
+my $cmd = "$config{'mysqldump'} $authstr $dropsql $singlesql $forcesql $quicksql $parameterssql $wheresql $charsetsql $compatiblesql $quotingsql $routinessql $eventssql $gtidsql -- ".quotemeta($db)." $tablessql";
+# The pipeline status only reflects the writer, so flag dump failures on stderr.
+my $out = &backquote_logged(
+	"( ($cmd || echo WEBMIN_DUMP_FAILED >&2) | $writer ) 2>&1");
+my $failed = $out =~ s/WEBMIN_DUMP_FAILED\n//;
+if ($failed || $? || !-s $file || $out =~ /Aborted\s+connection|max_allowed_packet/i) {
 	# Return errors for command failures, empty output, or partial dumps.
-	return $out;
+	return $out || $text{'backup_err'};
 	}
 return undef;
 }

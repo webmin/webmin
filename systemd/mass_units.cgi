@@ -14,8 +14,9 @@ my @sel = split(/\0/, $in{'d'});
 @sel || error($text{'mass_enone'});
 
 # Work out whether selections target system or user managers.
-my $user_scope = $in{'scope'} eq 'user' ? 1 : 0;
-my $users_scope = $in{'scope'} eq 'users' ? 1 : 0;
+my $scope = $in{'scope'} || '';
+my $user_scope = $scope eq 'user' ? 1 : 0;
+my $users_scope = $scope eq 'users' ? 1 : 0;
 my $unituser = clean_unit_value($in{'unituser'});
 if ($user_scope) {
 	get_user_details($unituser) ||

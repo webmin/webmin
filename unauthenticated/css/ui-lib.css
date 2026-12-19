@@ -1698,6 +1698,64 @@ a.ui_list_link:hover { color: var(--ui-accent) !important; }
 
 /* ---- Search box ---- */
 
+.ui_file_search .ui_cluster > form:has(> select[name="file"] + .ui_submit, > .ui_search) {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	column-gap: 0;
+	min-width: 0;
+}
+.ui_file_search :is(.ui_search, select[name="file"]) { min-width: 0; }
+.ui_file_search select[name="file"]:has(+ .ui_submit),
+.ui_file_search .ui_search_input {
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+.ui_file_search :is(.ui_search, select[name="file"]) + .ui_submit {
+	margin-block: 0;
+	margin-inline-start: -1px;
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+}
+.ui_file_search :is(.ui_search, select[name="file"]):focus-within,
+.ui_file_search .ui_submit:focus-visible {
+	z-index: 1;
+}
+.ui_file_matches:empty { display: none; }
+.ui_file_matches {
+	display: grid;
+	grid-template-columns: fit-content(35%) 1fr;
+	column-gap: 1em;
+	max-height: 14em;
+	overflow: auto;
+	overflow-wrap: anywhere;
+	border: 1px solid var(--ui-border-strong);
+	border-radius: var(--radius-sm, 6px);
+	background: var(--ui-surface);
+}
+.ui_file_matches > * {
+	grid-column: 1 / -1;
+	padding: 5px 9px;
+}
+.ui_file_matches > * + * {
+	border-top: 1px solid var(--ui-border-soft);
+}
+.ui_file_matches a {
+	display: grid;
+	grid-template-columns: subgrid;
+	font-family: var(--font-family-mono, monospace);
+}
+.ui_file_matches a span {
+	color: var(--ui-fg);
+	white-space: pre-wrap;
+}
+.ui_file_matches a:hover, .ui_file_matches a:focus {
+	background: var(--ui-accent-soft);
+	text-decoration: none;
+}
+@media (max-width: 540px) {
+	.ui_file_matches { grid-template-columns: 1fr; }
+}
 .ui_search {
 	position: relative;
 	display: inline-flex;

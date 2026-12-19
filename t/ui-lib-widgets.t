@@ -384,6 +384,11 @@ main::ui_columns_end();
 like(main::ui_search({ 'name' => 'q', 'filter' => '#rows' }),
 	qr/data-ui-filter="#rows"/, 'search filter selector emitted');
 
+# Themes opt in to the file search widget.
+is(main::ui_file_search('find.cgi'), '', 'no search form without theme support');
+like(main::ui_textarea('data', 'example', 24, 100), qr/^<textarea\b/,
+	'the editor textarea still renders on its own');
+
 # A disabled search cannot offer an active clear action.
 {
 	my $opts = { 'name' => 'q', 'value' => 'service',
