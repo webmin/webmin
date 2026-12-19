@@ -485,6 +485,7 @@ elsif (!$old && defined($dir)) {
 		$lref = &read_file_lines($file);
 		$sect->{'line'} = $sect->{'eline'} = scalar(@$lref);
 		$sect->{'file'} = $file;
+		$sect->{'local'} = 1;
 		splice(@$lref, $sect->{'eline'}, 0, "[$sect->{'name'}]");
 		splice(@$lref, $sect->{'eline'}+1, 0, @dirlines);
 		$dir->{'line'} = $sect->{'eline'}+1;

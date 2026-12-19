@@ -98,7 +98,13 @@ else {
 
 	# Split and validate log file paths
 	my @logpaths = grep { /\S/ } split(/\r?\n/, $in{'logpath'});
-	@logpaths || &error($text{'jail_elogpaths'});
+	if (!@logpaths) {
+		# Clearing an override exposes the next jail setting before DEFAULT.
+		my (undef, $fallback) = &find_value("backend", $jail);
+		my ($def) = grep { $_->{'name'} eq 'DEFAULT' } @jails;
+		my $backend = $in{'backend'} || $fallback || &find_value("backend", $def);
+		$backend eq "systemd" || &error($text{'jail_elogpaths'});
+		}
 	foreach my $l (@logpaths) {
 		$l =~ s/^\s*//;
 		$l =~ s/\s*$//;
