@@ -24,4 +24,18 @@ return ui_tag('span', $warning,
 	{ class => 'not-secure', title => $description });
 }
 
+# get_login_banner_url(page)
+# Returns the URL to substitute for LOGINURL in the pre-login banner. Only a
+# local path is accepted, and the result is HTML-escaped
+sub get_login_banner_url
+{
+my ($url) = @_;
+# Browsers strip tabs and newlines from URLs, so /<tab>/host would be read
+# as //host. Reject control characters as well as // and /\
+$url = &get_webprefix()."/" if ($url !~ /^\/(?![\/\\])/ ||
+				 $url =~ /[\000-\037\177]/);
+$url = &filter_javascript($url);
+return &html_escape($url);
+}
+
 1;

@@ -32,8 +32,7 @@ if ($gconfig{'loginbanner'} && $ENV{'HTTP_COOKIE'} !~ /banner=1/ &&
 	# Show pre-login HTML page
 	print "Set-Cookie: banner=1; path=/\r\n";
 	&PrintHeader();
-	$url = $in{'page'};
-	$url = &filter_javascript($url);
+	$url = &get_login_banner_url($in{'page'});
 	open(BANNER, "<$gconfig{'loginbanner'}");
 	while(<BANNER>) {
 		s/LOGINURL/$url/g;
