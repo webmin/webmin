@@ -247,7 +247,14 @@ if ($rand1 eq $rand2) {
 
 # Check if we can call sudo
 if ($config{'sudo'} && &has_command("sudo")) {
-	$use_sudo = 1;
+	if ($config{'pam_conv'}) {
+		push(@startup_msg, "Sudo authentication is not compatible ".
+				   "with full PAM conversations");
+		}
+	else {
+		push(@startup_msg, "Sudo authentication enabled");
+		$use_sudo = 1;
+		}
 	}
 
 # Change dir to the server root
