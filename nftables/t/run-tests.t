@@ -553,6 +553,14 @@ is_deeply($cloudmin_custom->{sets}->{profile_virtualization_tcp_ports}->{element
 }
 is($profile_table->{chains}->{forward}->{policy}, 'drop',
    'Virtualmin retains its existing forwarding policy');
+is_deeply([sort map { $_->{text} } grep { $_->{chain} eq 'forward' }
+           @{$profile_table->{rules}}],
+          ['iifname "podman0" accept',
+           'oifname "podman0" ct state established,related accept'],
+   'Virtualmin allows outbound Podman traffic and replies on the default bridge');
+my $web_profile = create_profile_ruleset('profile_web', 'web', '*');
+ok(!grep({ $_->{chain} eq 'forward' } @{$web_profile->{rules}}),
+   'the web server profile still blocks forwarding');
 
 # The saved configuration is the system's own nftables file, so re-writing
 # it must not discard anything the module does not model
