@@ -3901,9 +3901,11 @@ foreach my $rule (@special_rules) {
 
 # Match by name so the profile can load before Podman creates the bridge.
 if (my $bridge = $profile->{'outbound_bridge'}) {
-	add_profile_rule($table, 'forward', qq(iifname "$bridge" accept));
+	# An established connection may have started outside the bridge.
 	add_profile_rule($table, 'forward',
-		qq(oifname "$bridge" ct state established,related accept));
+		qq(iifname "$bridge" ct direction original ct state new,established,related accept));
+	add_profile_rule($table, 'forward',
+		qq(oifname "$bridge" ct direction reply ct state established,related accept));
 	}
 
 # Guest DNS and DHCP reach the host only through the profile's bridges.

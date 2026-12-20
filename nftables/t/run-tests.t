@@ -555,9 +555,9 @@ is($profile_table->{chains}->{forward}->{policy}, 'drop',
    'Virtualmin retains its existing forwarding policy');
 is_deeply([sort map { $_->{text} } grep { $_->{chain} eq 'forward' }
            @{$profile_table->{rules}}],
-          ['iifname "podman0" accept',
-           'oifname "podman0" ct state established,related accept'],
-   'Virtualmin allows outbound Podman traffic and replies on the default bridge');
+          ['iifname "podman0" ct direction original ct state new,established,related accept',
+           'oifname "podman0" ct direction reply ct state established,related accept'],
+   'Virtualmin allows only tracked connections from the Podman bridge and their replies');
 my $web_profile = create_profile_ruleset('profile_web', 'web', '*');
 ok(!grep({ $_->{chain} eq 'forward' } @{$web_profile->{rules}}),
    'the web server profile still blocks forwarding');
