@@ -290,7 +290,8 @@ if ($letsencrypt_cmd) {
 	if ($account_email && $account_email =~ /[<(]/ &&
 	    &foreign_check("mailboxes")) {
 		&foreign_require("mailboxes");
-		$account_email = join(",", &mailboxes::address_parts($account_email));
+		$account_email = join(",", &mailboxes::address_parts($account_email)) ||
+				 $account_email;
 		}
 
 	my $temp = &transname();
