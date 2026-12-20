@@ -301,15 +301,18 @@ elsif ($config{'logtrust'}) {
 	$loghost = $headerhost || $loghost;
 	}
 
-if (defined($header{'host'})) {
-	if ($header{'host'} =~ /^\[(.+)\]:([0-9]+)$/) {
+if (defined($header{'host'}) && $header{'host'} ne '') {
+	if ($header{'host'} =~ /^\[(\S+)\]:([0-9]+)$/) {
 		($host, $port) = ($1, $2);
 		}
-	elsif ($header{'host'} =~ /^([^:]+):([0-9]+)$/) {
+	elsif ($header{'host'} =~ /^([^:\s]+):([0-9]+)$/) {
 		($host, $port) = ($1, $2);
+		}
+	elsif ($host =~ /^\S+$/) {
+		$host = $header{'host'};
 		}
 	else {
-		$host = $header{'host'};
+		&http_error(400, "Invalid HTTP hostname");
 		}
 	if ($config{'musthost'} && $host ne $config{'musthost'} &&
 	    !$config{'musthost_redirect'}) {
