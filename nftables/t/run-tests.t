@@ -551,15 +551,12 @@ is_deeply($cloudmin_custom->{sets}->{profile_virtualization_tcp_ports}->{element
     is(profile_table_name('cloudmin'), 'webmin_profile_virtualization_1',
        'Cloudmin setup avoids colliding with an existing profile table');
 }
-is($profile_table->{chains}->{forward}->{policy}, 'drop',
-   'Virtualmin retains its existing forwarding policy');
-is_deeply([sort map { $_->{text} } grep { $_->{chain} eq 'forward' }
-           @{$profile_table->{rules}}],
-          ['iifname "podman0" ct direction original ct state new,established,related accept',
-           'oifname "podman0" ct direction reply ct state established,related accept'],
-   'Virtualmin allows only tracked connections from the Podman bridge and their replies');
+is_deeply([sort keys %{$profile_table->{chains}}], [qw(input output)],
+   'Virtualmin leaves forwarding to other network managers');
+is($profile_table->{chains}->{input}->{policy}, 'drop',
+   'Virtualmin still blocks unlisted host services');
 my $web_profile = create_profile_ruleset('profile_web', 'web', '*');
-ok(!grep({ $_->{chain} eq 'forward' } @{$web_profile->{rules}}),
+is($web_profile->{chains}->{forward}->{policy}, 'drop',
    'the web server profile still blocks forwarding');
 
 # The saved configuration is the system's own nftables file, so re-writing

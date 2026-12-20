@@ -2982,9 +2982,7 @@ return (
 		'id' => 'virtualmin',
 		'name' => text('setup_profile_virtualmin'),
 		'desc' => text('setup_profile_virtualmin_desc'),
-		'outbound_bridge' => 'podman0',
 		'input' => 'drop',
-		'forward' => 'drop',
 		'output' => 'accept',
 		'services' => [
 			qw(ssh webmin dhcpv6 dns dot ftp http https imap imaps
@@ -3897,15 +3895,6 @@ foreach my $id (map { $_->{'id'} } @services) {
 add_profile_port_set($table, $profile_id, \%ports);
 foreach my $rule (@special_rules) {
 	add_profile_rule($table, 'input', $rule);
-	}
-
-# Match by name so the profile can load before Podman creates the bridge.
-if (my $bridge = $profile->{'outbound_bridge'}) {
-	# An established connection may have started outside the bridge.
-	add_profile_rule($table, 'forward',
-		qq(iifname "$bridge" ct direction original ct state new,established,related accept));
-	add_profile_rule($table, 'forward',
-		qq(oifname "$bridge" ct direction reply ct state established,related accept));
 	}
 
 # Guest DNS and DHCP reach the host only through the profile's bridges.
