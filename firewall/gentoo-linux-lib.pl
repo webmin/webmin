@@ -11,7 +11,7 @@ if (!-r "/etc/init.d/ip${ipvx}tables") {
 return undef;
 }
 
-local %iptconf;
+my %iptconf;
 &read_env_file("/etc/conf.d/ip${ipvx}tables", \%iptconf);
 $ip6tables_save_file = $iptconf{'ip6tables_SAVE'};
 $iptables_save_file = $iptconf{'iptables_SAVE'};
@@ -20,7 +20,7 @@ $iptables_save_file = $iptconf{'iptables_SAVE'};
 # Applies the current iptables configuration from the save file
 sub apply_iptables
 {
-local $out = &backquote_logged("cd / ; /etc/init.d/ip${ipvx}tables reload 2>&1");
+my $out = &backquote_logged("cd / ; /etc/init.d/ip${ipvx}tables reload 2>&1");
 return $? ? "<pre>$out</pre>" : undef;
 }
 

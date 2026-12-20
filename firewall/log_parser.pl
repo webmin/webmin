@@ -7,7 +7,7 @@ do 'firewall-lib.pl';
 # Converts logged information from this module into human-readable form
 sub parse_webmin_log
 {
-local ($user, $script, $action, $type, $object, $p) = @_;
+my ($user, $script, $action, $type, $object, $p) = @_;
 if ($type eq "rule") {
 	return &text("log_${action}_rule", "<tt>$p->{'chain'}</tt>",
 					   "<tt>$p->{'table'}</tt>");

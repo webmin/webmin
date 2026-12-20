@@ -54,11 +54,11 @@ return ($minfo{'cloneof'} || $module_name) =~ /6$/ ? 6 : 4;
 #  COMMIT
 sub get_iptables_save
 {
-local ($file) = @_;
-local (@rv, $table, %got);
-local $lnum = 0;
+my ($file) = @_;
+my (@rv, $table, %got);
+my $lnum = 0;
 
-local $direct = "ip${ipvx}tables-save 2>/dev/null |";
+my $direct = "ip${ipvx}tables-save 2>/dev/null |";
 if (!$file) {
 	# Use default file
 	$file = $config{"direct${ipvx}"} ? $direct : "<".$ipvx_save;
@@ -68,10 +68,10 @@ elsif ($file eq "direct") {
 	$file = $direct;
 	}
 open(FILE, $file);
-local $cmt;
+my $cmt;
 LINE:
 while(<FILE>) {
-        local $read_comment;
+        my $read_comment;
         s/\r|\n//g;
         # regex to filter out chains not managed by firewall, i.e. fail2ban
         if ($config{"direct${ipvx}"} && $config{'filter_chain'}) {
@@ -107,7 +107,7 @@ while(<FILE>) {
 		}
 	elsif (/^(\[[^\]]*\]\s+)?-(A|I)\s+(\S+)(.*)/) {
 		# Rule definition
-		local $rule = { 'line' => $lnum,
+		my $rule = { 'line' => $lnum,
 				'eline' => $lnum,
 				'index' => scalar(@{$table->{'rules'}}),
 				'cmt' => $cmt,
@@ -122,7 +122,7 @@ while(<FILE>) {
 
 		# Parse arguments
 		foreach $a (@known_args) {
-			local @vl;
+			my @vl;
 			while($rule->{'args'} =~
 			       s/\s+(!?)\s*($a)\s+(!?)\s*("[^"]*")(\s+|$)/ / ||
 			      $rule->{'args'} =~
@@ -133,7 +133,8 @@ while(<FILE>) {
 			       s/\s+(!?)\s*($a)()(\s+|$)/ /) {
 				push(@vl, [ $1 || $3, &split_quoted_string($4) ]);
 				}
-			local ($aa = $a); $aa =~ s/^-+//;
+			my $aa = $a;
+			$aa =~ s/^-+//;
 			if ($a eq '-m') {
 				$rule->{$aa} = \@vl if (@vl);
 				}
@@ -154,7 +155,7 @@ while(<FILE>) {
 	}
 close(FILE);
 @rv = sort { $a->{'name'} cmp $b->{'name'} } @rv;
-local $i;
+my $i;
 map { $_->{'index'} = $i++ } @rv;
 return @rv;
 }
@@ -163,7 +164,7 @@ return @rv;
 # Updates an existing IPtable in the save file
 sub save_table
 {
-local $lref;
+my $lref;
 if ($config{"direct${ipvx}"}) {
 	# Read in the current iptables-save output
 	$lref = &read_file_lines("ip${ipvx}tables-save 2>/dev/null |", 1);
@@ -172,13 +173,13 @@ else {
 	# Updating the save file
 	$lref = &read_file_lines($ipvx_save);
 	}
-local @lines = ( "*$_[0]->{'name'}" );
-local ($d, $r);
+my @lines = ( "*$_[0]->{'name'}" );
+my ($d, $r);
 foreach $d (keys %{$_[0]->{'defaults'}}) {
 	push(@lines, ":$d $_[0]->{'defaults'}->{$d} [0:0]");
 	}
 foreach $r (@{$_[0]->{'rules'}}) {
-	local $line = "";
+	my $line = "";
 	$line = "# $r->{'cmt'}\n" if ($r->{'cmt'});
 	$line .= &make_rule_command($r);
 	push(@lines, $line);
@@ -320,16 +321,16 @@ else {
 # Create (if necessary) the Webmin iptables init script
 sub create_webmin_init
 {
-local $res = &iptables_restore_command();
-local $ipt = &has_command("ip${ipvx}tables");
-local $out = &backquote_command("$res -h 2>&1 </dev/null");
+my $res = &iptables_restore_command();
+my $ipt = &has_command("ip${ipvx}tables");
+my $out = &backquote_command("$res -h 2>&1 </dev/null");
 if ($out =~ /\s+-w\s+/) {
 	# Supports the wait flag, in case two instances are run at once
 	$res .= " -w";
 	$ipt .= " -w";
 	}
-local $start = "$res <$ipvx_save";
-local $stop = "$ipt -t filter -F\n".
+my $start = "$res <$ipvx_save";
+my $stop = "$ipt -t filter -F\n".
 	      "$ipt -t nat -F\n".
 	      "$ipt -t mangle -F\n".
 	      "$ipt -t filter -P INPUT ACCEPT\n".
@@ -349,8 +350,8 @@ local $stop = "$ipt -t filter -F\n".
 # interface_choice(name, value)
 sub interface_choice
 {
-local ($name, $value) = @_;
-local @ifaces;
+my ($name, $value) = @_;
+my @ifaces;
 if (&foreign_check("net")) {
 	&foreign_require("net", "net-lib.pl");
 	return &net::interface_choice($name, $value, undef, 0, 1);
@@ -389,7 +390,7 @@ sub by_string_for_iptables
 
 sub missing_firewall_commands
 {
-local $c;
+my $c;
 foreach $c ("ip${ipvx}tables", "ip${ipvx}tables-restore", "ip${ipvx}tables-save") {
 	return $c if (!&has_command($c));
 	}
@@ -406,8 +407,8 @@ return &has_command("ip${ipvx}tables-restore") ||
 # Activates the current firewall rules, and returns any error
 sub iptables_restore
 {
-local $rcmd = &iptables_restore_command();
-local $out = &backquote_logged("cd / && $rcmd <$ipvx_save 2>&1");
+my $rcmd = &iptables_restore_command();
+my $out = &backquote_logged("cd / && $rcmd <$ipvx_save 2>&1");
 return $? ? "<pre>$out</pre>" : undef;
 }
 
@@ -421,8 +422,8 @@ return &has_command("ip${ipvx}tables-save") ||
 # Saves the active firewall rules, and returns any error
 sub iptables_save
 {
-local $scmd = &iptables_save_command();
-local $out = &backquote_logged("cd / && $scmd >$ipvx_save 2>&1");
+my $scmd = &iptables_save_command();
+my $out = &backquote_logged("cd / && $scmd >$ipvx_save 2>&1");
 return $? ? "<pre>$out</pre>" : undef;
 }
 
@@ -439,7 +440,7 @@ return 1 if (!$access{'jumps'});
 if (!%can_jumps_cache) {
 	%can_jumps_cache = map { lc($_), 1 } split(/\s+/, $access{'jumps'});
 	}
-local $j = ref($_[0]) ? $_[0]->{'j'}->[1] : $_[0];
+my $j = ref($_[0]) ? $_[0]->{'j'}->[1] : $_[0];
 # Some saved rules specify their target in the additional parameters.
 return 0 if (ref($_[0]) && &args_set_target($_[0]->{'args'}));
 return 1 if (!$j);	# always allow 'do nothing'
@@ -546,7 +547,7 @@ if ($config{'after_cmd'}) {
 sub run_before_apply_command
 {
 if ($config{'before_apply_cmd'}) {
-	local $out = &backquote_logged("($config{'before_apply_cmd'}) </dev/null 2>&1");
+	my $out = &backquote_logged("($config{'before_apply_cmd'}) </dev/null 2>&1");
 	return $out if ($?);
 	}
 return undef;
@@ -566,9 +567,9 @@ if ($config{'after_apply_cmd'}) {
 # message if anything fails
 sub apply_configuration
 {
-local $err = &run_before_apply_command();
+my $err = &run_before_apply_command();
 return $err if ($err);
-local @oldlive = &get_iptables_save("direct");
+my @oldlive = &get_iptables_save("direct");
 if (defined(&apply_iptables)) {
 	# Call distro's apply command
 	$err = &apply_iptables();
@@ -580,7 +581,7 @@ else {
 return $err if ($err);
 if (!$config{"direct${ipvx}"}) {
 	# Put back fail2ban rules
-	local @newlive = &get_iptables_save("direct");
+	my @newlive = &get_iptables_save("direct");
 	&merge_fail2ban_rules(\@oldlive, \@newlive);
 	}
 &run_after_apply_command();
@@ -591,24 +592,24 @@ return undef;
 # If there were fail2ban rules before applying but not after, re-create them
 sub merge_fail2ban_rules
 {
-local ($oldlive, $newlive) = @_;
+my ($oldlive, $newlive) = @_;
 
 # Get old and new filter table
-local ($oldfilter) = grep { $_->{'name'} eq 'filter' } @$oldlive;
-local ($newfilter) = grep { $_->{'name'} eq 'filter' } @$newlive;
+my ($oldfilter) = grep { $_->{'name'} eq 'filter' } @$oldlive;
+my ($newfilter) = grep { $_->{'name'} eq 'filter' } @$newlive;
 return if (!$oldfilter || !$newfilter);
-local $oldrules = $oldfilter->{'rules'};
-local $newrules = $newfilter->{'rules'};
+my $oldrules = $oldfilter->{'rules'};
+my $newrules = $newfilter->{'rules'};
 
 # Get all old fail2ban chain rules and inputs that jump to them
-local @oldrules = grep { $_->{'chain'} =~ /^f2b-/ } @$oldrules;
+my @oldrules = grep { $_->{'chain'} =~ /^f2b-/ } @$oldrules;
 return if (!@oldrules);
-local @oldjumps = grep { $_->{'chain'} eq 'INPUT' &&
+my @oldjumps = grep { $_->{'chain'} eq 'INPUT' &&
 			 $_->{'j'}->[1] =~ /^f2b-/ } @$oldrules;
 
 # Get all new fail2ban chain rules and inputs that jump to them
-local @newrules = grep { $_->{'chain'} =~ /^f2b-/ } @$newrules;
-local @newjumps = grep { $_->{'chain'} eq 'INPUT' &&
+my @newrules = grep { $_->{'chain'} =~ /^f2b-/ } @$newrules;
+my @newjumps = grep { $_->{'chain'} eq 'INPUT' &&
 			 $_->{'j'}->[1] =~ /^f2b-/ } @$newrules;
 
 # Re-create the chains
@@ -634,14 +635,14 @@ foreach my $j (@oldjumps) {
 sub list_cluster_servers
 {
 &foreign_require("servers", "servers-lib.pl");
-local %ids = map { $_, 1 } split(/\s+/, $config{'servers'});
+my %ids = map { $_, 1 } split(/\s+/, $config{'servers'});
 return grep { $ids{$_->{'id'}} } &servers::list_servers();
 }
 
 # add_cluster_server(&server)
 sub add_cluster_server
 {
-local @sids = split(/\s+/, $config{'servers'});
+my @sids = split(/\s+/, $config{'servers'});
 $config{'servers'} = join(" ", @sids, $_[0]->{'id'});
 &save_module_config();
 }
@@ -649,7 +650,7 @@ $config{'servers'} = join(" ", @sids, $_[0]->{'id'});
 # delete_cluster_server(&server)
 sub delete_cluster_server
 {
-local @sids = split(/\s+/, $config{'servers'});
+my @sids = split(/\s+/, $config{'servers'});
 $config{'servers'} = join(" ", grep { $_ != $_[0]->{'id'} } @sids);
 &save_module_config();
 }
@@ -666,8 +667,8 @@ sub copy_to_cluster
 {
 return if (!$config{'servers'});		# no servers defined
 return if (!$_[0] && $config{'cluster_mode'});	# only push out when applying
-local $s;
-local $ltemp;
+my $s;
+my $ltemp;
 if ($config{"direct${ipvx}"}) {
 	# Dump current configuration
 	$ltemp = &transname();
@@ -677,9 +678,9 @@ foreach $s (&list_cluster_servers()) {
 	&remote_foreign_require($s, $module_name);
 	if ($config{"direct${ipvx}"}) {
 		# Directly activate on remote server!
-		local $rtemp = &remote_write($s, $ltemp);
+		my $rtemp = &remote_write($s, $ltemp);
 		unlink($ltemp);
-		local $err = &remote_eval($s, $module_name,
+		my $err = &remote_eval($s, $module_name,
 		  "\$out = `ip${ipvx}tables-restore <$rtemp 2>&1`; [ \$out, \$? ]"); 
 		&remote_foreign_call($s, $module_name, "unlink_file", $rtemp);
 		&error(&text('apply_remote', $s->{'host'}, $err->[0]))
@@ -687,7 +688,7 @@ foreach $s (&list_cluster_servers()) {
 		}
 	else {
 		# Can just copy across save file
-		local $rfile = &remote_eval($s, $module_name,
+		my $rfile = &remote_eval($s, $module_name,
 					    "\$ip${ipvx}tables_save_file");
 		&remote_write($s, $ipvx_save, $rfile);
 		}
@@ -702,10 +703,10 @@ return undef if (!$config{'servers'});
 if ($config{'cluster_mode'}) {
 	&copy_to_cluster(1);
 	}
-local $s;
+my $s;
 foreach $s (&list_cluster_servers()) {
 	&remote_foreign_require($s->{'host'}, $module_name);
-	local $err = &remote_foreign_call(
+	my $err = &remote_foreign_call(
 		$s->{'host'}, $module_name, "apply_configuration");
 	if ($err) {
 		return &text('apply_remote', $s->{'host'}, $err);

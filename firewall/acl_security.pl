@@ -10,7 +10,7 @@ my ($o) = @_;
 
 # Show editable tables
 my $tables = "";
-foreach $t (@known_tables) {
+foreach my $t (@known_tables) {
 	$tables .= &ui_checkbox($t, 1, $text{'index_table_'.$t},
 				$o->{$t})."<br>\n";
 	}

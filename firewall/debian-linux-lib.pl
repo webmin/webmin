@@ -78,8 +78,8 @@ if ($debian_init_script) {
 	}
 elsif ($has_new_debian_iptables) {
 	# Check network interface config
-	local $pri = &get_primary_network_interface();
-	local ($debpri) = grep { $_->[0] eq $pri->{'fullname'} }
+	my $pri = &get_primary_network_interface();
+	my ($debpri) = grep { $_->[0] eq $pri->{'fullname'} }
 			       &net::get_interface_defs();
 	foreach my $o (@{$debpri->[3]}) {
 		if (($o->[0] eq "pre-up" || $o->[0] eq "post-up") &&
@@ -105,8 +105,8 @@ if ($debian_init_script) {
 	}
 elsif ($has_new_debian_iptables) {
 	# Add to network interface config
-	local $pri = &get_primary_network_interface();
-	local ($debpri) = grep { $_->[0] eq $pri->{'fullname'} }
+	my $pri = &get_primary_network_interface();
+	my ($debpri) = grep { $_->[0] eq $pri->{'fullname'} }
 			       &net::get_interface_defs();
 	if ($debpri && !&started_at_boot()) {
 		my ($name, $addrfam, $method, $options, $file,$line) = @$debpri;
@@ -129,8 +129,8 @@ if ($debian_init_script) {
 	}
 elsif ($has_new_debian_iptables) {
 	# Remove from network interface config
-	local $pri = &get_primary_network_interface();
-	local ($debpri) = grep { $_->[0] eq $pri->{'fullname'} }
+	my $pri = &get_primary_network_interface();
+	my ($debpri) = grep { $_->[0] eq $pri->{'fullname'} }
 			       &net::get_interface_defs();
 	@{$debpri->[3]} = grep {
 			($_->[0] ne "pre-up" && $_->[0] ne "post-up") ||
@@ -145,16 +145,16 @@ else {
 sub get_primary_network_interface
 {
 &foreign_require("net");
-local @boot = sort { $a->{'fullname'} cmp $b->{'fullname'} }
+my @boot = sort { $a->{'fullname'} cmp $b->{'fullname'} }
 		   &net::boot_interfaces();
-local $pri;
+my $pri;
 if ($config{'iface'}) {
 	($pri) = grep { $_->{'fullname'} eq $config{'iface'} } @boot;
 	}
-local ($eth) = grep { $_->{'fullname'} =~ /^eth\d+$/ } @boot;
-local ($ppp) = grep { $_->{'fullname'} =~ /^ppp\d+$/ } @boot;
-local ($venetn) = grep { $_->{'fullname'} =~ /^venet\d+:\d+$/ } @boot;
-local ($venet) = grep { $_->{'fullname'} =~ /^venet\d+$/ } @boot;
+my ($eth) = grep { $_->{'fullname'} =~ /^eth\d+$/ } @boot;
+my ($ppp) = grep { $_->{'fullname'} =~ /^ppp\d+$/ } @boot;
+my ($venetn) = grep { $_->{'fullname'} =~ /^venet\d+:\d+$/ } @boot;
+my ($venet) = grep { $_->{'fullname'} =~ /^venet\d+$/ } @boot;
 return $pri || $eth || $ppp || $venetn || $venet || $boot[0];
 }
 

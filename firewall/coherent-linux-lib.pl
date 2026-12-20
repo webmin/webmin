@@ -12,7 +12,7 @@ if (!-r $init_script) {
 	return &text('coherent_escript', "<tt>$init_script</tt>");
 	}
 if (!$config{'done_check_iptables'}) {
-	local $out = `$init_script status 2>&1`;
+	my $out = `$init_script status 2>&1`;
 	if ($out !~ /table:|INPUT|FORWARD|OUTPUT/) {
 		return &text('coherent_eoutput',
 			     "<tt>$init_script status</tt>");
@@ -30,7 +30,7 @@ $iptables_save_file = "/etc/sysconfig/iptables";
 # Applies the current iptables configuration from the save file
 sub apply_iptables
 {
-local $out = &backquote_logged("cd / ; $init_script restart 2>&1");
+my $out = &backquote_logged("cd / ; $init_script restart 2>&1");
 $out =~ s/\033[^m]+m//g;
 return $? || $out =~ /FAILED/ ? "<pre>$out</pre>" : undef;
 }

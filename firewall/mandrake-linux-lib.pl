@@ -9,7 +9,7 @@ if (!-r "/usr/libexec/ip${ipvx}tables.init") {
 	return &text("The iptabes service", "<tt>/usr/libexec/ip${ipvx}tables.init</tt>");
 	}
 if (!$config{'done_check_iptables'}) {
-	local $out = `/usr/libexec/ip${ipvx}tables.init status 2>&1`;
+	my $out = `/usr/libexec/ip${ipvx}tables.init status 2>&1`;
 	if ($out !~ /table:|INPUT|FORWARD|OUTPUT/) {
 		return &text('redhat_eoutput',
 			     "<tt>/usr/libexec/ip${ipvx}tables.init status</tt>");
@@ -27,7 +27,7 @@ $iptables_save_file = "/etc/sysconfig/iptables";
 # Applies the current iptables configuration from the save file
 #sub apply_iptables
 #{
-#local $out = &backquote_logged("cd / ; /etc/rc.d/init.d/iptables restart 2>&1");
+#my $out = &backquote_logged("cd / ; /etc/rc.d/init.d/iptables restart 2>&1");
 #$out =~ s/\033[^m]+m//g;
 #return $? || $out =~ /FAILED/ ? "<pre>$out</pre>" : undef;
 #}

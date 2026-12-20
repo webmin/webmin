@@ -15,7 +15,7 @@ return undef if ($gconfig{'os_type'} eq 'trustix-linux');
 return undef if ($gconfig{'os_type'} eq 'redhat-linux' &&
 		 $gconfig{'os_version'} > 10);
 if (!$config{'done_check_iptables'} && -r $init_script) {
-	local $out = &backquote_command("$init_script status 2>&1");
+	my $out = &backquote_command("$init_script status 2>&1");
 	if ($out !~ /table:|INPUT|FORWARD|OUTPUT|is\s+stopped|firewall\s+stopped/) {
 		return &text('redhat_eoutput',
 			     "<tt>$init_script status</tt>");
@@ -34,12 +34,12 @@ $iptables_save_file = "/etc/sysconfig/iptables";
 sub apply_iptables
 {
 if (-r $init_script) {
-	local $out = &backquote_logged("cd / ; $init_script restart 2>&1");
+	my $out = &backquote_logged("cd / ; $init_script restart 2>&1");
 	$out =~ s/\033[^m]+m//g;
 	return $? || $out =~ /FAILED/ ? "<pre>$out</pre>" : undef;
 	}
 else {
-	local $out = &backquote_logged("cd ; service ip${ipvx}tables restart 2>&1");
+	my $out = &backquote_logged("cd ; service ip${ipvx}tables restart 2>&1");
 	return $? || $out =~ /FAILED/ ? "<pre>$out</pre>" : undef;
 	}
 }

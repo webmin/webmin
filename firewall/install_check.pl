@@ -8,10 +8,11 @@ do 'firewall-lib.pl';
 # For mode 0, returns 1 if installed, 0 if not
 sub is_installed
 {
+my ($mode) = @_;
 return 0 if (&missing_firewall_commands());
-local $out = &backquote_command("iptables -n -t filter -L OUTPUT 2>&1");
+my $out = &backquote_command("iptables -n -t filter -L OUTPUT 2>&1");
 return 0 if ($?);
-if ($_[0]) {
+if ($mode) {
 	# Check if init script is setup
 	if (!$config{'direct'} &&
 	    (defined(&check_iptables) && &check_iptables() ||
