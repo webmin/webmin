@@ -286,7 +286,13 @@ if ($acme_settings->{'before'}) {
 
 my @rv;
 if ($letsencrypt_cmd) {
-	# Call the native Let's Encrypt client
+	# Certbot splits on commas, even inside a quoted sender name.
+	if ($account_email && $account_email =~ /[<(]/ &&
+	    &foreign_check("mailboxes")) {
+		&foreign_require("mailboxes");
+		$account_email = join(",", &mailboxes::address_parts($account_email));
+		}
+
 	my $temp = &transname();
 	my $mask = umask(0077);
 	&open_tempfile(TEMP, ">$temp");
