@@ -25,7 +25,6 @@ our (@header_checks_actions, @check_sender_actions);
 
 &init_config();
 %access = &get_module_acl();
-$access{'postfinger'} = 0 if (&is_readonly_mode());
 do 'aliases-lib.pl';
 
 $config{'perpage'} ||= 20;    # a value of 0 can cause problems

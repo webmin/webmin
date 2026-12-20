@@ -7,7 +7,7 @@ our (@acl_pages, %in, %text);
 	      "canonical", "virtual", "transport", "relocated", "header",
 	      "body", "bcc", "dependent", "sni", "local_delivery", "smtpd",
 	      "sasl", "client", "smtp", "rate", "debug", "ldap",
-	      "master", "startstop", "mailq", "postfinger", "manual");
+	      "master", "startstop", "mailq", "manual");
 
 # Print the form for security options of postfix module
 sub acl_security_form

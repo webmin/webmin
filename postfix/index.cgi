@@ -96,7 +96,7 @@ if ($config{'index_check'} && ($err = &check_postfix())) {
 	     	&compare_version_numbers($postfix_version, "2.0") > 0
 			? ( )
 			: ( "ldap" ),
-	     "master", "mailq", "postfinger", "boxes", "manual" );
+	     "master", "mailq", "boxes", "manual" );
 
 $access{'boxes'} = &foreign_available("mailboxes");
 foreach my $oitem (@onames)
