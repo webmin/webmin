@@ -1968,8 +1968,8 @@ return map { [ $_, $text{'compat_'.$_} ] }
 }
 
 # compression_format(file)
-# Returns 0 if uncompressed, 1 for gzip, 2 for compress, 3 for bzip2 or
-# 4 for zip
+# Returns 0 if uncompressed, 1 for gzip, 2 for compress, 3 for bzip2,
+# 4 for zip or 5 for zstd
 sub compression_format
 {
 open(BACKUP, "<".$_[0]);
@@ -1978,8 +1978,9 @@ read(BACKUP, $two, 2);
 close(BACKUP);
 return $two eq "\037\213" ? 1 :
        $two eq "\037\235" ? 2 :
+       $two eq "BZ" ? 3 :
        $two eq "PK" ? 4 :
-       $two eq "BZ" ? 3 : 0;
+       $two eq chr(0x28).chr(0xB5) ? 5 : 0;
 }
 
 # backup_database(db, dest-file, compress-mode, drop-flag, [where-clause],
@@ -1999,11 +2000,18 @@ if ($compress == 0) {
 	}
 elsif ($compress == 1) {
 	# Compress the dump with gzip while writing it.
+	return &text('backup_eccmd', '<tt>gzip</tt>') if (!&has_command("gzip"));
 	$writer = "gzip -c >".quotemeta($file);
 	}
 elsif ($compress == 2) {
 	# Compress the dump with bzip2 while writing it.
+	return &text('backup_eccmd', '<tt>bzip2</tt>') if (!&has_command("bzip2"));
 	$writer = "bzip2 -c >".quotemeta($file);
+	}
+elsif ($compress == 5) {
+	# Compress the dump with bzip2 while writing it.
+	return &text('backup_eccmd', '<tt>zstd</tt>') if (!&has_command("zstd"));
+	$writer = "zstd -c >".quotemeta($file);
 	}
 # Build dump-client options for the requested backup behavior.
 my $dropsql = $drop ? "--add-drop-table" : "";

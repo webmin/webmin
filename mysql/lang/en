@@ -683,6 +683,7 @@ backup_compress=Compression format
 backup_cnone=None
 backup_gzip=<tt>gzip</tt>
 backup_bzip2=<tt>bzip2</tt>
+backup_zstd=<tt>zstd</tt>
 backup_eccmd=The selected compression format requires the command $1
 backup_email=Send backup status email to
 backup_notify=Send email for

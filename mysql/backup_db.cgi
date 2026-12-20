@@ -69,7 +69,8 @@ if (!$in{'save'} || $in{'sched'}) {
 	$in{'charset_def'} || $in{'charset'} =~ /^\S+$/ ||
 		&error($text{'backup_echarset'});
 	$ccmd = $in{'compress'} == 1 ? "gzip" :
-		$in{'compress'} == 2 ? "bzip2" : undef;
+		$in{'compress'} == 2 ? "bzip2" :
+		$in{'compress'} == 5 ? "zstd" : undef;
 	!$ccmd || &has_command($ccmd) ||
 		&error(&text('backup_eccmd', "<tt>$ccmd</tt>"));
 	}
