@@ -57,6 +57,33 @@ if ($_[0]->{'fs'} ne 'xfs') {
 	}
 }
 
+# tar_supports_zstd()
+# Returns true if tar can create and read zstd-compressed archives
+sub tar_supports_zstd
+{
+return &has_command("zstd") &&
+       &backquote_command("tar --help 2>/dev/null", 1) =~ /--zstd\b/;
+}
+
+# tar_compression_input(compression)
+# Returns a menu of the tar compression formats that this system can use
+sub tar_compression_input
+{
+my ($compression) = @_;
+my @opts = ( [ 0, $text{'no'} ],
+	     [ 1, $text{'dump_gzip1'} ],
+	     [ 2, $text{'dump_gzip2'} ],
+	     [ 3, $text{'dump_gzip3'} ] );
+if (&tar_supports_zstd()) {
+	push(@opts, [ 4, $text{'dump_gzip4'} ]);
+	}
+elsif ($compression == 4) {
+	# Keep a saved choice from silently reverting to no compression.
+	push(@opts, [ 4, $text{'dump_nozstd'} ]);
+	}
+return &ui_select("gzip", int($compression), \@opts);
+}
+
 sub dump_options_form
 {
 local ($dump, $tds) = @_;
@@ -76,12 +103,7 @@ if ($_[0]->{'fs'} eq 'tar') {
 			    3, $tds);
 
 	print &ui_table_row(&hlink($text{'dump_gzip'},"gzip"),
-			    &ui_select("gzip", int($_[0]->{'gzip'}),
-				[ [ 0, $text{'no'} ],
-				  [ 1, $text{'dump_gzip1'} ],
-				  [ 2, $text{'dump_gzip2'} ],
-				  [ 3, $text{'dump_gzip3'} ],
-				  [ 4, $text{'dump_gzip4'} ] ]), 1, $tds);
+			    &tar_compression_input($dump->{'gzip'}), 1, $tds);
 
 	print &ui_table_row(&hlink($text{'dump_multi'},"multi"),
 			    &ui_yesno_radio("multi", int($_[0]->{'multi'})),
@@ -246,6 +268,8 @@ if ($_[0]->{'fs'} eq 'tar') {
 		$in{'gzip'} && &error($text{'dump_egzip'});
 		}
 	$_[0]->{'exclude'} = $in{'exclude'};
+	&error($text{'dump_ezstd'})
+		if ($in{'gzip'} == 4 && !&tar_supports_zstd());
 	$_[0]->{'gzip'} = $in{'gzip'};
 	$_[0]->{'multi'} = $in{'multi'};
 	$_[0]->{'links'} = $in{'links'};
@@ -360,6 +384,11 @@ local @dirs = $_[0]->{'tabs'} ? split(/\t+/, $_[0]->{'dir'})
 @dirs = map { &date_subs($_) } @dirs;
 if ($_[0]->{'fs'} eq 'tar') {
 	# tar format backup
+	# tar can truncate the previous backup before it tries to run zstd.
+	if ($_[0]->{'gzip'} == 4 && !&tar_supports_zstd()) {
+		print $fh "$text{'dump_ezstd'}\n";
+		return 0;
+		}
 	$cmd = "tar ".($_[0]->{'update'} ? "-u" : "-c")." ".$flag;
 	$cmd .= " -V ".quotemeta($_[0]->{'label'}) if ($_[0]->{'label'});
 	$cmd .= " -L $_[0]->{'blocks'}" if ($_[0]->{'blocks'});
@@ -591,12 +620,7 @@ if ($_[0] eq 'tar') {
 
 	# Uncompress?
 	print &ui_table_row(&hlink($text{'restore_gzip'},"rgzip"),
-		      &ui_select("gzip", $_[1]->{'gzip'},
-				[ [ 0, $text{'no'} ],
-				  [ 1, $text{'dump_gzip1'} ],
-				  [ 2, $text{'dump_gzip2'} ],
-				  [ 3, $text{'dump_gzip3'} ],
-				  [ 4, $text{'dump_gzip4'} ] ]), 1, $tds);
+		      &tar_compression_input($dump->{'gzip'}), 1, $tds);
 
 	print &ui_table_row(&hlink($text{'restore_keep'},"keep"),
 		      &ui_yesno_radio("keep", 0), 1, $tds);
@@ -707,6 +731,7 @@ else {
 	}
 if ($_[0] eq 'tar') {
 	# parse tar options
+	&error($text{'dump_ezstd'}) if ($in{'gzip'} == 4 && !&tar_supports_zstd());
 	$cmd .= " -p" if ($in{'perms'});
 	$cmd .= " -z" if ($in{'gzip'} == 1);
 	$cmd .= " --bzip" if ($in{'gzip'} == 2);
