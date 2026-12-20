@@ -1,6 +1,6 @@
 ## Changelog
 
-#### 2.690 (December, 2026)
+#### 2.690 (December 21, 2026)
 * Add an ACME Certificates module for Certbot and provider settings
 * Add socket activation options to systemd unit API
 * Add support for importing RFC4716 SSH public keys in Users and Groups when `ssh-keygen` is installed
@@ -17,6 +17,13 @@
 * Fix bulk process signals missing selected processes on FreeBSD and macOS or signaling every permitted process on Linux when none were selected
 * Fix action scripts running twice or receiving incomplete form values, and keep multiline object names on one line in the Actions Log
 * Fix Certbot requests ignoring the configured ACME account email address
+* Update the Authentic theme to the latest version with various improvements and security fixes:
+  - Add rounded corners for buttons, fields, tabs, menus, boxes and tables, on by default with an option to turn it off
+  - Add a new default layout for table links, showing each link as a tile with a small icon beside its title
+  - Add keyboard shortcut hints to menus in File Manager module
+  - Fix GPG key listing to use the configured Unix user in File Manager module
+  - Fix crafted links and forms running scripts on the login page
+  - Fix various security issues in File Manager module and other theme features
 
 #### 2.680 (November 21, 2026)
 * Add TLS to fast RPC calls and file transfers on SSL servers, requiring remote peers to be upgraded first and rejecting unsupported peers or HTTPS-to-HTTP proxies without falling back to regular RPC
