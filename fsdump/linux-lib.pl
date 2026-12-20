@@ -80,7 +80,8 @@ if ($_[0]->{'fs'} eq 'tar') {
 				[ [ 0, $text{'no'} ],
 				  [ 1, $text{'dump_gzip1'} ],
 				  [ 2, $text{'dump_gzip2'} ],
-				  [ 3, $text{'dump_gzip3'} ] ]), 1, $tds);
+				  [ 3, $text{'dump_gzip3'} ],
+				  [ 4, $text{'dump_gzip4'} ] ]), 1, $tds);
 
 	print &ui_table_row(&hlink($text{'dump_multi'},"multi"),
 			    &ui_yesno_radio("multi", int($_[0]->{'multi'})),
@@ -365,6 +366,7 @@ if ($_[0]->{'fs'} eq 'tar') {
 	$cmd .= " -z" if ($_[0]->{'gzip'} == 1);
 	$cmd .= " --bzip" if ($_[0]->{'gzip'} == 2);
 	$cmd .= " -J" if ($_[0]->{'gzip'} == 3);
+	$cmd .= " --zstd" if ($_[0]->{'gzip'} == 4);
 	$cmd .= " -M" if ($_[0]->{'multi'});
 	$cmd .= " -h" if ($_[0]->{'links'});
 	$cmd .= " --one-file-system" if ($_[0]->{'xdev'});
@@ -497,6 +499,7 @@ if ($_[0]->{'fs'} eq "tar") {
 	$vcmd .= " -z" if ($_[0]->{'gzip'} == 1);
 	$vcmd .= " --bzip" if ($_[0]->{'gzip'} == 2);
 	$vcmd .= " -J" if ($_[0]->{'gzip'} == 3);
+	$vcmd .= " --zstd" if ($_[0]->{'gzip'} == 4);
 	$vcmd .= " -M" if ($_[0]->{'multi'});
 	}
 elsif ($_[0]->{'fs'} eq "xfs") {
@@ -592,7 +595,8 @@ if ($_[0] eq 'tar') {
 				[ [ 0, $text{'no'} ],
 				  [ 1, $text{'dump_gzip1'} ],
 				  [ 2, $text{'dump_gzip2'} ],
-				  [ 3, $text{'dump_gzip3'} ] ]), 1, $tds);
+				  [ 3, $text{'dump_gzip3'} ],
+				  [ 4, $text{'dump_gzip4'} ] ]), 1, $tds);
 
 	print &ui_table_row(&hlink($text{'restore_keep'},"keep"),
 		      &ui_yesno_radio("keep", 0), 1, $tds);
@@ -707,6 +711,7 @@ if ($_[0] eq 'tar') {
 	$cmd .= " -z" if ($in{'gzip'} == 1);
 	$cmd .= " --bzip" if ($in{'gzip'} == 2);
 	$cmd .= " -J" if ($in{'gzip'} == 3);
+	$cmd .= " --zstd" if ($in{'gzip'} == 4);
 	$cmd .= " -k" if ($in{'keep'});
 	if ($in{'multi'}) {
 		!-c $in{'file'} && !-b $in{'file'} ||
