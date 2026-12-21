@@ -247,7 +247,7 @@ if ($rand1 eq $rand2) {
 
 # Check if we can call sudo
 if ($config{'sudo'} && &has_command("sudo")) {
-	if ($config{'pam_conv'}) {
+	if ($use_pam && $config{'pam_conv'}) {
 		push(@startup_msg, "Sudo authentication is not compatible ".
 				   "with full PAM conversations");
 		}
