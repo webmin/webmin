@@ -308,7 +308,7 @@ if (defined($header{'host'}) && $header{'host'} ne '') {
 	elsif ($header{'host'} =~ /^([^:\s]+):([0-9]+)$/) {
 		($host, $port) = ($1, $2);
 		}
-	elsif ($host =~ /^\S+$/) {
+	elsif ($header{'host'} =~ /^\S+$/) {
 		$host = $header{'host'};
 		}
 	else {
