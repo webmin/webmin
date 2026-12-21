@@ -45,7 +45,8 @@ else {
 $cf = &compression_format($path);
 $cmd = $cf == 1 ? "gunzip -c" :
        $cf == 2 ? "uncompress -C" :
-       $cf == 3 ? "bunzip2 -c" : undef;
+       $cf == 3 ? "bunzip2 -c" :
+       $cf == 5 ? "zstd -dc" : undef;
 if ($cmd) {
 	($prog, @args) = split(/\s+/, $cmd);
 	&has_command($prog) ||
