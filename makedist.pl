@@ -60,7 +60,7 @@ $vers || usage();
 	 );
 if ($min) {
 	# Only those required by others
-	@mlist = ("cron", "init", "inittab", "proc", "webmin", "acl", "servers",
+	@mlist = ("acme", "cron", "init", "inittab", "proc", "webmin", "acl", "servers",
 		  "man", "webminlog", "system-status", "webmincron");
 	}
 else {
