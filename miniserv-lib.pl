@@ -314,11 +314,11 @@ if (defined($header{'host'}) && $header{'host'} ne '') {
 	else {
 		&http_error(400, "Invalid HTTP hostname");
 		}
-	if ($config{'musthost'} && $host ne $config{'musthost'} &&
-	    !$config{'musthost_redirect'}) {
-		# Disallowed hostname used
-		&http_error(400, "Invalid HTTP hostname");
-		}
+	}
+if ($config{'musthost'} && $host ne $config{'musthost'} &&
+    !$config{'musthost_redirect'}) {
+	# Disallowed hostname used
+	&http_error(400, "Invalid HTTP hostname");
 	}
 
 # Create strings for use in redirects
