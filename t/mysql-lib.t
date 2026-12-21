@@ -35,7 +35,7 @@ BEGIN {
 			}
 		return 0;
 		};
-	*{$caller.'::has_command'} = sub { return $_[0]; };
+	*{$caller.'::has_command'} = sub { return $_[0] eq 'zstd' ? undef : $_[0]; };
 	*{$caller.'::quote_path'} = sub { return $_[0]; };
 	*{$caller.'::backquote_command'} = sub { return ''; };
 	}
@@ -512,6 +512,14 @@ subtest 'backup CGI enforces restrictions before saving or running' => sub {
 		is($@, "PERSONAL\n", 'Usermin saves to the personal config');
 		is($main::userconfig{'backup_tables_testdb'}, 't1 t2',
 		   'personal save keeps the selected tables');
+		$main::userconfig{'backup_compress_testdb'} = 5;
+		do './mysql/backup_db.cgi';
+		like($@, qr/^backup_eccmd/, 'omitted disabled zstd option blocks the save');
+		is($main::userconfig{'backup_compress_testdb'}, 5, 'saved zstd setting survives');
+		$main::in{'compress'} = 0;
+		do './mysql/backup_db.cgi';
+		is($@, "PERSONAL\n", 'explicitly choosing no compression allows saving');
+		is($main::userconfig{'backup_compress_testdb'}, 0, 'compression is off');
 		$main::in{'sched'} = 1;
 		do './mysql/backup_db.cgi';
 		like($@, qr/^backup_esave/, 'Usermin cannot schedule a backup');

@@ -50,6 +50,13 @@ if (!$in{'save'} || $in{'sched'}) {
 		    &error(&text('backup_pe3', $in{'path'})) ;
 		}
 	}
+# Browsers omit the selected zstd radio button when it is disabled.
+if ($in{'compress'} eq '') {
+	my $c = $module_info{'usermin'} ? \%userconfig : \%config;
+	$in{'compress'} = 5 if ($c->{'backup_compress_'.$in{'db'}} == 5);
+	}
+&error(&text('backup_eccmd', '<tt>zstd</tt>'))
+	if ($in{'compress'} == 5 && !&has_command("zstd"));
 $cmode = 0;
 if ($cron) {
 	if ($access{'cmds'}) {

@@ -25,7 +25,7 @@ symlink("$tmp/outside", "$tmp/allowed/escape") or die $!;
 	sub list_databases { 'fixture' }
 	sub list_tables { () }
 	sub accepting_connections { 1 }
-	sub has_command { 1 }
+	sub has_command { $_[0] ne 'zstd' }
 	sub foreign_installed { 1 }
 	sub foreign_require { }
 	sub execute_before { 1 }
@@ -180,6 +180,13 @@ subtest 'Usermin personal backup settings' => sub {
 	   'personal save keeps the selected tables');
 	is($PgBackupFixture::userconfig{'backup_compress_fixture'}, 1,
 	   'personal save keeps compression');
+	$PgBackupFixture::userconfig{'backup_compress_fixture'} = 5;
+	($error) = run_cgi('backup', {save => 1});
+	like($error, qr/backup_eccmd/, 'omitted disabled zstd option blocks the save');
+	is($PgBackupFixture::userconfig{'backup_compress_fixture'}, 5, 'saved zstd setting survives');
+	($error) = run_cgi('backup', {save => 1, compress => 0});
+	is($error, "PERSONAL\n", 'explicitly choosing no compression allows saving');
+	is($PgBackupFixture::userconfig{'backup_compress_fixture'}, 0, 'compression is off');
 	($error) = run_cgi('backup', {save => 1, sched => 1});
 	like($error, qr/backup_esave/, 'Usermin cannot schedule a backup');
 };
