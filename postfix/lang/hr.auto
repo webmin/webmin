@@ -46,10 +46,6 @@ aliases_type6=Primijeni datoteku filtra $1
 aliases_none=nijedan
 aliases_delete=Izbrišite odabrana imena
 
-postfinger_title=Provjera konfiguracije
-postfinger_show=Pokazati
-postfinger_ecannot=Ne možete provjeriti Postfix konfiguraciju
-
 mailclean_title=Očistite poštu pošte
 mailclean_ecannot=Nema privilegija za čišćenje MailQueues-a
 mailclean_active=Aktivno-Red
@@ -457,7 +453,6 @@ acl_master=Mogu li uređivati procese na poslužitelju?
 acl_startstop=Može li pokrenuti i zaustaviti postfiks?
 acl_mailq=Možete li upravljati redom e-pošte?
 acl_boxes=Može li čitati e-poštu korisnika?
-acl_postfinger=Može li provjeriti konfiguraciju postfiksa?
 acl_manual=Može li urediti datoteku config?
 acl_dir=Dopušten direktorij za datoteke s mapama
 acl_bcc=Može li se urediti BCC mapiranje?

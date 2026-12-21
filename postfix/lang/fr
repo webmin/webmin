@@ -33,8 +33,6 @@ aliases_type3=Fichier $1
 aliases_type4=Programme $1
 aliases_none=Aucun
 
-postfinger_title=Contrôle de la configuration
-
 aform_type0=Aucun
 aform_type1=Courriel
 aform_type3=Ecrire dans le le fichier
@@ -318,7 +316,6 @@ acl_rate=Peut éditer les cadences de livraison ?
 acl_debug=Peut éditer les options de débogage ?
 acl_ldap=Peut éditer les recherches LDAP ?
 acl_startstop=Peut démarrer et arrêter postfix
-acl_postfinger=Peut vérifier les configuration de postfix
 acl_manual=Peut éditer le fichier de configuration
 
 boxes_title=Boîtes aux lettres des usagers

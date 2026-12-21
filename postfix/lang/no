@@ -46,10 +46,6 @@ aliases_type6=Bruk filter fil $1
 aliases_none=Ingen
 aliases_delete=Slett valgte aliaser
 
-postfinger_title=Konfigurasjonssjekk
-postfinger_show=Vis
-postfinger_ecannot=Du har ikke tilgang til å sjekke postfix konfigurasjonen
-
 mailclean_title=Rens MailQueue
 mailclean_ecannot=Ikke tillatelser til å rense MailQueues
 mailclean_active=Active-Queue
@@ -442,7 +438,6 @@ acl_master=Kan redigere tjener prosesser?
 acl_startstop=Kan starte og stoppe postfix?
 acl_mailq=Kan vedlikeholde e-post kø?
 acl_boxes=Kan lese brukeres e-post?
-acl_postfinger=Kan sjekke postfix konfigurasjon?
 acl_manual=Kan redigere konfig fil?
 acl_dir=Tillatt katalog for tilordnings-filer
 acl_bcc=Kan redigere BCC tilordning?

@@ -44,10 +44,6 @@ aliases_type6=Toevoegen van filter file $1
 aliases_none=Geen
 aliases_delete=Verwijder Geselecteerde Aliassen
 
-postfinger_title=Configuratie Check
-postfinger_show=Bekijk
-postfinger_ecannot=U bent niet bevoegd om de postfix configuratie te controleren
-
 mailclean_title=Schone Mail Wachtrij
 mailclean_ecannot=Geen privileges voor opgeschoonde Mail Wachtrijen
 mailclean_active=Actieve-Wachtrij
@@ -424,7 +420,6 @@ acl_master=Mag server processen bewerken?
 acl_startstop=Mag postfix starten en stoppen
 acl_mailq=Mag mail wachtrij beheren?
 acl_boxes=Mag gebruikers email lezen?
-acl_postfinger=Mag postfix configuratie bewerken?
 acl_manual=Mag configuratie file bewerken?
 acl_dir=Toegestane directory voor map files
 acl_bcc=Mag BCC mapping bewerken?

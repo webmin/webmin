@@ -22,10 +22,6 @@ aliases_type6=应用过滤器文件$1
 aliases_none=没有
 aliases_delete=删除所选别名
 
-postfinger_title=配置检查
-postfinger_show=节目
-postfinger_ecannot=您无权检查Postfix配置
-
 mailclean_title=清理MailQueue
 mailclean_ecannot=没有权限清理MailQueues
 mailclean_active=活动队列
@@ -218,7 +214,6 @@ acl_master=可以编辑服务器进程吗？
 acl_startstop=可以启动和停止postfix吗？
 acl_mailq=可以管理邮件队列吗？
 acl_boxes=可以阅读用户的电子邮件吗？
-acl_postfinger=可以检查后缀配置吗？
 acl_manual=可以编辑配置文件吗？
 acl_dir=地图文件的允许目录
 acl_bcc=可以编辑密件抄送映射吗？

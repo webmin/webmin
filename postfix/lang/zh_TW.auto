@@ -20,10 +20,6 @@ aliases_type6=應用過濾器文件$1
 aliases_none=沒有
 aliases_delete=刪除所選別名
 
-postfinger_title=配置檢查
-postfinger_show=節目
-postfinger_ecannot=您無權檢查Postfix配置
-
 mailclean_title=清理MailQueue
 mailclean_ecannot=沒有權限清理MailQueues
 mailclean_active=活動隊列
@@ -184,7 +180,6 @@ acl_client=可以編輯SMTP客戶端限制嗎？
 acl_master=可以編輯服務器進程嗎？
 acl_mailq=可以管理郵件隊列嗎？
 acl_boxes=可以閱讀用戶的電子郵件嗎？
-acl_postfinger=可以檢查後綴配置嗎？
 acl_manual=可以編輯配置文件嗎？
 acl_dir=地圖文件的允許目錄
 acl_bcc=可以編輯密件抄送映射嗎？

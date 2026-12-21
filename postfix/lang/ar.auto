@@ -46,10 +46,6 @@ aliases_type6=Apply filter file $1
 aliases_none=لا شيء
 aliases_delete=حذف الأسماء المستعارة المحددة
 
-postfinger_title=تحقق التكوين
-postfinger_show=تبين
-postfinger_ecannot=غير مسموح لك بالتحقق من تكوين Postfix
-
 mailclean_title=تنظيف MailQueue
 mailclean_ecannot=لا امتيازات لتنظيف MailQueues
 mailclean_active=نشط قائمة انتظار
@@ -457,7 +453,6 @@ acl_master=يمكن تعديل عمليات الخادم؟
 acl_startstop=يمكن أن تبدأ وتوقف postfix؟
 acl_mailq=يمكن إدارة قائمة انتظار البريد؟
 acl_boxes=يمكن قراءة البريد الإلكتروني للمستخدمين؟
-acl_postfinger=يمكن التحقق من التكوين postfix؟
 acl_manual=يمكن تحرير ملف التكوين؟
 acl_dir=الدليل المسموح به لملفات الخريطة
 acl_bcc=يمكن تعديل تعيين BCC؟

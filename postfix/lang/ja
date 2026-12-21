@@ -44,10 +44,6 @@ aliases_type6=フィルタファイル $1の適用
 aliases_none=無し
 aliases_delete=選択したエイリアスを削除
 
-postfinger_title=設定チェック
-postfinger_show=表示
-postfinger_ecannot=You are not allowed to check the postfix configuration
-
 mailclean_title=Clean MailQueue
 mailclean_ecannot=No privileges to clean MailQueues
 mailclean_active=Active-Queue
@@ -415,7 +411,6 @@ acl_master=Can edit server processes?
 acl_startstop=postfixの起動及び停止を許可しますか?
 acl_mailq=メイルキューの管理を許可しますか?
 acl_boxes=ユーザのメールを読むことをきょかしますか?
-acl_postfinger=Can check postfix configuration?
 acl_manual=Can edit config file?
 acl_dir=Allowed directory for map files
 acl_bcc=Can edit BCC mapping?

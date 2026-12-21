@@ -22,10 +22,6 @@ aliases_type6=Använd filterfil $1
 aliases_none=Ingen
 aliases_delete=Radera valda alias
 
-postfinger_title=Konfigurationskontroll
-postfinger_show=Visa
-postfinger_ecannot=Du får inte kontrollera Postfix-konfigurationen
-
 mailclean_title=Rengör MailQueue
 mailclean_ecannot=Inga privilegier att rengöra MailQueues
 mailclean_active=Active-kö
@@ -218,7 +214,6 @@ acl_master=Kan redigera serverprocesser?
 acl_startstop=Kan starta och stoppa postfix?
 acl_mailq=Kan hantera e-postkön?
 acl_boxes=Kan du läsa användarnas e-post?
-acl_postfinger=Kan kontrollera postfixkonfiguration?
 acl_manual=Kan redigera konfigurationsfilen?
 acl_dir=Tillåten katalog för kartfiler
 acl_bcc=Kan redigera BCC-kartläggning?

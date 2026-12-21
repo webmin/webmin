@@ -46,10 +46,6 @@ aliases_type6=Käytä suodatustiedostoa $1
 aliases_none=Ei mitään
 aliases_delete=Poista valitut aliakset
 
-postfinger_title=Kokoonpanon tarkistus
-postfinger_show=Näytä
-postfinger_ecannot=Et voi tarkistaa Postfix-määritystä
-
 mailclean_title=Puhdista MailQueue
 mailclean_ecannot=Ei oikeuksia MailQueen puhdistamiseen
 mailclean_active=Aktiivinen-jonoon
@@ -457,7 +453,6 @@ acl_master=Voiko palvelimen prosesseja muokata?
 acl_startstop=Voiko postfix aloittaa ja lopettaa?
 acl_mailq=Pystyykö hallitsemaan postijonoa?
 acl_boxes=Voinko lukea käyttäjien sähköpostia?
-acl_postfinger=Voiko tarkistaa postfix-kokoonpanon?
 acl_manual=Voiko muokata konfigurointitiedostoa?
 acl_dir=Sallittu hakemisto karttatiedostoille
 acl_bcc=Voiko BCC-kartoitusta muokata?

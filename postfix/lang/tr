@@ -46,10 +46,6 @@ aliases_type6=$1 filtre dosyasını uygula
 aliases_none=Yok
 aliases_delete=Seçilen Takma Adları Sil
 
-postfinger_title=Yapılandırma Denetimi
-postfinger_show=Göster
-postfinger_ecannot=Postfix yapılandırmasını denetleme yetkiniz yok
-
 mailclean_title=Posta Kuyruğunu Temizle
 mailclean_ecannot=Posta kuyruklarını temizleme yetkiniz yok
 mailclean_active=Etkin Kuyruk
@@ -457,7 +453,6 @@ acl_master=Sunucu süreçlerini düzenleyebilir mi?
 acl_startstop=Postfix'i başlatıp durdurabilir mi?
 acl_mailq=Posta kuyruğunu yönetebilir mi?
 acl_boxes=Kullanıcıların e-postalarını okuyabilir mi?
-acl_postfinger=Postfix yapılandırmasını denetleyebilir mi?
 acl_manual=Yapılandırma dosyasını düzenleyebilir mi?
 acl_dir=Eşleme dosyaları için izin verilen dizin
 acl_bcc=BCC eşlemesini düzenleyebilir mi?

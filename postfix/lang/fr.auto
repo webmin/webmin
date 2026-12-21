@@ -14,9 +14,6 @@ aliases_type5=Fichier à réponse automatique $1
 aliases_type6=Appliquer le fichier de filtre $1
 aliases_delete=Supprimer les alias sélectionnés
 
-postfinger_show=Spectacle
-postfinger_ecannot=Vous n'êtes pas autorisé à vérifier la configuration de Postfix
-
 mailclean_title=Nettoyer MailQueue
 mailclean_ecannot=Aucun privilège pour nettoyer MailQueues
 mailclean_active=Active-Queue

@@ -46,10 +46,6 @@ aliases_type6=Applica il file filtro $1
 aliases_none=Nessuna
 aliases_delete=Elimina alias selezionati
 
-postfinger_title=Verifica della configurazione
-postfinger_show=Mostrare
-postfinger_ecannot=Non puoi controllare la configurazione di Postfix
-
 mailclean_title=Pulisci MailQueue
 mailclean_ecannot=Nessun privilegio per pulire MailQueues
 mailclean_active=Active-coda
@@ -457,7 +453,6 @@ acl_master=È possibile modificare i processi del server?
 acl_startstop=È possibile avviare e interrompere Postfix?
 acl_mailq=Puoi gestire la coda di posta?
 acl_boxes=Sai leggere l'email degli utenti?
-acl_postfinger=È possibile verificare la configurazione postfix?
 acl_manual=È possibile modificare il file di configurazione?
 acl_dir=Directory consentita per i file delle mappe
 acl_bcc=È possibile modificare il mapping BCC?

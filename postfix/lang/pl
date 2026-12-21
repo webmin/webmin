@@ -39,9 +39,6 @@ aliases_type5=Plik auto-odpowiedzi
 aliases_none=Żaden
 aliases_delete=Usuń wybrane aliasy
 
-postfinger_title=Sprawdzanie konfiguracji
-postfinger_show=Pokaż
-
 aform_type0=Żaden
 aform_type1=Adres e-mail
 aform_type2=Adres w pliku

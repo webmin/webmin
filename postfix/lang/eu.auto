@@ -46,10 +46,6 @@ aliases_type6=Aplikatu iragazkiaren fitxategia $1
 aliases_none=Bat ere ez
 aliases_delete=Ezabatu hautatutako ezizenak
 
-postfinger_title=Konfigurazio egiaztapena
-postfinger_show=Show
-postfinger_ecannot=Ez duzu baimenik Postfix konfigurazioa egiaztatzeko
-
 mailclean_title=Garbitu MailQueue
 mailclean_ecannot=MailQueues garbitzeko pribilegioik ez
 mailclean_active=Aktiboak-Queue
@@ -457,7 +453,6 @@ acl_master=Editatu al ditzakezu zerbitzariaren prozesuak?
 acl_startstop=Postfix hasi eta gelditu al daiteke?
 acl_mailq=Kudeatu al dezakezu posta ilara?
 acl_boxes=Erabiltzaileen posta elektronikoa irakur daiteke?
-acl_postfinger=Konfigurazio postfixaren konfigurazioa egiaztatu dezakezu?
 acl_manual=Ezin al duzu konfiguratu fitxategia?
 acl_dir=Baimendu mapako fitxategien direktorio
 acl_bcc=Editatu dezakezu BCC mapaketa?

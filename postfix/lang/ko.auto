@@ -20,10 +20,6 @@ aliases_type6=필터 파일 적용 $1
 aliases_none=없음
 aliases_delete=선택된 별칭 삭제
 
-postfinger_title=구성 확인
-postfinger_show=보여 주다
-postfinger_ecannot=Postfix 구성을 확인할 수 없습니다
-
 mailclean_title=Clean MailQueue
 mailclean_ecannot=MailQueues를 정리할 권한이 없습니다.
 mailclean_active=활성 대기열
@@ -199,7 +195,6 @@ acl_master=서버 프로세스를 편집 할 수 있습니까?
 acl_startstop=postfix를 시작하고 중지 할 수 있습니까?
 acl_mailq=메일 대기열을 관리 할 수 있습니까?
 acl_boxes=사용자의 이메일을 읽을 수 있습니까?
-acl_postfinger=접미사 구성을 확인할 수 있습니까?
 acl_manual=구성 파일을 편집 할 수 있습니까?
 acl_dir=맵 파일의 허용 디렉토리
 acl_bcc=BCC 매핑을 편집 할 수 있습니까?

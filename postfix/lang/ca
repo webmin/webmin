@@ -46,10 +46,6 @@ aliases_type6=Aplica el fitxer de filtre $1
 aliases_none=Cap
 aliases_delete=Suprimeix els Àlies Seleccionats
 
-postfinger_title=Comprovació de la Configuració
-postfinger_show=Mostra
-postfinger_ecannot=No tens permís per comprovar la configuració de Postfix
-
 mailclean_title=Neteja la Cua de Correu
 mailclean_ecannot=No tens privilegis per netejar la Cua de Correu
 mailclean_active=Cua-Activa
@@ -429,7 +425,6 @@ acl_master=Pot editar els processos del servidor
 acl_startstop=Pot iniciar i aturar postfix
 acl_mailq=Pot gestionar la cua de correu
 acl_boxes=Pot llegir el correu dels usuaris
-acl_postfinger=Pot comprovar la configuració de postfix
 acl_manual=Pot editar el fitxer de configuració
 acl_dir=Directori permès de fitxers de mapejat
 acl_bcc=Pot editar el mapejat BCC

@@ -46,10 +46,6 @@ aliases_type6=Filterdatei anwenden $1
 aliases_none=Keine
 aliases_delete=Ausgewählte Aliase löschen
 
-postfinger_title=Konfigurationsüberprüfung
-postfinger_show=Anzeigen
-postfinger_ecannot=Sie dürfen die Postfix-Konfiguration nicht überprüfen
-
 mailclean_title=MailQueue bereinigen
 mailclean_ecannot=Keine Berechtigung zum Bereinigen der MailQueues
 mailclean_active=Aktive Warteschlange
@@ -450,7 +446,6 @@ acl_master=Serverprozesse bearbeiten?
 acl_startstop=Postfix starten und stoppen?
 acl_mailq=Mail-Warteschlange verwalten?
 acl_boxes=Benutzer-E-Mails lesen?
-acl_postfinger=Postfix-Konfiguration überprüfen?
 acl_manual=Konfigurationsdatei bearbeiten?
 acl_dir=Zulässiges Verzeichnis für Zuordnungsdateien
 acl_bcc=BCC-Zuordnung bearbeiten?

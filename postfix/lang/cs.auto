@@ -20,10 +20,6 @@ aliases_type6=Použijte soubor filtru $1
 aliases_none=Žádný
 aliases_delete=Smazat vybrané aliasy
 
-postfinger_title=Kontrola konfigurace
-postfinger_show=Ukázat
-postfinger_ecannot=Není dovoleno kontrolovat konfiguraci Postfixu
-
 mailclean_title=Vyčištění MailQueue
 mailclean_ecannot=Čištění poštovních front nemá žádná oprávnění
 mailclean_active=Aktivní fronta
@@ -188,7 +184,6 @@ acl_client=Lze upravit omezení klientů SMTP?
 acl_master=Lze upravovat procesy na serveru?
 acl_mailq=Lze spravovat poštovní frontu?
 acl_boxes=Dokážete přečíst e-mail uživatelů?
-acl_postfinger=Lze zkontrolovat konfiguraci postfixu?
 acl_manual=Lze upravit konfigurační soubor?
 acl_dir=Povolený adresář pro soubory mapy
 acl_bcc=Lze upravit mapování BCC?

@@ -19,10 +19,6 @@ aliases_type6=Aplique o arquivo de filtro $1
 aliases_none=Nenhum
 aliases_delete=Excluir aliases selecionados
 
-postfinger_title=Verificação de configuração
-postfinger_show=exposição
-postfinger_ecannot=Você não tem permissão para verificar a configuração do Postfix
-
 mailclean_title=Limpar MailQueue
 mailclean_ecannot=Sem privilégios para limpar MailQueues
 mailclean_active=Fila ativa
@@ -180,7 +176,6 @@ acl_header=Pode editar as verificações de cabeçalho?
 acl_sasl=Pode editar a autenticação SMTP?
 acl_client=Pode editar restrições do cliente SMTP?
 acl_master=Pode editar processos do servidor?
-acl_postfinger=Pode verificar a configuração do postfix?
 acl_manual=Pode editar o arquivo de configuração?
 acl_dir=Diretório permitido para arquivos de mapa
 acl_bcc=Pode editar o mapeamento BCC?

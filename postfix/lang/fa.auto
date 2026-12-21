@@ -46,10 +46,6 @@ aliases_type6=Apply filter file $1
 aliases_none=هیچ یک
 aliases_delete=نام مستعار انتخاب شده را حذف کنید
 
-postfinger_title=بررسی پیکربندی
-postfinger_show=نشان دادن
-postfinger_ecannot=شما مجاز به بررسی پیکربندی Postfix نیستید
-
 mailclean_title=MailQueue را تمیز کنید
 mailclean_ecannot=هیچ مزیتی برای تمیز کردن MailQueues نیست
 mailclean_active=صف فعال
@@ -457,7 +453,6 @@ acl_master=آیا می توانید فرایندهای سرور را ویرای�
 acl_startstop=آیا می توان پس از پایان کار را شروع و متوقف کرد؟
 acl_mailq=آیا می توانید صف نامه را مدیریت کنید؟
 acl_boxes=آیا می توانید ایمیل کاربران را بخوانید؟
-acl_postfinger=آیا می توانید پیکربندی postfix را بررسی کنید؟
 acl_manual=آیا می توانید پرونده پیکربندی را ویرایش کنید؟
 acl_dir=فهرست مجاز برای پرونده های نقشه
 acl_bcc=آیا می توانید نقشه برداری BCC را ویرایش کنید؟

@@ -46,10 +46,6 @@ aliases_type6=Εφαρμόστε το αρχείο φίλτρου $1
 aliases_none=Κανένας
 aliases_delete=Διαγραφή επιλεγμένων ψευδωνύμων
 
-postfinger_title=Έλεγχος διαμόρφωσης
-postfinger_show=προβολή
-postfinger_ecannot=Δεν επιτρέπεται να ελέγχετε τη διαμόρφωση Postfix
-
 mailclean_title=Clean MailQueue
 mailclean_ecannot=Δεν υπάρχουν δικαιώματα για τον καθαρισμό του MailQueues
 mailclean_active=Ενεργή ουρά
@@ -457,7 +453,6 @@ acl_master=Μπορεί να επεξεργαστεί τις διαδικασί�
 acl_startstop=Μπορεί να ξεκινήσει και να σταματήσει το postfix;
 acl_mailq=Μπορεί να διαχειριστεί την ουρά αλληλογραφίας;
 acl_boxes=Μπορεί να διαβάσει το email των χρηστών;
-acl_postfinger=Μπορεί να ελέγξει τη διαμόρφωση postfix;
 acl_manual=Μπορεί να επεξεργαστεί το αρχείο ρυθμίσεων;
 acl_dir=Επιτρεπόμενος κατάλογος αρχείων χάρτη
 acl_bcc=Μπορεί να επεξεργαστεί την χαρτογράφηση BCC;

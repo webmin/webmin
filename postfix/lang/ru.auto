@@ -20,10 +20,6 @@ aliases_type6=Применить файл фильтра $1
 aliases_none=Никто
 aliases_delete=Удалить выбранные псевдонимы
 
-postfinger_title=Проверка конфигурации
-postfinger_show=Показать
-postfinger_ecannot=Вам не разрешено проверять конфигурацию Postfix
-
 mailclean_title=Clean MailQueue
 mailclean_ecannot=Нет привилегий для очистки MailQueues
 mailclean_active=Active-Queue
@@ -184,7 +180,6 @@ acl_client=Можно ли редактировать ограничения SMT
 acl_master=Может редактировать серверные процессы?
 acl_mailq=Может управлять почтовой очередью?
 acl_boxes=Может читать почту пользователей?
-acl_postfinger=Можете проверить настройку постфикса?
 acl_manual=Можно редактировать конфигурационный файл?
 acl_dir=Разрешенный каталог для файлов карт
 acl_bcc=Можно ли редактировать отображение BCC?

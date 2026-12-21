@@ -46,10 +46,6 @@ aliases_type6=Terapkan file penapis $1
 aliases_none=Tiada
 aliases_delete=Padam Aliases terpilih
 
-postfinger_title=Semak Tatarajah
-postfinger_show=Tunjukkan
-postfinger_ecannot=Anda tidak dibenarkan menyemak konfigurasi Postfix
-
 mailclean_title=Clean MailQueue
 mailclean_ecannot=Tiada keistimewaan untuk membersihkan MailQueues
 mailclean_active=Beratur Aktif
@@ -457,7 +453,6 @@ acl_master=Bolehkah mengedit proses pelayan?
 acl_startstop=Boleh memulakan dan menghentikan postfix?
 acl_mailq=Boleh menguruskan barisan mel?
 acl_boxes=Bolehkah membaca e-mel pengguna?
-acl_postfinger=Bolehkah menyemak konfigurasi postfix?
 acl_manual=Boleh mengedit fail konfigurasi?
 acl_dir=Direktori yang dibenarkan untuk fail peta
 acl_bcc=Boleh mengedit pemetaan BCC?
