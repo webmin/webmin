@@ -72,8 +72,7 @@ print &ui_table_row($text{'backup_compress'},
 		[ [ 0, $text{'backup_compress_0'} ],
 		  [ 1, $text{'backup_compress_1'} ],
 		  [ 2, $text{'backup_compress_2'} ],
-		  &has_command("zstd") ? [ 5, $text{'backup_compress_5'} ] :
-		      [ 5, $text{'backup_nozstd'}, 'disabled' ] ]));
+		  [ 5, $text{'backup_compress_5'} ] ]));
 
 if (!$in{'all'}) {
 	# Show input to select tables

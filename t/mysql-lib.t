@@ -518,10 +518,10 @@ subtest 'backup CGI enforces restrictions before saving or running' => sub {
 		is($@, "PERSONAL\n", 'Usermin saves to the personal config');
 		is($main::userconfig{'backup_tables_testdb'}, 't1 t2',
 		   'personal save keeps the selected tables');
-		$main::userconfig{'backup_compress_testdb'} = 5;
+		$main::in{'compress'} = 5;
 		do './mysql/backup_db.cgi';
-		is($@, "PERSONAL\n", 'omitting the disabled zstd option allows saving');
-		is($main::userconfig{'backup_compress_testdb'}, 5, 'saved zstd setting survives');
+		is($@, "PERSONAL\n", 'saving personal settings does not require zstd');
+		is($main::userconfig{'backup_compress_testdb'}, 5, 'personal save keeps zstd');
 		$main::in{'compress'} = 0;
 		do './mysql/backup_db.cgi';
 		is($@, "PERSONAL\n", 'explicitly choosing no compression allows saving');

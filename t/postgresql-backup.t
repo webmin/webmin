@@ -187,10 +187,9 @@ subtest 'Usermin personal backup settings' => sub {
 	   'personal save keeps the selected tables');
 	is($PgBackupFixture::userconfig{'backup_compress_fixture'}, 1,
 	   'personal save keeps compression');
-	$PgBackupFixture::userconfig{'backup_compress_fixture'} = 5;
-	($error) = run_cgi('backup', {save => 1});
-	is($error, "PERSONAL\n", 'omitting the disabled zstd option allows saving');
-	is($PgBackupFixture::userconfig{'backup_compress_fixture'}, 5, 'saved zstd setting survives');
+	($error) = run_cgi('backup', {save => 1, compress => 5});
+	is($error, "PERSONAL\n", 'saving personal settings does not require zstd');
+	is($PgBackupFixture::userconfig{'backup_compress_fixture'}, 5, 'personal save keeps zstd');
 	($error) = run_cgi('backup', {save => 1, compress => 0});
 	is($error, "PERSONAL\n", 'explicitly choosing no compression allows saving');
 	is($PgBackupFixture::userconfig{'backup_compress_fixture'}, 0, 'compression is off');

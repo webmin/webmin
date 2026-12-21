@@ -515,7 +515,6 @@ backup_compress_0=None
 backup_compress_1=<tt>gzip</tt>
 backup_compress_2=<tt>bzip2</tt>
 backup_compress_5=<tt>zstd</tt>
-backup_nozstd=<tt>zstd</tt> unavailable
 backup_eccmd=The selected compression format requires the command $1
 backup_ecannot=You are not allowed to create backups
 backup_esave=You are not allowed to save backup settings or schedules

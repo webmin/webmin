@@ -143,8 +143,7 @@ print &ui_table_row($text{'backup_compress'},
 		[ [ 0, $text{'backup_cnone'} ],
 		  [ 1, $text{'backup_gzip'} ],
 		  [ 2, $text{'backup_bzip2'} ],
-		  &has_command("zstd") ? [ 5, $text{'backup_zstd'} ] :
-		      [ 5, $text{'backup_nozstd'}, 'disabled' ] ]));
+		  [ 5, $text{'backup_zstd'} ] ]));
 
 # Show single-transaction option
 $s = $c{'backup_single_'.$in{'db'}};

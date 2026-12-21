@@ -52,11 +52,6 @@ if (!$in{'all'} && !$in{'tables_def'}) {
 	@tables = split(/\0/, $in{'tables'});
 	@tables || &error($text{'backup_etables'});
 	}
-# Browsers omit the selected zstd radio button when it is disabled.
-if ($in{'compress'} eq '') {
-	my $c = $module_info{'usermin'} ? \%userconfig : \%config;
-	$in{'compress'} = 5 if ($c->{'backup_compress_'.$in{'db'}} == 5);
-	}
 # Validate fields required to run a backup now or from a schedule.
 if (!$in{'save'} || $in{'sched'}) {
 	if ($in{'all'}) {
