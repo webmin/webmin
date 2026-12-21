@@ -220,7 +220,7 @@ foreach my $a (@known_args) {
 		foreach my $ag (@al) {
 			my $n = shift(@$ag);
 			my @w = ( $n ? ( $n ) : (), $a, @$ag );
-			if ($shell) {
+			if (!$shell) {
 				@w = map { $_ =~ /'/ ? "\"$_\"" :
 					   $_ =~ /"/ ? "'".$_."'" :
 					   $_ =~ /\s/ ? "\"$_\"" : $_ } @w;
