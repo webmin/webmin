@@ -58,15 +58,15 @@ if ($_[0]->{'fs'} ne 'xfs') {
 }
 
 # tar_supports_zstd()
-# Returns true if tar can create and read zstd-compressed archives
+# Try compressing an empty archive. Some versions of tar have zstd built in.
 sub tar_supports_zstd
 {
-return &has_command("zstd") &&
-       &backquote_command("tar --help 2>/dev/null", 1) =~ /--zstd\b/;
+return &execute_command("tar --zstd -cf - -T /dev/null",
+			undef, undef, undef, 0, 1) == 0;
 }
 
 # tar_compression_input(compression)
-# Returns a menu of the tar compression formats that this system can use
+# Returns the compression menu for tar backups and restores
 sub tar_compression_input
 {
 my ($compression) = @_;
@@ -77,11 +77,18 @@ my @opts = ( [ 0, $text{'no'} ],
 if (&tar_supports_zstd()) {
 	push(@opts, [ 4, $text{'dump_gzip4'} ]);
 	}
-elsif ($compression == 4) {
-	# Keep a saved choice from silently reverting to no compression.
-	push(@opts, [ 4, $text{'dump_nozstd'} ]);
+else {
+	push(@opts, [ 4, $text{'dump_nozstd'}, 'disabled' ]);
 	}
 return &ui_select("gzip", int($compression), \@opts);
+}
+
+# check_tar_compression()
+# Browsers omit a disabled zstd selection. Only an explicit 0 means no compression.
+sub check_tar_compression
+{
+&error($text{'dump_ezstd'})
+	if ($in{'gzip'} eq '' || $in{'gzip'} == 4 && !&tar_supports_zstd());
 }
 
 sub dump_options_form
@@ -268,8 +275,7 @@ if ($_[0]->{'fs'} eq 'tar') {
 		$in{'gzip'} && &error($text{'dump_egzip'});
 		}
 	$_[0]->{'exclude'} = $in{'exclude'};
-	&error($text{'dump_ezstd'})
-		if ($in{'gzip'} == 4 && !&tar_supports_zstd());
+	&check_tar_compression();
 	$_[0]->{'gzip'} = $in{'gzip'};
 	$_[0]->{'multi'} = $in{'multi'};
 	$_[0]->{'links'} = $in{'links'};
@@ -731,7 +737,7 @@ else {
 	}
 if ($_[0] eq 'tar') {
 	# parse tar options
-	&error($text{'dump_ezstd'}) if ($in{'gzip'} == 4 && !&tar_supports_zstd());
+	&check_tar_compression();
 	$cmd .= " -p" if ($in{'perms'});
 	$cmd .= " -z" if ($in{'gzip'} == 1);
 	$cmd .= " --bzip" if ($in{'gzip'} == 2);
