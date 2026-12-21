@@ -1325,9 +1325,9 @@ elsif ($compress == 2) {
         $writer = "bzip2 -c >".quotemeta($path);
         }
 elsif ($compress == 5) {
-        # Compress the dump with bzip2 while writing it.
-        return &text('backup_eccmd', '<tt>zstd</tt>') if (!&has_command("zstd"));
-        $writer = "zstd -c >".quotemeta($path);
+	# Compress the dump with zstd while writing it.
+	return &text('backup_eccmd', '<tt>zstd</tt>') if (!&has_command("zstd"));
+	$writer = "zstd -c >".quotemeta($path);
 	}
 my $dump = &quote_path($config{'dump_cmd'}).
 	     &host_port_flags().

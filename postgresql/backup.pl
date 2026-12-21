@@ -16,6 +16,13 @@ else {
 	$cmode = 0;
 	}
 
+# Check before removing the previous backup or running backup commands.
+my $sf = $all ? "" : $ARGV[0];
+my $compress = $config{'backup_compress_'.$sf};
+if ($compress == 5 && !&has_command("zstd")) {
+	print STDERR &text('backup_eccmd', 'zstd'), "\n";
+	exit(1);
+	}
 if ($cmode) {
         # Run and check before-backup command (for all DBs)
         $bok = &execute_before(undef, STDOUT, 0, $config{'backup_'}, undef);
@@ -26,18 +33,17 @@ if ($cmode) {
         }
 $ex = 0;
 foreach $db (@dbs) {
-	$sf = $all ? "" : $db;
 	if (!&accepting_connections($db)) {
 		#print STDERR "Database $db is not accepting connections.\n";
 		next;
 		}
 	$format = $config{'backup_format_'.$sf};
-	$compress = $config{'backup_compress_'.$sf};
 	$mkdir = $config{'backup_mkdir_'.$sf};
 	$suf = $format eq "p" ? "sql" :
 	       $format eq "t" ? "tar" : "post";
 	$suf .= ($compress == 1 ? ".gz" :
-		 $compress == 2 ? ".bz2" : "");
+		 $compress == 2 ? ".bz2" :
+		 $compress == 5 ? ".zstd" : "");
 	if ($all) {
 		$dir = &date_subs($config{'backup_'});
 		$file = "$dir/$db.$suf";

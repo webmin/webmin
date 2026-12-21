@@ -68,10 +68,11 @@ print &ui_table_row($text{'backup_format'},
 # Show compression option
 $c = $c{'backup_compress_'.$in{'db'}} || 0;
 print &ui_table_row($text{'backup_compress'},
-	&ui_radio("compress", $c, [ [ 0, $text{'backup_compress_0'} ],
-				    [ 1, $text{'backup_compress_1'} ],
-				    [ 2, $text{'backup_compress_2'} ],
-				    [ 5, $text{'backup_compress_5'} ] ]));
+	&ui_radio("compress", $c,
+		[ [ 0, $text{'backup_compress_0'} ],
+		  [ 1, $text{'backup_compress_1'} ],
+		  [ 2, $text{'backup_compress_2'} ],
+		  [ 5, $text{'backup_compress_5'} ] ]));
 
 if (!$in{'all'}) {
 	# Show input to select tables

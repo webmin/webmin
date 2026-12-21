@@ -70,25 +70,19 @@ return &execute_command("tar --zstd -cf - -T /dev/null",
 sub tar_compression_input
 {
 my ($compression) = @_;
-my @opts = ( [ 0, $text{'no'} ],
-	     [ 1, $text{'dump_gzip1'} ],
-	     [ 2, $text{'dump_gzip2'} ],
-	     [ 3, $text{'dump_gzip3'} ] );
-if (&tar_supports_zstd()) {
-	push(@opts, [ 4, $text{'dump_gzip4'} ]);
-	}
-else {
-	push(@opts, [ 4, $text{'dump_nozstd'}, 'disabled' ]);
-	}
-return &ui_select("gzip", int($compression), \@opts);
+return &ui_select("gzip", int($compression),
+	[ [ 0, $text{'no'} ],
+	  [ 1, $text{'dump_gzip1'} ],
+	  [ 2, $text{'dump_gzip2'} ],
+	  [ 3, $text{'dump_gzip3'} ],
+	  [ 4, $text{'dump_gzip4'} ] ]);
 }
 
 # check_tar_compression()
-# Browsers omit a disabled zstd selection. Only an explicit 0 means no compression.
+# Check tar support only when zstd is selected.
 sub check_tar_compression
 {
-&error($text{'dump_ezstd'})
-	if ($in{'gzip'} eq '' || $in{'gzip'} == 4 && !&tar_supports_zstd());
+&error($text{'dump_ezstd'}) if ($in{'gzip'} == 4 && !&tar_supports_zstd());
 }
 
 sub dump_options_form

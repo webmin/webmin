@@ -49,6 +49,8 @@ if (!$in{'save'} || $in{'sched'}) {
 		  $in{'path'} =~ /^[a-z]:[\\\/]/i ||
 		    &error(&text('backup_pe3', $in{'path'})) ;
 		}
+	&error(&text('backup_eccmd', '<tt>zstd</tt>'))
+		if ($in{'compress'} == 5 && !&has_command("zstd"));
 	}
 $cmode = 0;
 if ($cron) {

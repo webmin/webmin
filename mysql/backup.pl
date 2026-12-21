@@ -57,7 +57,8 @@ foreach $db (@dbs) {
 		&make_dir($dir, 0755) if ($config{'backup_mkdir_'});
 		$file = $dir."/".$extra_prefix.$prefix.$db.".sql".
 			($config{'backup_compress_'.$sf} == 1 ? ".gz" :
-			 $config{'backup_compress_'.$sf} == 2 ? ".bz2" : "");
+			 $config{'backup_compress_'.$sf} == 2 ? ".bz2" :
+			 $config{'backup_compress_'.$sf} == 5 ? ".zstd" : "");
 		}
 	else {
 		$file = &date_subs($config{'backup_'.$db});
