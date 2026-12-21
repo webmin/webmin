@@ -180,6 +180,10 @@ if ($in{'dest'}) {
 		$mt = "application/x-bzip2";
 		$fn .= ".bz2";
 		}
+	elsif ($in{'compress'} == 5) {
+		$mt = "application/zstd";
+		$fn .= ".zstd";
+		}
 	else {
 		$mt = "text/plain";
 		}
@@ -214,7 +218,8 @@ if (!$in{'save'}) {
 			$prefix = &date_subs($in{'prefix'});
 			$file = $dir."/".$prefix.$db.".sql".
 				($in{'compress'} == 1 ? ".gz" :
-				 $in{'compress'} == 2 ? ".bz2" : "");
+				 $in{'compress'} == 2 ? ".bz2" :
+				 $in{'compress'} == 5 ? ".zstd" : "");
 			# The prefix and database name may hold path parts,
 			# so check the full filename too
 			$check_path->($file);
