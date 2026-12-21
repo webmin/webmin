@@ -181,7 +181,7 @@ foreach $d (keys %{$_[0]->{'defaults'}}) {
 foreach $r (@{$_[0]->{'rules'}}) {
 	my $line = "";
 	$line = "# $r->{'cmt'}\n" if ($r->{'cmt'});
-	$line .= &make_rule_command($r);
+	$line .= &make_rule_command($r, 0);
 	push(@lines, $line);
 	}
 push(@lines, "COMMIT");
@@ -206,11 +206,11 @@ else {
 	}
 }
 
-# make_rule_command(&rule)
+# make_rule_command(&rule, [for-shell])
 # Returns the flags needed to create a rule
 sub make_rule_command
 {
-my ($r) = @_;
+my ($r, $shell) = @_;
 my $line = "-A $r->{'chain'}";
 foreach my $a (@known_args) {
 	my $aa = $a;
@@ -220,9 +220,14 @@ foreach my $a (@known_args) {
 		foreach my $ag (@al) {
 			my $n = shift(@$ag);
 			my @w = ( $n ? ( $n ) : (), $a, @$ag );
-			@w = map { $_ =~ /'/ ? "\"$_\"" :
-				   $_ =~ /"/ ? "'".$_."'" :
-				   $_ =~ /\s/ ? "\"$_\"" : $_ } @w;
+			if ($shell) {
+				@w = map { $_ =~ /'/ ? "\"$_\"" :
+					   $_ =~ /"/ ? "'".$_."'" :
+					   $_ =~ /\s/ ? "\"$_\"" : $_ } @w;
+				}
+			else {
+				@w = map { quotemeta($_) } @w;
+				}
 			$line .= " ".join(" ", @w);
 			}
 		}
@@ -740,7 +745,7 @@ return $supports_conntrack_cache;
 sub create_active_rule
 {
 my ($table, $rule, $insert) = @_;
-my $flags = &make_rule_command($rule);
+my $flags = &make_rule_command($rule, 1);
 $flags =~ s/^-A /-I / if ($insert);
 my $cmd = "ip${ipvx}tables -t ".$table->{'name'}." ".$flags;
 my $out = &backquote_logged("$cmd 2>&1 </dev/null");
