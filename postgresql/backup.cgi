@@ -39,6 +39,11 @@ if (!$in{'all'} && !$in{'tables_def'}) {
 	@tables = split(/\0/, $in{'tables'});
 	@tables || &error($text{'backup_etables'});
 	}
+# Browsers omit the selected zstd radio button when it is disabled.
+if ($in{'compress'} eq '') {
+	my $c = $module_info{'usermin'} ? \%userconfig : \%config;
+	$in{'compress'} = 5 if ($c->{'backup_compress_'.$in{'db'}} == 5);
+	}
 if (!$in{'save'} || $in{'sched'}) {
 	if ($in{'all'}) {
 		-d $in{'path'} || -d &date_subs($in{'path'}) || $in{'mkdir'} ||
@@ -49,14 +54,9 @@ if (!$in{'save'} || $in{'sched'}) {
 		  $in{'path'} =~ /^[a-z]:[\\\/]/i ||
 		    &error(&text('backup_pe3', $in{'path'})) ;
 		}
+	&error(&text('backup_eccmd', '<tt>zstd</tt>'))
+		if ($in{'compress'} == 5 && !&has_command("zstd"));
 	}
-# Browsers omit the selected zstd radio button when it is disabled.
-if ($in{'compress'} eq '') {
-	my $c = $module_info{'usermin'} ? \%userconfig : \%config;
-	$in{'compress'} = 5 if ($c->{'backup_compress_'.$in{'db'}} == 5);
-	}
-&error(&text('backup_eccmd', '<tt>zstd</tt>'))
-	if ($in{'compress'} == 5 && !&has_command("zstd"));
 $cmode = 0;
 if ($cron) {
 	if ($access{'cmds'}) {

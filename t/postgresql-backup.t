@@ -144,8 +144,15 @@ subtest 'administrator and form compatibility' => sub {
 	my (undef, $limited) = run_cgi('backup_form', {}, {buser => 'root'});
 	is_deeply($limited, ['backup'], 'directory-limited form only offers backup');
 	# Without a folder limit, root backups can still save settings.
-	my ($error) = run_cgi('backup', {save => 1}, {buser => 'root', bpath => '/'});
+	my $root_acl = {buser => 'root', bpath => '/'};
+	my ($error) = run_cgi('backup', {save => 1}, $root_acl);
 	is($error, "SAVED\n", 'administrator can still save settings');
+	($error) = run_cgi('backup', {save => 1, sched => 0, compress => 5}, $root_acl);
+	is($error, "SAVED\n", 'turning off a schedule does not require zstd');
+	($error) = run_cgi('backup', {save => 1, sched => 1, compress => 5}, $root_acl);
+	like($error, qr/backup_eccmd/, 'scheduling a zstd backup requires zstd');
+	($error) = run_cgi('backup', {compress => 5}, $root_acl);
+	like($error, qr/backup_eccmd/, 'running a zstd backup requires zstd');
 	for my $user ('nobody', 'root') {
 		my ($error, $buttons) = run_cgi('backup_form', {}, {buser => $user, bpath => '/'});
 		is($error, "FORM\n", "$user form renders");
@@ -182,7 +189,7 @@ subtest 'Usermin personal backup settings' => sub {
 	   'personal save keeps compression');
 	$PgBackupFixture::userconfig{'backup_compress_fixture'} = 5;
 	($error) = run_cgi('backup', {save => 1});
-	like($error, qr/backup_eccmd/, 'omitted disabled zstd option blocks the save');
+	is($error, "PERSONAL\n", 'omitting the disabled zstd option allows saving');
 	is($PgBackupFixture::userconfig{'backup_compress_fixture'}, 5, 'saved zstd setting survives');
 	($error) = run_cgi('backup', {save => 1, compress => 0});
 	is($error, "PERSONAL\n", 'explicitly choosing no compression allows saving');

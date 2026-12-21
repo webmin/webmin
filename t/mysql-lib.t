@@ -472,6 +472,12 @@ subtest 'backup CGI enforces restrictions before saving or running' => sub {
 		  { sched => 1 }, 'backup_esave', '' ],
 		[ 'blank folder permits saving a schedule with the global login',
 		  'root', $main::access{'bpath'}, { save => 1, sched => 1 }, 'SAVED', '' ],
+		[ 'turning off a schedule does not require zstd', 'root', '/',
+		  { save => 1, sched => 0, compress => 5 }, 'SAVED', '' ],
+		[ 'scheduling a zstd backup requires zstd', 'root', '/',
+		  { save => 1, sched => 1, compress => 5 }, 'backup_eccmd', '' ],
+		[ 'running a zstd backup requires zstd', 'root', '/',
+		  { compress => 5 }, 'backup_eccmd', '' ],
 		[ 'restricted user parameter', 'nobody', '/',
 		  { parameters => '-r/outside/dump' }, 'backup_eparameters' ],
 		[ 'valid confined backup', 'nobody', '/allowed',
@@ -514,7 +520,7 @@ subtest 'backup CGI enforces restrictions before saving or running' => sub {
 		   'personal save keeps the selected tables');
 		$main::userconfig{'backup_compress_testdb'} = 5;
 		do './mysql/backup_db.cgi';
-		like($@, qr/^backup_eccmd/, 'omitted disabled zstd option blocks the save');
+		is($@, "PERSONAL\n", 'omitting the disabled zstd option allows saving');
 		is($main::userconfig{'backup_compress_testdb'}, 5, 'saved zstd setting survives');
 		$main::in{'compress'} = 0;
 		do './mysql/backup_db.cgi';

@@ -52,9 +52,13 @@ if (!$in{'all'} && !$in{'tables_def'}) {
 	@tables = split(/\0/, $in{'tables'});
 	@tables || &error($text{'backup_etables'});
 	}
+# Browsers omit the selected zstd radio button when it is disabled.
+if ($in{'compress'} eq '') {
+	my $c = $module_info{'usermin'} ? \%userconfig : \%config;
+	$in{'compress'} = 5 if ($c->{'backup_compress_'.$in{'db'}} == 5);
+	}
 # Validate fields required to run a backup now or from a schedule.
-my $run_or_schedule = !$in{'save'} || $in{'sched'};
-if ($run_or_schedule) {
+if (!$in{'save'} || $in{'sched'}) {
 	if ($in{'all'}) {
 		# All-database backups write one file per database into a directory.
 		-d $in{'file'} || -d &date_subs($in{'file'}) || $in{'mkdir'} ||
@@ -65,17 +69,10 @@ if ($run_or_schedule) {
 		$in{'dest'} || $in{'file'} =~ /^\/\S+$/ ||
 			&error($text{'backup_efile'});
 		}
-	# Check optional filters and character sets.
+	# Check optional filters, character sets, and compression programs.
 	$in{'where_def'} || $in{'where'} || &error($text{'backup_ewhere'});
 	$in{'charset_def'} || $in{'charset'} =~ /^\S+$/ ||
 		&error($text{'backup_echarset'});
-	}
-# Browsers omit the selected zstd radio button when it is disabled.
-if ($in{'compress'} eq '') {
-	my $c = $module_info{'usermin'} ? \%userconfig : \%config;
-	$in{'compress'} = 5 if ($c->{'backup_compress_'.$in{'db'}} == 5);
-	}
-if ($run_or_schedule || $in{'compress'} == 5) {
 	$ccmd = $in{'compress'} == 1 ? "gzip" :
 		$in{'compress'} == 2 ? "bzip2" :
 		$in{'compress'} == 5 ? "zstd" : undef;
