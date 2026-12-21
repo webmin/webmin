@@ -113,7 +113,8 @@ if (!$in{'save'}) {
 	$suf = $in{'format'} eq "p" ? "sql" :
 	       $in{'format'} eq "t" ? "tar" : "post";
 	$suf .= ($in{'compress'} == 1 ? ".gz" :
-		 $in{'compress'} == 2 ? ".bz2" : "");
+		 $in{'compress'} == 2 ? ".bz2" :
+		 $in{'compress'} == 5 ? ".zstd" : "");
         if ($cmode == 1) {
                 # Run and check before-backup command (for all DBs)
                 $bok = &execute_before(undef, STDOUT, 1, $in{'file'}, undef);
