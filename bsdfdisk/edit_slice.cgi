@@ -69,7 +69,7 @@ print ui_table_row( $text{'part_device'},
     "<tt>" . html_escape( $slice->{'device'} ) . "</tt>" );
 print ui_table_row( $text{'slice_label'},
     $slice_label ? "<tt>" . html_escape($slice_label) . "</tt>" : "-" );
-my $slice_bytes = bytes_from_blocks( $slice->{'device'}, $slice->{'blocks'} );
+my $slice_bytes = $slice->{'size'};
 print ui_table_row( $text{'slice_ssize'},
     $slice_bytes ? safe_nice_size($slice_bytes) : '-' );
 print ui_table_row( $text{'slice_sstart'}, $slice->{'startblock'} );
@@ -149,6 +149,7 @@ my @links =
       . "</a>" )
   : ();
 if ( @{ $slice->{'parts'} } ) {
+    print disk_extent_style();
     print ui_links_row( \@links ) if @links;
     print ui_columns_start(
         [
@@ -160,20 +161,10 @@ if ( @{ $slice->{'parts'} } ) {
         ]
     );
 
-    # Pre-calculate the share of the slice that one block is, as a
-    # percentage
-    my $scale = 100 / $slice->{'blocks'};
-
+    my @tds = ( ("") x 2, "width=$extwidth" );
     foreach my $p ( @{ $slice->{'parts'} } ) {
-
-        # Draw where the partition sits in the slice : the space before
-        # it, then the partition itself
-        my $ext = &ui_progress( undef, { 'small' => 1, 'segments' => [
-            { 'pct' => $scale * ( $p->{'startblock'} - 1 ),
-              'empty' => 1 },
-            { 'pct' => $scale * $p->{'blocks'},
-              'state' => $p->{'extended'} ? 'info' : 'danger' },
-        ] } );
+        my $ext = disk_extent( $p->{'startblock'}, $p->{'blocks'},
+            $slice->{'blocks'}, $p->{'extended'} ? 'info' : 'danger' );
 
         # Cache partition device status information
         my @part_status = fdisk::device_status( $p->{'device'} );
@@ -205,7 +196,7 @@ if ( @{ $slice->{'parts'} } ) {
           . $url_slice
           . "&part="
           . &urlize( $p->{'letter'} );
-        my $psz_b = bytes_from_blocks( $p->{'device'}, $p->{'blocks'} );
+        my $psz_b = $p->{'size'};
         print ui_columns_row(
             [
                 "<a href='$url'>" . uc( $p->{'letter'} ) . "</a>",
@@ -218,10 +209,7 @@ if ( @{ $slice->{'parts'} } ) {
                 $stripesize,
                 $use_txt,
                 html_escape($role_txt),
-            ],
-
-            # Keep the extent column wide enough for its bar
-            [ ("") x 2, "width=$extwidth" ]
+            ], \@tds
         );
     }
     print ui_columns_end();
