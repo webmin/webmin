@@ -30,10 +30,8 @@ my $disk_structure = &get_disk_structure($base_device);
 my $disk_blocks =
   ( $disk_structure && $disk_structure->{'total_blocks'} )
   ? $disk_structure->{'total_blocks'}
-  : ( $disk->{'blocks'} || 1000000 );
+  : ( $disk->{'blocks'} || 0 );
 
-# Precompute the share of the disk that one block is, as a percentage
-my $scale = 100 / ( $disk_blocks || 1 );
 &ui_print_header( $disk->{'desc'}, $text{'disk_title'}, "" );
 
 # Debug toggle bar
@@ -260,12 +258,8 @@ if ( $in{'debug'} ) {
     print "</div>";
 }
 
-# Get sector size
-my $sectorsize =
-  $disk_structure->{'sectorsize'} || &get_disk_sectorsize($device) || 512;
-my $sectorsize_text = $sectorsize ? "$sectorsize" : "512";
-
 # Show partitions table
+print disk_extent_style();
 my @links =
   (     "<a href='slice_form.cgi?device=$device_url&amp;new=1'>"
       . $text{'disk_add'}
@@ -307,13 +301,8 @@ if (@$entries) {
             push( @cols, "-" );
             push( @cols, "-" );
             push( @cols, "-" );
-            # Draw where the free space sits on the disk : the space
-            # before it, then the free space itself
-            my $ext = &ui_progress( undef, { 'small' => 1, 'segments' => [
-                { 'pct' => $scale * ( $entry->{'start'} - 1 ),
-                  'empty' => 1 },
-                { 'pct' => $scale * $entry->{'size'}, 'state' => 'success' },
-            ] } );
+            my $ext = disk_extent( $start, $entry->{'size'},
+                $disk_blocks, 'success' );
             push( @cols, $ext );
             push( @cols, $start );
             push( @cols, $end );
@@ -324,13 +313,8 @@ if (@$entries) {
         }
         else {
             my $part_num = $entry->{'index'};
-            # Draw where the partition sits on the disk : the space
-            # before it, then the partition itself
-            my $ext = &ui_progress( undef, { 'small' => 1, 'segments' => [
-                { 'pct' => $scale * ( $entry->{'start'} - 1 ),
-                  'empty' => 1 },
-                { 'pct' => $scale * $entry->{'size'}, 'state' => 'danger' },
-            ] } );
+            my $ext = disk_extent( $entry->{'start'}, $entry->{'size'},
+                $disk_blocks, 'danger' );
             my $url = "edit_slice.cgi?device=$device_url&amp;slice="
               . &urlize($part_num);
             push( @cols, "<a href='$url'>" . &html_escape($part_num) . "</a>" );
@@ -392,19 +376,12 @@ else {
                 $text{'disk_end'},    $text{'disk_use'},
             ]
         );
-
         # Keep the extent column wide enough for its bar
         my @tds = ( ("") x 2, "width=$extwidth" );
         foreach my $s ( @{ $disk->{'slices'} } ) {
             my @cols = ();
-            # Draw where the slice sits on the disk : the space before
-            # it, then the slice itself
-            my $ext = &ui_progress( undef, { 'small' => 1, 'segments' => [
-                { 'pct' => $scale * ( $s->{'startblock'} - 1 ),
-                  'empty' => 1 },
-                { 'pct' => $scale * $s->{'blocks'},
-                  'state' => $s->{'extended'} ? 'info' : 'danger' },
-            ] } );
+            my $ext = disk_extent( $s->{'startblock'}, $s->{'blocks'},
+                $disk_blocks, $s->{'extended'} ? 'info' : 'danger' );
             my $url = "edit_slice.cgi?device=$device_url&amp;slice="
               . &urlize( $s->{'number'} );
             push( @cols,

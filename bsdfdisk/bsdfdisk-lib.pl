@@ -516,6 +516,45 @@ sub is_using_gpart {
     return has_command("gpart") ? 1 : 0;
 }
 
+# Emit with the table so partial page loads do not need the document head.
+# Let the leading gap shrink to keep the last marker inside the track.
+sub disk_extent_style {
+    return <<'HTML';
+<style>
+.bsdfdisk_extent .ui_progress_track {
+    min-height: 1em;
+    min-height: 0.8lh;
+}
+.bsdfdisk_extent .ui_progress_bar:first-child { flex-shrink: 1; }
+.bsdfdisk_extent .ui_progress_bar:last-child { min-width: 0.2em; }
+</style>
+HTML
+}
+
+# Draw a zero-based block range. Only the marker is enlarged, never the data.
+sub disk_extent {
+    my ( $start, $size, $total, $state ) = @_;
+    return "" unless defined $start && $total && $total > 0
+      && $size && $size > 0 && $start >= 0 && $start < $total;
+
+    # ui_progress rounds each segment independently to tenths of a percent.
+    # Use the same units so their sum cannot overflow the right edge.
+    my $offset = int( 1000 * $start / $total + 0.5 );
+    my $width  = int( 1000 * $size / $total + 0.5 );
+    $width  = 10 if $width < 10;    # At least 1% for a non-empty range
+    $width  = 1000 if $width > 1000;
+    $offset = 1000 - $width if $offset + $width > 1000;
+
+    my $bar = ui_progress( undef, {
+        'small' => 1,
+        'segments' => [
+            { 'pct' => $offset / 10, 'empty' => 1 },
+            { 'pct' => $width / 10, 'state' => $state },
+        ],
+    } );
+    return "<div class='bsdfdisk_extent'>$bar</div>";
+}
+
 # disk_name(device) extracts name from /dev/device
 sub disk_name {
     my ($device) = @_;
