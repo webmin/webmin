@@ -5053,7 +5053,7 @@ while(1) {
                 $rheader{$lastheader = lc($1)} = $2;
                 }
         elsif ($rh =~ /^\s+(.*)$/) {
-                $rheader{$lastheader} .= $headline;
+                $rheader{$lastheader} .= $rh;
                 }
         else {
                 return &$backend_fail(500,
