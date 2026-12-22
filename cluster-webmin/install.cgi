@@ -170,7 +170,9 @@ foreach $h (@hosts) {
 			# Is the file the same on remote? (like if we have NFS)
 			local @st = stat($pfile);
 			local $rst = &remote_eval($s->{'host'}, "webmin",
-						  "[ stat('$pfile') ]");
+						  "[ stat('".
+						  &quote_literal_escape($pfile).
+						  "') ]");
 			local @rst = @$rst;
 			if (@st && @rst && $st[7] == $rst[7] &&
 			    $st[9] == $rst[9]) {

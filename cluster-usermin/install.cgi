@@ -108,7 +108,8 @@ mkdir($tempdir, 0755);
 foreach $m (keys %mods) {
 	local $xcmd = $cmd;
 	$xcmd =~ s/tf/xf/g;
-	system("cd $tempdir && $xcmd $m/module.info ./$m/module.info >/dev/null 2>&1");
+	system("cd $tempdir && $xcmd ".quotemeta("$m/module.info")." ".
+	       quotemeta("./$m/module.info")." >/dev/null 2>&1");
 	local %minfo;
 	&read_file("$tempdir/$m/module.info", \%minfo);
 	$modver{$m} = $minfo{'version'};
@@ -169,7 +170,9 @@ foreach $h (@hosts) {
 			# Is the file the same on remote? (like if we have NFS)
 			local @st = stat($pfile);
 			local $rst = &remote_eval($s->{'host'}, "usermin",
-						  "[ stat('$pfile') ]");
+						  "[ stat('".
+						  &quote_literal_escape($pfile).
+						  "') ]");
 			local @rst = @$rst;
 			if (@st && @rst && $st[7] == $rst[7] &&
 			    $st[9] == $rst[9]) {

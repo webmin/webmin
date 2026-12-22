@@ -153,16 +153,14 @@ foreach my $s (@run) {
 		local $rtemp = &remote_write($s->{'host'}, $ltemp);
 
 		# Run the command and capture output
-		local $q = quotemeta($job->{'cluster_command'});
 		local $rv;
 		if ($job->{'cluster_user'} eq 'root') {
 			$rv = &remote_eval($s->{'host'}, "webmin",
-			    "\$x=&backquote_command('($job->{'cluster_command'}) <$rtemp 2>&1')");
+			    "\$x=&backquote_command('(".&quote_literal_escape($job->{'cluster_command'}).") <$rtemp 2>&1')");
 			}
 		else {
-			$q = quotemeta($q);
 			$rv = &remote_eval($s->{'host'}, "webmin",
-			    "\$x=&backquote_command(&command_as_user('$job->{'cluster_user'}', 0, '$job->{'cluster_command'}').' <$rtemp 2>&1')");
+			    "\$x=&backquote_command(&command_as_user('$job->{'cluster_user'}', 0, '".&quote_literal_escape($job->{'cluster_command'})."').' <$rtemp 2>&1')");
 			}
 		&remote_eval($s->{'host'}, "webmin", "unlink('$rtemp')");
 

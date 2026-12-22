@@ -341,7 +341,7 @@ foreach $h (@hosts) {
 			# Can just run RPM command
 			# XXX doesn't actually check output!
 			&remote_eval($s->{'host'}, "webmin", "system(\"rpm --import \$root_directory/webmin/jcameron-key.asc >/dev/null 2>&1\")");
-			($out, $ex) = &remote_eval($s->{'host'}, "webmin", "\$out = `rpm -U --ignoreos --ignorearch --nodeps '$rfile' >/dev/null 2>&1 </dev/null`; (\$out, \$?)");
+			($out, $ex) = &remote_eval($s->{'host'}, "webmin", "\$f = quotemeta('".&quote_literal_escape($rfile)."'); \$out = `rpm -U --ignoreos --ignorearch --nodeps \$f >/dev/null 2>&1 </dev/null`; (\$out, \$?)");
 			&remote_eval($s->{'host'}, "webmin", "unlink('$rfile')")
 				if ($host_need_unlink);
 			if ($ex) {
@@ -352,7 +352,7 @@ foreach $h (@hosts) {
 			}
 		elsif ($mode eq "deb") {
 			# Can just run dpkg command
-			($out, $ex) = &remote_eval($s->{'host'}, "webmin", "\$out = `dpkg --install '$rfile' >/dev/null 2>&1 </dev/null`; (\$out, \$?)");
+			($out, $ex) = &remote_eval($s->{'host'}, "webmin", "\$f = quotemeta('".&quote_literal_escape($rfile)."'); \$out = `dpkg --install \$f >/dev/null 2>&1 </dev/null`; (\$out, \$?)");
 			&remote_eval($s->{'host'}, "webmin", "unlink('$rfile')")
 				if ($host_need_unlink);
 			if ($ex) {
