@@ -323,7 +323,7 @@ if (@history) {
 				my ($host, $up) = split(/=/, $rs, 2);
 				$img = "<img src=".&get_status_icon($up).">";
 				if ($host ne "*") {
-					$img = $host.$img;
+					$img = &html_escape($host).$img;
 					}
 				elsif (@statuses > 1) {
 					$img = &get_display_hostname().$img;
@@ -339,7 +339,7 @@ if (@history) {
 			for(my $i=0; $i<@values; $i++) {
 				my ($vhost, $v) = split(/=/, $values[$i], 2);
 				my (undef, $nv) = split(/=/, $nice_values[$i], 2);
-				push(@vlist, $nv || $v);
+				push(@vlist, &html_escape($nv || $v));
 				}
 			push(@cols, join(" ", @vlist));
 			}
