@@ -9247,7 +9247,7 @@ if ($sessiondb) {
 	# Use provided session database
 	%sessiondb_ = %{$sessiondb};
 	}
-elsif (&foreign_available('acl')) {
+elsif (&foreign_check('acl')) {
 	# Use session database using ACL module API
 	&foreign_require("acl");
 	&acl::open_session_db(\%miniserv);
