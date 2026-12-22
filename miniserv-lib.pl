@@ -889,6 +889,7 @@ if ($localauth_user && !$header{'x-forwarded-for'} && !$header{'via'}) {
 		}
 	else {
 		# Check if local user is allowed by unixauth
+		local $use_sudo = 0;	# Must be local for can_user_login
 		local @can = &can_user_login($localauth_user,
 					     undef, $host);
 		if ($can[0]) {
