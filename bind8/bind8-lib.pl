@@ -50,7 +50,7 @@ my @extra_reverse = split(/\s+/, $config{'extra_reverse'} || '');
 our %is_extra = map { $_, 1 } (@extra_forward, @extra_reverse);
 our %access = &get_module_acl();
 my $zone_names_cache = "$module_config_directory/zone-names";
-my $zone_names_version = 4;
+my $zone_names_version = 5;
 my @list_zone_names_cache;
 my $slave_error;
 my %lines_count;
@@ -2581,7 +2581,7 @@ if ($changed || !$znc{'version'} ||
 	$znc{'no_chroot_config'} = $config{'no_chroot'};
 
 	# Store source files
-	foreach my $f (keys %files) {
+	foreach my $f (keys %lines_count) {
 		my $realf = &make_chroot(&absolute_path($f));
 		my @st = stat($realf);
 		$znc{"file_".$realf} = $st[9];
