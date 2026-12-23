@@ -16,9 +16,10 @@ print &ui_table_row($text{'net_protocols'},
 		[ map { [ $_, $text{'net_'.$_} ] } @supported_protocols ],
 		scalar(@supported_protocols), 1, 1));
 
-# SSL supported?
+# SSL supported? Only look at the global setting, as listeners can have their
+# own ssl option
 $sslopt = &find("ssl_disable", $conf, 2) ? "ssl_disable" : "ssl";
-$dis = &find_value($sslopt, $conf);
+$dis = &find_value($sslopt, $conf, 0, "");
 if ($sslopt eq "ssl") {
 	@opts = ( [ "yes", $text{'yes'} ],
 		  [ "required", $text{'net_ssl_required'} ],
@@ -37,7 +38,7 @@ my @listens = &find("imap_listen", $conf, 2) ?
 		("listen");
 my $mode;
 foreach $l (@listens) {
-	my $v = &find_value($l, $conf);
+	my $v = &find_value($l, $conf, 0, "");
 	$mode = !$v ? 0 :
 		# All interfaces, put in any order, e.g. "[::], *" or "*, ::"
 		$v =~ /^\*,\s*(::|\[::\])$/ || $v =~ /^(::|\[::\]),\s*\*$/ ? 1 :
