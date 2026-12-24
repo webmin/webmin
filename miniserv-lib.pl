@@ -3706,6 +3706,27 @@ if ($client_certs) {
 		Net::SSLeay::CTX_set_verify(
 			$ssl_ctx, &Net::SSLeay::VERIFY_PEER, \&verify_client);
 		}
+
+	# Disable stateless tickets because resumed sessions skip verify_client.
+	eval 'Net::SSLeay::CTX_set_options($ssl_ctx,
+		&Net::SSLeay::OP_NO_TICKET)';
+
+	# List trusted CAs to help browsers choose a client certificate.
+	# Omit large lists to avoid breaking the TLS handshake.
+	eval {
+		my $calist = Net::SSLeay::load_client_CA_file($config{'ca'});
+		if ($calist) {
+			foreach my $p (@extracas) {
+				Net::SSLeay::add_file_cert_subjects_to_stack(
+					$calist, $p);
+				}
+			my $count = Net::SSLeay::sk_X509_NAME_num($calist);
+			Net::SSLeay::CTX_set_client_CA_list($ssl_ctx, $calist);
+			if ($count > 100) {
+				Net::SSLeay::CTX_set_client_CA_list($ssl_ctx, 0);
+				}
+			}
+		};
 	}
 foreach my $p (@extracas) {
 	Net::SSLeay::CTX_load_verify_locations($ssl_ctx, $p, "");
