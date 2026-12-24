@@ -323,6 +323,40 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	       'the sandboxed command does not use source');
 };
 
+subtest 'SQL files without sandbox support use binary mode' => sub {
+	no warnings 'redefine';
+	my $tmp = tempdir('webmin-mysql-binary-XXXXXX',
+			  DIR => '/tmp', CLEANUP => 1);
+	my $sqlfile = "$tmp/restore.sql";
+	open(my $fh, '>', $sqlfile) or die "open($sqlfile): $!";
+	print $fh "select 1;\n";
+	close($fh) or die "close($sqlfile): $!";
+
+	my $sql_command;
+	local $main::config{'mysql'} = '/usr/bin/mysql';
+	local $main::disable_session_binlog = 1;
+	local *main::quote_path = sub { return "'".$_[0]."'"; };
+	local *main::is_readonly_mode = sub { return 0; };
+	local *main::make_authstr = sub { return ''; };
+	local *main::fix_collation = sub { return $_[0]; };
+	local *main::supports_sandbox_flag = sub { return 0; };
+	local *main::set_authstr_env = sub { };
+	local *main::backquote_logged = sub {
+		$sql_command = $_[0];
+		$? = 0;
+		return '';
+		};
+	my ($status) = eval { main::execute_sql_file('mysql', $sqlfile) };
+	is($status, 0, 'SQL execution succeeds');
+	like($sql_command, qr/ --binary-mode /,
+	     'the client is told to refuse shell and file commands');
+	like($sql_command,
+	     qr/ --init-command='set session sql_log_bin = 0' /,
+	     'binary-log suppression uses an initial SQL command');
+	like($sql_command, qr/ <\Q@{[quotemeta($sqlfile)]}\E 2>&1\z/,
+	     'the SQL file is connected directly to standard input');
+};
+
 subtest 'backup commands honor the backup user privilege boundary' => sub {
 	local %main::module_info;
 	local %main::access = ( 'buser' => 'root' );

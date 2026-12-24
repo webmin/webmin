@@ -1276,25 +1276,13 @@ my $authstr = &make_authstr($user, $pass);
 $charset ||= $sql_charset;
 my $cs = $charset ? "--default-character-set=".quotemeta($charset) : "";
 my $sandbox = &supports_sandbox_flag();
-my $sb = $sandbox ? "--sandbox" : "";
-my $init = $sandbox && $disable_session_binlog ?
+# Clients without sandbox support refuse shell and file commands in binary
+# mode. Both modes block source, so the SQL file is always read directly.
+my $sb = $sandbox ? "--sandbox" : "--binary-mode";
+# Keep an imported backup or decoded binary log out of the source log
+my $init = $disable_session_binlog ?
 	"--init-command=".&quote_path("set session sql_log_bin = 0") : "";
 $file = &fix_collation($file);
-
-if (!$sandbox) {
-	# Keep the more reliable source path on clients without sandbox support.
-	# Sandboxed clients must read the SQL file directly because source is blocked.
-	my $temp = &transname();
-	&open_tempfile(TEMP, ">$temp");
-	if ($disable_session_binlog) {
-		# Keep an imported backup or decoded binary log out of the source log
-		&print_tempfile(TEMP, "set session sql_log_bin = 0;\n");
-		}
-	&print_tempfile(TEMP, "source ".$file.";\n");
-	&close_tempfile(TEMP);
-	&set_ownership_permissions(undef, undef, 0644, $temp);
-	$file = $temp;
-	}
 &set_authstr_env();
 my $mysql = &quote_path($config{'mysql'});
 my $cmd = "$mysql $authstr -t ".quotemeta($db)." ".$cs." ".$sb." ".$init.
