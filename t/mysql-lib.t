@@ -284,6 +284,7 @@ subtest 'sandboxed SQL files use direct input' => sub {
 		$help_command = $_[0];
 		return "  --sandbox  Enable sandbox mode\n";
 		};
+	local $main::supports_sandbox_flag_cache;
 	ok(main::supports_sandbox_flag(), 'sandbox support is detected');
 	is($help_command,
 	   "'/opt/Maria DB/bin/mariadb' --help 2>&1 </dev/null",
@@ -355,6 +356,42 @@ subtest 'SQL files without sandbox support use binary mode' => sub {
 	     'binary-log suppression uses an initial SQL command');
 	like($sql_command, qr/ <\Q@{[quotemeta($sqlfile)]}\E 2>&1\z/,
 	     'the SQL file is connected directly to standard input');
+};
+
+subtest 'statements run by the client cannot use client commands' => sub {
+	no warnings 'redefine';
+	my $tmp = tempdir('webmin-mysql-client-XXXXXX',
+			  DIR => '/tmp', CLEANUP => 1);
+	# A stand-in client that records its arguments and returns one row
+	my $client = "$tmp/mysql";
+	open(my $fh, '>', $client) or die "open($client): $!";
+	print $fh "#!/bin/sh\n",
+		  "echo \"\$@\" >$tmp/args\n",
+		  "cat >/dev/null\n",
+		  "echo '*************************** 1. row ***************************'\n",
+		  "echo 'n: 1'\n";
+	close($fh) or die "close($client): $!";
+	chmod(0755, $client) or die "chmod($client): $!";
+
+	local $main::config{'mysql'} = $client;
+	local $main::config{'nodbi'} = 1;
+	local $main::authstr = '';
+	local *main::transname = sub { return "$tmp/statement.sql"; };
+	local *main::set_authstr_env = sub { };
+	local *main::text = sub { return $_[0]; };
+	foreach my $flag ('--sandbox', '--binary-mode') {
+		local $main::supports_sandbox_flag_cache;
+		local *main::backquote_command = sub {
+			return "  $flag  Help text\n";
+			};
+		my $rv = main::execute_sql_safe('app_db', 'select 1 as n');
+		is_deeply($rv->{'data'}, [ [ 1 ] ],
+			  "a query still returns its row with $flag");
+		open(my $args, '<', "$tmp/args") or die "open($tmp/args): $!";
+		like(scalar(<$args>), qr/ \Q$flag\E /,
+		     "the client is run with $flag");
+		close($args);
+		}
 };
 
 subtest 'backup commands honor the backup user privilege boundary' => sub {

@@ -437,7 +437,9 @@ else {
 	print TEMP $sql,"\n";
 	close(TEMP);
 	&set_authstr_env();
-	open(DBS, "\"$config{'mysql'}\" $authstr -E -t ".quotemeta($_[0])." <$temp 2>&1 |");
+	# Stop the SQL from running shell or file commands in the client
+	local $sb = &supports_sandbox_flag() ? "--sandbox" : "--binary-mode";
+	open(DBS, "\"$config{'mysql'}\" $authstr -E -t $sb ".quotemeta($_[0])." <$temp 2>&1 |");
 	local $t = &parse_mysql_vertical(DBS);
 	close(DBS);
 	unlink($temp);
@@ -610,9 +612,13 @@ return $_[0] ne "information_schema" &&
 # Returns 1 if the mysql client command supports the --sandbox flag
 sub supports_sandbox_flag
 {
-my $mysql = &quote_path($config{'mysql'});
-my $out = &backquote_command("$mysql --help 2>&1 </dev/null");
-return $out =~ /--sandbox/ ? 1 : 0;
+# Checked once, as it is needed for every statement run by the client
+if (!defined($supports_sandbox_flag_cache)) {
+	my $mysql = &quote_path($config{'mysql'});
+	my $out = &backquote_command("$mysql --help 2>&1 </dev/null");
+	$supports_sandbox_flag_cache = $out =~ /--sandbox/ ? 1 : 0;
+	}
+return $supports_sandbox_flag_cache;
 }
 
 # list_accessible_databases()
