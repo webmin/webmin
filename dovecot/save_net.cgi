@@ -8,8 +8,11 @@ $conf = &get_config();
 &lock_dovecot_files($conf);
 
 &save_directive($conf, "protocols", join(" ", split(/\0/, $in{'protocols'})));
+
+# Only update global settings, as listeners can have their own ssl and listen
+# options
 $sslopt = &find("ssl_disable", $conf, 2) ? "ssl_disable" : "ssl";
-&save_directive($conf, $sslopt, $in{$sslopt} eq '' ? undef : $in{$sslopt});
+&save_directive($conf, $sslopt, $in{$sslopt} eq '' ? undef : $in{$sslopt}, "");
 @listens = &find("imap_listen", $conf, 2) ?
 		("imap_listen", "pop3_listen", "imaps_listen", "pop3s_listen") :
 		("listen");
@@ -57,7 +60,7 @@ foreach $l (@listens) {
 			}
 		$listen = join(", ", @ips_valid) if (@ips_valid);
 		}
-	&save_directive($conf, $l, $listen);
+	&save_directive($conf, $l, $listen, "");
 	}
 
 &flush_file_lines();
