@@ -38,7 +38,7 @@ return sort { $a->[0] cmp $b->[0] } @rv;
 # get_current_timezone()
 sub get_current_timezone
 {
-my $lnk = readlink(&translate_filename($currentzone_link));
+my $lnk = readlink($currentzone_link);
 if ($lnk) {
 	# Easy - it a link
 	$lnk =~ s/^\.\.//;
@@ -56,9 +56,8 @@ sub set_current_timezone
 {
 my ($zone) = @_;
 &lock_file($currentzone_link);
-unlink(&translate_filename($currentzone_link));
-symlink(&translate_filename("$timezones_dir/$zone"),
-	&translate_filename($currentzone_link));
+unlink($currentzone_link);
+symlink("$timezones_dir/$zone", $currentzone_link);
 &unlock_file($currentzone_link);
 
 if (-r $currentzone_file) {
