@@ -1,0 +1,3 @@
+name_zh_TW=SSHD
+desc_zh_TW=SSH 伺服器
+longdesc_zh_TW=設定 SSH 伺服器，以供遠端安全登入。
