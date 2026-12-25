@@ -551,6 +551,8 @@ acl_edonly=Can only edit table data?
 acl_bnone=Disallow backups
 acl_indexes=Can view and manage indexes?
 acl_views=Can view and manage views?
+acl_local_infile=Can import files from the Webmin server using SQL?
+acl_local_infile_desc=Enable this only for trusted users. LOAD DATA LOCAL INFILE imports files from the Webmin server into a database table using the Unix permissions of the database client. If the client runs as root, the user can import files that only root can read.
 acl_files=Can execute SQL from local files?
 
 log_start=Started MySQL server

@@ -266,6 +266,20 @@ subtest 'server-side imports share the temporary file with the daemon group' => 
 	is_deeply(\@changes, [], 'invalid targets do not change permissions');
 };
 
+subtest 'local file imports require an explicit grant' => sub {
+	local $INC{'mysql-lib.pl'} = 1;
+	require './mysql/acl_security.pl';
+	my %acl;
+	foreach my $case ([ '1', 1 ], [ '0', 0 ], [ undef, 0 ], [ 'yes', 0 ]) {
+		my ($value, $expected) = @$case;
+		local %main::in = (dbs_def => 1, user_def => 1);
+		$main::in{'local_infile'} = $value if (defined($value));
+		main::acl_security_save(\%acl);
+		is($acl{'local_infile'}, $expected,
+		   'saved permission for '.($value // 'an omitted field'));
+		}
+};
+
 subtest 'sandboxed SQL files use direct input' => sub {
 	no warnings 'redefine';
 	my $tmp = tempdir('webmin-mysql-sandbox-XXXXXX',
@@ -315,6 +329,8 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	     'SQL execution quotes the client path');
 	like($sql_command, qr/ --sandbox /,
 	     'SQL execution enables sandbox mode');
+	like($sql_command, qr/ --local-infile=0 /,
+	     'SQL files cannot load files from the Webmin server');
 	like($sql_command,
 	     qr/ --init-command='set session sql_log_bin = 0' /,
 	     'binary-log suppression uses an initial SQL command');
@@ -322,6 +338,12 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	     'the SQL file is connected directly to standard input');
 	unlike($sql_command, qr/\bsource\b/,
 	       'the sandboxed command does not use source');
+	local $main::access{'local_infile'} = 1;
+	main::execute_sql_file('mysql', $sqlfile);
+	like($sql_command, qr/ --local-infile=1 /,
+	     'an explicit grant enables local imports from SQL files');
+	like($sql_command, qr/ --sandbox /,
+	     'allowing local imports keeps the SQL file sandboxed');
 };
 
 subtest 'SQL files without sandbox support use binary mode' => sub {
@@ -351,11 +373,19 @@ subtest 'SQL files without sandbox support use binary mode' => sub {
 	is($status, 0, 'SQL execution succeeds');
 	like($sql_command, qr/ --binary-mode /,
 	     'the client is told to refuse shell and file commands');
+	like($sql_command, qr/ --local-infile=0 /,
+	     'SQL files cannot load files from the Webmin server');
 	like($sql_command,
 	     qr/ --init-command='set session sql_log_bin = 0' /,
 	     'binary-log suppression uses an initial SQL command');
 	like($sql_command, qr/ <\Q@{[quotemeta($sqlfile)]}\E 2>&1\z/,
 	     'the SQL file is connected directly to standard input');
+	local $main::access{'local_infile'} = 1;
+	main::execute_sql_file('mysql', $sqlfile);
+	like($sql_command, qr/ --local-infile=1 /,
+	     'an explicit grant enables local imports in binary mode');
+	like($sql_command, qr/ --binary-mode /,
+	     'allowing local imports keeps binary mode enabled');
 };
 
 subtest 'statements run by the client cannot use client commands' => sub {
@@ -384,13 +414,49 @@ subtest 'statements run by the client cannot use client commands' => sub {
 		local *main::backquote_command = sub {
 			return "  $flag  Help text\n";
 			};
-		my $rv = main::execute_sql_safe('app_db', 'select 1 as n');
-		is_deeply($rv->{'data'}, [ [ 1 ] ],
-			  "a query still returns its row with $flag");
-		open(my $args, '<', "$tmp/args") or die "open($tmp/args): $!";
-		like(scalar(<$args>), qr/ \Q$flag\E /,
-		     "the client is run with $flag");
-		close($args);
+		foreach my $allow (0, 1) {
+			local $main::access{'local_infile'} = $allow;
+			my $rv = main::execute_sql_safe('app_db', 'select 1 as n');
+			is_deeply($rv->{'data'}, [ [ 1 ] ],
+				  "a query still returns its row with $flag");
+			open(my $args, '<', "$tmp/args") or die "open($tmp/args): $!";
+			my $line = <$args>;
+			like($line, qr/ \Q$flag\E /, "the client is run with $flag");
+			like($line, qr/ --local-infile=$allow /,
+			     "the client honors the local file permission with $flag");
+			close($args);
+			}
+		}
+};
+
+subtest 'Perl drivers honor the local file permission' => sub {
+	no warnings 'redefine';
+	# A stand-in driver that records how the connection was requested
+	my $dsn;
+	local *FakeDriver::connect = sub {
+		$dsn = $_[1];
+		return bless({ }, 'FakeDbh');
+		};
+	local *FakeDbh::prepare = sub {
+		return bless({ 'NAME' => [ 'n' ] }, 'FakeSth');
+		};
+	local *FakeDbh::disconnect = sub { return 1; };
+	local *FakeSth::execute = sub { return 1; };
+	local *FakeSth::fetchrow = sub { return (); };
+	local *FakeSth::finish = sub { return 1; };
+
+	local $main::config{'nodbi'} = 0;
+	local $main::driver_handle = bless({ }, 'FakeDriver');
+	foreach my $opt ('mysql', 'mariadb') {
+		local $main::driver_info = { 'opt' => $opt };
+		foreach my $allow (0, 1) {
+			local $main::access{'local_infile'} = $allow;
+			my $rv = main::execute_sql_safe('app_db', 'select 1 as n');
+			is_deeply($rv->{'titles'}, [ 'n' ],
+				  "a query still runs through the $opt driver");
+			like($dsn, qr/(^|;)\Q$opt\E_local_infile=$allow(;|$)/,
+			     "the $opt driver honors the local file permission");
+			}
 		}
 };
 

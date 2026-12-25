@@ -8,3 +8,4 @@ buser=root
 edonly=0
 indexes=1
 views=1
+local_infile=0

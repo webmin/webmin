@@ -21,6 +21,9 @@ print &ui_table_row($text{'acl_stop'},
 	&ui_yesno_radio("stop", $o->{'stop'}));
 print &ui_table_row($text{'acl_edonly'},
 	&ui_yesno_radio("edonly", $o->{'edonly'}));
+print &ui_table_row($text{'acl_local_infile'}.
+	&ui_help($text{'acl_local_infile_desc'}),
+	&ui_yesno_radio("local_infile", &local_infile_enabled($o)));
 
 print &ui_table_row($text{'acl_indexes'},
 	&ui_yesno_radio("indexes", $o->{'indexes'}));
@@ -78,6 +81,7 @@ else {
 $o->{'create'} = $in{'create'};
 $o->{'indexes'} = $in{'indexes'};
 $o->{'views'} = $in{'views'};
+$o->{'local_infile'} = &local_infile_enabled(\%in);
 $o->{'max'} = $in{'max'};
 $o->{'delete'} = $in{'delete'};
 $o->{'bpath'} = $in{'bpath'};

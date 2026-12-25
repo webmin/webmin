@@ -23,6 +23,7 @@ if ($module_info{'usermin'}) {
 	            'delete', 0,
 	            'bpath', '/',
 	            'buser', 'root',
+	            'local_infile', 1,
 	            'edonly', 0 );
 	if ($config{'useident'} ne 'yes') {
 		$mysql_login = $userconfig{'login'};
@@ -340,6 +341,14 @@ return { } if (&is_readonly_mode());
 return &execute_sql_safe(@_);
 }
 
+# local_infile_enabled(&options)
+# Only an explicit grant lets SQL read files as the MySQL client user.
+sub local_infile_enabled
+{
+my ($opts) = @_;
+return ($opts->{'local_infile'} // '') eq '1' ? 1 : 0;
+}
+
 # execute_sql_safe(database, command, [param, ...])
 # Executes some SQL and returns the results as a hash ref with titles and
 # data keys.
@@ -356,6 +365,7 @@ if ($gconfig{'debug_what_sql'}) {
 	&webmin_debug_log('SQL', "db=$_[0] sql=$sql".$params);
 	}
 $sql = &escape_backslashes_in_quotes($sql);
+my $local_infile = &local_infile_enabled(\%access);
 if ($driver_handle && !$config{'nodbi'}) {
 	# Use the DBI interface
 	local $cstr = "database=$_[0]";
@@ -365,6 +375,7 @@ if ($driver_handle && !$config{'nodbi'}) {
 	$cstr .= ";${drv}_socket=$config{'sock'}" if ($config{'sock'});
 	$cstr .= ";${drv}_read_default_file=$config{'my_cnf'}"
 		if (-r $config{'my_cnf'});
+	$cstr .= ";${drv}_local_infile=$local_infile";
 	if ($config{'ssl'}) {
 		$cstr .= ";${drv}_ssl=1";
 		if ($DBD::mysql::VERSION >= 4.043) {
@@ -439,7 +450,7 @@ else {
 	&set_authstr_env();
 	# Stop the SQL from running shell or file commands in the client
 	local $sb = &supports_sandbox_flag() ? "--sandbox" : "--binary-mode";
-	open(DBS, "\"$config{'mysql'}\" $authstr -E -t $sb ".quotemeta($_[0])." <$temp 2>&1 |");
+	open(DBS, "\"$config{'mysql'}\" $authstr -E -t $sb --local-infile=$local_infile ".quotemeta($_[0])." <$temp 2>&1 |");
 	local $t = &parse_mysql_vertical(DBS);
 	close(DBS);
 	unlink($temp);
@@ -1285,6 +1296,8 @@ my $sandbox = &supports_sandbox_flag();
 # Clients without sandbox support refuse shell and file commands in binary
 # mode. Both modes block source, so the SQL file is always read directly.
 my $sb = $sandbox ? "--sandbox" : "--binary-mode";
+# Neither client mode controls LOAD DATA LOCAL INFILE.
+$sb .= " --local-infile=".&local_infile_enabled(\%access);
 # Keep an imported backup or decoded binary log out of the source log
 my $init = $disable_session_binlog ?
 	"--init-command=".&quote_path("set session sql_log_bin = 0") : "";
