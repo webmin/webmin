@@ -115,7 +115,7 @@ if (@mail) {
 		    &ui_form_end());
 
 	# Show delete all button
-	push(@grid, &ui_form_start("delete_all.cgi").
+	push(@grid, &ui_form_start("delete_all.cgi", "post").
 		    &ui_hidden("user", $in{'user'}).
 		    &ui_hidden("dom", $in{'dom'}).
 		    &ui_hidden("folder", $folder->{'index'}).
