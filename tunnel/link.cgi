@@ -44,7 +44,8 @@ if ($config{'loginmode'} == 2) {
 		&ui_print_header(undef, $text{'login_title'}, "");
 
 		print "<center>\n";
-		print &text('login_desc', "<tt>$openurl</tt>"),"<p>\n";
+		print &text('login_desc',
+			    "<tt>".&html_escape($openurl)."</tt>"),"<p>\n";
 
 		print &ui_form_start("/$module_name/login.cgi", "post");
 		print &ui_hidden("url", $openurl);
@@ -130,16 +131,18 @@ elsif ($header{'www-authenticate'}) {
 	# Invalid login
 	if ($config{'loginmode'} == 2) {
 		print "Set-Cookie: tunnel=; path=/\n";
-		&error(&text('link_eautologin', "<tt>$openurl</tt>",
-		     "/$module_name/link.cgi/$path"));
+		&error(&text('link_eautologin',
+		     "<tt>".&html_escape($openurl)."</tt>",
+		     &html_escape("/$module_name/link.cgi/$path")));
 		}
 	elsif ($user) {
-		&error(&text('link_elogin', $host, $user)." ".
+		&error(&text('link_elogin', &html_escape($host),
+			      &html_escape($user))." ".
 		       &text('link_mconfig',
 			"@{[&get_webprefix()]}/config.cgi?$module_name"));
 		}
 	else {
-		&error(&text('link_enouser', $host)." ".
+		&error(&text('link_enouser', &html_escape($host))." ".
 		       &text('link_mconfig',
 			"@{[&get_webprefix()]}/config.cgi?$module_name"));
 		}
