@@ -450,7 +450,6 @@ sub get_mlvalues
 local @rv;
 local $_;
 local $split = defined($_[2]) ? $_[2] : " ";
-local $realfile = &translate_filename($_[0]);
 &open_readfile(ARFILE, $_[0]) || return 0;
 while(<ARFILE>) {
 	chomp;
