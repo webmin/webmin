@@ -12,6 +12,8 @@ $ENV{'PATH_INFO'} !~ /[\\\&\;\`\'\"\|\*\?\~\<\>\^\(\)\[\]\{\}\$\n\r]/ ||
 $ENV{'PATH_INFO'} =~ /^\/(\S+)\/(\S+)$/ || &error($text{'help_epath'});
 my $module = $1;
 my $file = $2;
+# The module and file are a local path, never a URL
+$module !~ /:|^\/|\/\// && $file !~ /:/ || &error($text{'help_epath'});
 &ReadParse();
 
 # An image name is a direct URL inside the module

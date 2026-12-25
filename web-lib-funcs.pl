@@ -2126,6 +2126,9 @@ typically a relative URL like index.cgi or list_users.cgi.
 =cut
 sub redirect
 {
+my ($dest) = @_;
+# Line breaks would add extra HTTP headers
+$dest =~ s/[\r\n\0]//g;
 my %miniserv;
 &get_miniserv_config(\%miniserv);
 my $redirhost = $miniserv{'redirect_host'} || $ENV{'SERVER_NAME'};
@@ -2137,41 +2140,41 @@ my $port = $redirport == 443 && $redirssl ? "" :
 my $prot = $redirssl ? "https" : "http";
 my $wp = $gconfig{'webprefixnoredir'} ? undef : &get_webprefix();
 my $url;
-if ($_[0] =~ /^(http|https|ftp|gopher):/) {
+if ($dest =~ /^(http|https|ftp|gopher):/) {
 	# Absolute URL (like http://...)
-	$url = $_[0];
+	$url = $dest;
 	}
-elsif ($_[0] =~ /^\//) {
+elsif ($dest =~ /^\//) {
 	# Absolute path (like /foo/bar.cgi)
 	if ($gconfig{'relative_redir'}) {
-		$url = "$wp$_[0]";
+		$url = "$wp$dest";
 		}
 	else {
-		$url = "$prot://$redirhost$port$wp$_[0]";
+		$url = "$prot://$redirhost$port$wp$dest";
 		}
 	}
 elsif ($ENV{'SCRIPT_NAME'} =~ /^(.*)\/[^\/]*$/) {
 	# Relative URL (like foo.cgi)
 	if ($gconfig{'relative_redir'}) {
-		$url = "$wp$1/$_[0]";
+		$url = "$wp$1/$dest";
 		}
 	else {
-		$url = "$prot://$redirhost$port$wp$1/$_[0]";
+		$url = "$prot://$redirhost$port$wp$1/$dest";
 		}
 	}
 else {
 	if ($gconfig{'relative_redir'}) {
-		$url = "$wp$_[0]";
+		$url = "$wp$dest";
 		}
 	else {
-		$url = "$prot://$redirhost$port/$wp$_[0]";
+		$url = "$prot://$redirhost$port/$wp$dest";
 		}
 	}
 &load_theme_library();
 if (defined(&theme_redirect)) {
 	$module_name = &get_module_name();	# Old themes use these
 	%module_info = &get_module_info($module_name);
-	&theme_redirect($_[0], $url);
+	&theme_redirect($dest, $url);
 	}
 else {
 	print "Location: $url\n\n";
