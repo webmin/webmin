@@ -2700,7 +2700,7 @@ return wantarray ? ($html, $bodystuff) : $html;
 # Replaces dangerous-looking URLs in HTML
 sub safe_urls
 {
-local $html = $_[0];
+my ($html) = @_;
 $html =~ s/((src|href|background)\s*=\s*)([^ '">]+)()/&safe_url($1, $3, $4)/gei;
 $html =~ s/((src|href|background)\s*=\s*')([^']+)(')/&safe_url($1, $3, $4)/gei;
 $html =~ s/((src|href|background)\s*=\s*")([^"]+)(")/&safe_url($1, $3, $4)/gei;
@@ -3065,8 +3065,8 @@ my ($html, $dis, $urls) = @_;
 my $newhtml;
 my $masked_img;
 while($html =~ /^([\000-\377]*?)(<\s*img[^>]*src=('[^']*'|"[^"]*"|\S+)[^>]*>)([\000-\377]*)/i &&
-	  # Inline images must be safe to skip
-	  $3 !~ /^['"]*data:.*?\/.*?base64,/) {
+	# Inline images must be safe to skip
+	$3 !~ /^['"]*data:.*?\/.*?base64,/) {
 	my ($before, $allimg, $img, $after) = ($1, $2, $3, $4);
 	$img =~ s/^'(.*)'$/$1/ || $img =~ s/^"(.*)"$/$1/;
 	push(@$urls, $img) if ($urls);
