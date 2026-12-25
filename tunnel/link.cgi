@@ -77,7 +77,7 @@ elsif ($config{'loginmode'} == 1) {
 
 # Connect to the server
 my $con = &make_http_connection($host, $port, $ssl, $meth, $path);
-&error($con) if (!ref($con));
+&error(&html_escape($con)) if (!ref($con));
 
 # Send request headers
 &write_http_connection($con, "Host: $host\r\n");
