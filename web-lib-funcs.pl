@@ -4019,7 +4019,9 @@ if (!$connected) {
 			defined($epsv) || return 0;
 			$epsv =~ /\|(\d+)\|/ || return 0;
 			my $epsvport = $1;
-			&open_socket($host, $epsvport, CON, $error) || return 0;
+			&open_socket($host, $epsvport, CON, $error, undef, undef,
+				     $cbfunc && sub { &$cbfunc(7, $_[0]) })
+				|| return 0;
 			}
 		else {
 			# request the file over a PASV connection
@@ -4028,7 +4030,9 @@ if (!$connected) {
 			$pasv =~ /\(([0-9,]+)\)/ || return 0;
 			@n = split(/,/ , $1);
 			&open_socket("$n[0].$n[1].$n[2].$n[3]",
-				$n[4]*256 + $n[5], "CON", $_[3]) || return 0;
+				$n[4]*256 + $n[5], "CON", $_[3], undef, undef,
+				$cbfunc && sub { &$cbfunc(7, $_[0]) })
+				|| return 0;
 			}
 		&ftp_command("RETR $file", 1, $error) || return 0;
 
@@ -4331,6 +4335,12 @@ $fh = &callers_package($fh);
 
 my $line;
 my $what = $cmd ne "" ? "<i>$cmd</i>" : "initial connection";
+if ($cmd =~ /[\r\n\0]/) {
+	# A line break would let a name or password add more FTP commands
+	my $msg = "Invalid character in FTP command";
+	if ($err) { $$err = $msg; return undef; }
+	else { &error($msg); }
+	}
 if ($cmd ne "") {
         print $fh "$cmd\r\n";
         }
