@@ -374,6 +374,7 @@ uptracker_size=Size
 uptracker_pc=Progress
 uptracker_eid=No upload ID specified
 uptracker_eid2=Upload ID is invalid!
+uptracker_euid=Upload user is invalid!
 uptracker_of=$1 of $2
 
 wsearch_title=Search $1
