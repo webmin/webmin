@@ -3,6 +3,7 @@
 
 require './mailboxes-lib.pl';
 &ReadParse();
+$ENV{'REQUEST_METHOD'} eq 'POST' || &error($text{'mail_epost'});
 &can_user($in{'user'}) || &error($text{'mail_ecannot'});
 &is_user($in{'user'}) || -e $in{'user'} || &error($text{'mail_efile'});
 @folders = &list_user_folders_sorted($in{'user'});

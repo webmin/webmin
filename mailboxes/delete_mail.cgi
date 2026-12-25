@@ -5,6 +5,7 @@
 require './mailboxes-lib.pl';
 &ReadParse();
 &can_user($in{'user'}) || &error($text{'mail_ecannot'});
+$ENV{'REQUEST_METHOD'} eq 'POST' || &error($text{'mail_epost'});
 @delete = sort { $a <=> $b } split(/\0/, $in{'d'});
 @folders = &list_user_folders($in{'user'});
 $folder = $folders[$in{'folder'}];

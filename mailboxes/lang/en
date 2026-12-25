@@ -47,6 +47,7 @@ mail_return=user mailbox
 mail_pos=Messages $1 to $2 of $3 in $4
 mail_none=This user has no messages in $1
 mail_ecannot=You are not allowed to read this user's email
+mail_epost=Script must be called from a POST request
 mail_all=Select all.
 mail_invert=Invert selection.
 mail_nosort=Reset sorting.
