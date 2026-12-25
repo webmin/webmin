@@ -4341,7 +4341,7 @@ my $what = $cmd ne "" ? "<i>$cmd</i>" : "initial connection";
 if ($cmd =~ /[\r\n\0]/) {
 	# A line break would let a name or password add more FTP commands
 	my $msg = "Invalid character in FTP command";
-	if ($err) { $$err = $msg; return undef; }
+	if ($err) { $$err = $msg; return; }
 	else { &error($msg); }
 	}
 if ($cmd ne "") {
@@ -4350,7 +4350,7 @@ if ($cmd ne "") {
 alarm(60);
 if (!($line = <$fh>)) {
 	alarm(0);
-	if ($err) { $$err = "Failed to read reply to $what"; return undef; }
+	if ($err) { $$err = "Failed to read reply to $what"; return; }
 	else { &error("Failed to read reply to $what"); }
         }
 $line =~ /^(...)(.)(.*)$/;
@@ -4365,7 +4365,7 @@ else {
 	}
 if (!$found) {
 	alarm(0);
-	if ($err) { $$err = "$what failed : $3"; return undef; }
+	if ($err) { $$err = "$what failed : $3"; return; }
 	else { &error("$what failed : $3"); }
 	}
 my $rcode = $1;
@@ -4376,7 +4376,7 @@ if ($2 eq "-") {
                 if (!($line = <$fh>)) {
 			alarm(0);
 			if ($err) { $$err = "Failed to read reply to $what";
-				     return undef; }
+				     return; }
 			else { &error("Failed to read reply to $what"); }
                         }
                 $line =~ /^(....)(.*)$/; $reply .= $2;
