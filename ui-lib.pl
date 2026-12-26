@@ -3163,7 +3163,7 @@ if (@_ > 5) {
 		}
 	else {
 		$rv .= "<img src='@{[&get_webprefix()]}/images/first-grey.svg' ".
-		       "border='0' align='middle'></a>\n";
+		       "border='0' align='middle'>\n";
 		}
 	}
 
@@ -3175,7 +3175,7 @@ if ($left) {
 	}
 else {
 	$rv .= "<img src=@{[&get_webprefix()]}/images/left-grey.svg ".
-	       "border='0' align='middle'></a>\n";
+	       "border='0' align='middle'>\n";
 	}
 
 # Message and inputs
@@ -3190,7 +3190,7 @@ if ($right) {
 	}
 else {
 	$rv .= "<img src='@{[&get_webprefix()]}/images/right-grey.svg' ".
-	       "border='0' align='middle'></a>\n";
+	       "border='0' align='middle'>\n";
 	}
 
 # Far right link, if needed
@@ -3202,7 +3202,7 @@ if (@_ > 5) {
 		}
 	else {
 		$rv .= "<img src='@{[&get_webprefix()]}/images/last-grey.svg' ".
-		       "border='0' align='middle'></a>\n";
+		       "border='0' align='middle'>\n";
 		}
 	}
 
