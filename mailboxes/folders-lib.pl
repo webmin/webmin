@@ -3161,10 +3161,16 @@ if ($body =~ /<\/body>/) {
 	else {
 		$body .= $iframe_styles;
 		}
-$body = &trim(&quote_escape($body, '"'));
 # Email iframe stuff
 my $webprefix = &get_webprefix();
-my $image_mode = int(defined($in{'images'}) ? $in{'images'} : $userconfig{'view_images'});
+my $image_mode = int($in{'images'} // $userconfig{'view_images'} // $config{'view_images'});
+# Match any host, as the browser's host is unknown behind a proxy and IPv6 can't be named
+my $theme = "http://*:*$webprefix/unauthenticated/";
+my $images = $image_mode ? "http://*:*$webprefix/$module_name/detach.cgi" : "*";
+# Firefox can preload srcset before it applies the policy
+$body =~ s{(?<=[\s/"'])(?:image)?srcset(?=\s*=)}{data-nosrcset}gi if ($image_mode);
+$body = &html_escape("<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; ".
+	"style-src 'unsafe-inline' $theme; font-src $theme; img-src data: blob: $images\">".&trim($body));
 my $iframe_body = <<EOF;
 <div id="mail-iframe-spinner"></div>
 <style>
