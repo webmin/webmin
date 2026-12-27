@@ -1,0 +1,64 @@
+<header>Helyi lemezek partíciói</header>
+
+<p>A partíciós tábla megtekintéséhez válasszon lemezt. Módosítás előtt
+ellenőrizze az eszköz nevét, típusát, méretét és azonosítóját.</p>
+
+<dl>
+<dt><b>Lemezkiosztás</b></dt>
+<dd>Az ábra alaphelyzetben felnagyítja a kis területeket. A gombbal
+méretarányos nézetre válthat. A részletekhez kattintson a partícióra.
+A szabad területek között igazítási hézagok is lehetnek.</dd>
+<dt><b>Szeletek és partíciók</b></dt>
+<dd>GPT-lemezen a szelet egy partíció. Az MBR-szeleteken belül BSD-partíciók
+is lehetnek. A partíciótípus kiválasztása önmagában nem formázza a területet.
+Újrafelhasználás előtt ellenőrizze a felismert fájlrendszert.</dd>
+<dt><b>ZFS</b></dt>
+<dd>A partíció mérete és a pool kapacitása eltérhet. A partíció növelése
+után ellenőrizze a pool méretét is. Az aktív pooltagot a modul védi
+a törléstől. Az exportálás az egész poolt leválasztja, a partíció
+megmarad. A törléshez külön megerősítés szükséges.</dd>
+<dt><b>Lemezkezelő programok</b></dt>
+<dd>Az alapértelmezett eszköz a gpart. Ha hiányzik, a FreeBSD fdisk
+legfeljebb négy elsődleges MBR-szeletet kezel. A FreeBSD-szeleten belüli
+BSD-partíciókhoz a bsdlabel vagy a disklabel is szükséges. Ha a gpart
+hibát jelez, a modul nem vált át másik eszközre. Olvasási hiba esetén
+ellenőrizze a lemezt és a parancs kimenetét. A GPT kezeléséhez, a tábla
+visszaállításához és a partíció növeléséhez gpart szükséges.</dd>
+<dt><b>Lemezadatok</b></dt>
+<dd>A GEOM az olvasási, írási és kizárólagos hozzáférések számát jelzi
+(r, w, e). A nulla értékek a pillanatnyi állapotot mutatják. Módosítás
+előtt ellenőrizze a csatolásokat, a lapozóterületet és a poolokat.
+A SMART-adatok elérhetősége a meghajtótól és az adaptertől is függ.</dd>
+<dt><b>A partíciós tábla mentései</b></dt>
+<dd>Törlés előtt hasonlítsa össze vagy töltse le a mentéseket. A törlés
+a teljes készletet érinti, a belső táblákkal együtt. A korábbi mentések
+törlése megtartja az azonos eszköznévhez tartozó kiválasztott és újabb
+készleteket. Másik USB-meghajtó is kaphatja ugyanezt a nevet. A gpart
+mentésének visszaállítása előtt ellenőrizze a fizikai lemezt, a szektorméretet
+és a tartományokat, utána az UUID-hivatkozásokat is. A mentés a rendszerindító
+kódot nem tartalmazza. Az fdisk összesítése csak tájékoztatásra szolgál.</dd>
+<dt><b>Formázás és növelés</b></dt>
+<dd>Törlés után megmaradhatnak a korábbi fájlrendszer azonosító jelei.
+Formázás előtt ellenőrizze a célterületet és mentse a fájlokat. A hiányzó
+programok telepítése előtt nézze át a függőségeket. A méretkorlátok továbbra
+is érvényesek. A partíció vége a közvetlenül utána lévő szabad területre
+tolható ki. Külön ellenőrizze az UFS bővíthetőségét vagy a ZFS-pool kapacitását.
+Más fájlrendszereknél a többlethely használatához külső átméretező programra
+vagy ellenőrzött fájlmentésre, újraformázásra és visszaállításra lehet szükség.</dd>
+<dt><b>ZFS-adatkészletek</b></dt>
+<dd>A számlálók kihagyják a pool gyökérfájlrendszerét és a pillanatképeket.
+Üres csatolási pont esetén a szülő beállítása öröklődik, a none érték is.
+A könyvtár ACL-jelzőihez csatolt, NFSv4 ACL-t használó fájlrendszer szükséges.
+Részleges siker esetén újabb próbálkozás előtt ellenőrizze a listát.</dd>
+<dt><b>Jogosultságok és eredmények</b></dt>
+<dd>A Webmin külön szabályozza a partíciók és az adatkészletek módosítását,
+a tábla megsemmisítését és a csomagtelepítést. A zöld háttér sikert, a piros
+hibát jelez. Újabb próbálkozás előtt olvassa el a parancs kimenetét, mert
+egyes módosítások már végbemehettek.</dd>
+</dl>
+
+<p><b>Módosítás előtt mentse az adatait.</b> A partíciós tábla mentése
+a lemezkiosztást rögzíti. A felülírt fájlok és ZFS-adatok ebből nem
+állíthatók helyre.</p>
+
+<footer>
