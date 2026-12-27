@@ -81,6 +81,7 @@ subtest 'SQL file runner quotes the database name' => sub {
 	$cmd =~ s/ 2>&1$// or die "Unexpected command $cmd";
 	my @words = shell_words($cmd);
 	is($words[-1], $db, 'the database is one shell word');
+	is($words[-2], '--', 'the database cannot be read as a psql option');
 	ok((grep { $_ eq 'pg admin;echo x' } @words),
 	   'the login is one shell word');
 	ok((grep { $_ eq 'db;echo x' } @words), 'the host is one shell word');
@@ -91,6 +92,21 @@ subtest 'SQL file runner quotes the database name' => sub {
 	$cmd =~ s/ 2>&1$//;
 	ok((grep { $_ eq 'host=db;echo x port=5432;echo x sslmode=require' }
 		 shell_words($cmd)), 'the connection string is one shell word');
+};
+
+subtest 'backups keep the database name out of the options' => sub {
+	no warnings 'redefine';
+	my $cmd;
+	local $main::postgres_sameunix = 0;
+	local %main::config = ( 'dump_cmd' => '/usr/bin/pg_dump' );
+	local *main::quote_path = sub { "'$_[0]'" };
+	local *main::supports_pgpass = sub { 1 };
+	local *main::command_with_login = sub { $_[0] };
+	local *main::backquote_logged = sub { $cmd = $_[0]; return ''; };
+	main::backup_database('--file=x', '/tmp/out.sql', 'p', [ ], undef, 0);
+	my @words = shell_words($cmd =~ /^\((.*?) \|/);
+	is_deeply([ @words[-2, -1] ], [ '--', '--file=x' ],
+		  'the database cannot be read as a pg_dump option');
 };
 
 # sent_sql(sql, [param, ...])
@@ -185,12 +201,14 @@ subtest 'psql results and errors are read correctly' => sub {
 	local *main::html_escape = sub { $_[0] };
 	local *main::text = sub { join(' ', @_) };
 	local *main::error = sub { die join('', @_)."\n" };
-	local *main::command_with_login = sub { return $psql; };
+	my $seen;
+	local *main::command_with_login = sub { $seen = $_[0]; return $psql; };
 
 	# A successful query still returns its rows
 	$psql = q{printf '<table>\n<tr>\n<th>v</th>\n</tr>\n<tr>\n<td>1</td>\n</tr>\n</table>\n'};
 	my $rv = main::execute_sql_safe('db', 'select 1 as v');
 	is_deeply($rv->{'data'}, [ [ 1 ] ], 'a successful query returns its rows');
+	like($seen, qr/ -- db$/, 'the database cannot be read as a psql option');
 
 	# psql splits a value with newlines over several lines. The whole value
 	# must be read, and the next value must stay in its own column.

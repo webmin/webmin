@@ -413,7 +413,7 @@ else {
 		     (!&supports_pgpass() ? " -u" :
 			" -U ".quotemeta($postgres_login)).
 		     " -c ".quotemeta($sql).
-		     " ".quotemeta($_[0]);
+		     " -- ".quotemeta($_[0]);
 	if ($postgres_sameunix && defined(getpwnam($postgres_login))) {
 		$cmd = &command_as_user($postgres_login, 0, $cmd);
 		}
@@ -971,7 +971,7 @@ local $cmd = &quote_path($config{'psql'}).
 	     " -f ".&quote_path($file).
 	     &host_port_flags().
 	     (&supports_pgpass() ? " -U ".quotemeta($user) : " -u").
-	     " ".quotemeta($db);
+	     " -- ".quotemeta($db);
 if ($postgres_sameunix && defined(getpwnam($postgres_login))) {
 	$cmd = &command_as_user($postgres_login, 0, $cmd);
 	}
@@ -1335,7 +1335,7 @@ my $dump = &quote_path($config{'dump_cmd'}).
 	      &supports_pgpass() ? " -U ".quotemeta($postgres_login) : " -u").
 	     ($format eq 'p' ? "" : " -b").
 	     $tablesarg.
-	     " -F".quotemeta($format)." ".quotemeta($db);
+	     " -F".quotemeta($format)." -- ".quotemeta($db);
 my $cmd = "$dump | $writer";
 my $sameunix = $postgres_sameunix && defined(getpwnam($postgres_login));
 if ($user) {

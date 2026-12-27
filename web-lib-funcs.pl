@@ -5273,7 +5273,7 @@ if (!$nodef) {
 	# If this isn't a master admin user, apply the negative permissions
 	# so that he doesn't un-expectedly gain access to new features
 	if ($u ne '') {
-		my %gacccess;
+		my %gaccess;
 		&read_file_cached("$config_directory/$u.acl", \%gaccess);
 		if ($gaccess{'negative'}) {
 			&read_file_cached("$mdir/negativeacl", \%rv);

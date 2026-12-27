@@ -21,6 +21,7 @@ BEGIN {
 	{
 	my $caller = caller;
 	no strict 'refs';
+	no warnings 'redefine';
 	*{$caller.'::init_config'} = sub { };
 	*{$caller.'::get_module_acl'} = sub { return (bpath => ''); };
 	*{$caller.'::read_file_contents'} = sub { return "10.5.29-MariaDB\n"; };
@@ -37,12 +38,12 @@ BEGIN {
 		};
 	*{$caller.'::has_command'} = sub { return $_[0] eq 'zstd' ? undef : $_[0]; };
 	*{$caller.'::quote_path'} = sub { return $_[0]; };
-	*{$caller.'::backquote_command'} = sub { return ''; };
 	}
 }
 
 my $root = abs_path(File::Spec->catdir(dirname(__FILE__), '..'));
 chdir($root) or die "chdir($root): $!";
+require "$root/web-lib-funcs.pl";
 do './mysql/mysql-lib.pl' or die $@ || $!;
 
 subtest 'local MySQL detection keeps loopback addresses remote' => sub {
@@ -280,6 +281,34 @@ subtest 'local file imports require an explicit grant' => sub {
 		}
 };
 
+subtest 'MySQL actions omit login details' => sub {
+	no warnings 'redefine';
+	my $tmp = tempdir('webmin-mysql-log-XXXXXX', DIR => '/tmp', CLEANUP => 1);
+	local %main::config = (mysql => 'false', mysqladmin => 'true',
+		mysqldump => 'echo', nopwd => 1);
+	local $main::mysql_client_mode;
+	local $main::authstr = main::make_authstr('fixture', 'dummy');
+	local $main::gconfig{'logfiles'} = 1;
+	local @main::locked_file_diff;
+	local *main::fix_collation = sub { return $_[0]; };
+
+	my ($status, $error) = main::execute_sql_file('sales', '/dev/null',
+						    'other', 'alternate');
+	ok($status && $error, 'a silent SQL client failure returns an error');
+	unlike($error, qr/alternate/, 'the error omits the supplied password');
+	is(main::backup_database('sales', "$tmp/dump.sql", 0, 0), undef,
+	   'the dump is written');
+	is(main::stop_mysql(), undef, 'the shutdown command succeeds');
+	my @log = map { $_->{'data'} } grep { $_->{'type'} eq 'exec' }
+		  @main::locked_file_diff;
+	is(scalar(@log), 3, 'each command is logged once');
+	like($log[0], qr/--database=sales/, 'SQL log identifies the database');
+	like($log[1], qr/-- sales/, 'backup log identifies the database');
+	like($log[2], qr/shutdown/, 'shutdown is logged');
+	unlike(join("\n", @log), qr/alternate|dummy|--password/,
+	       'no action records a database password');
+};
+
 subtest 'sandboxed SQL files use direct input' => sub {
 	no warnings 'redefine';
 	my $tmp = tempdir('webmin-mysql-sandbox-XXXXXX',
@@ -295,31 +324,31 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	local $main::sql_charset = 'latin1';
 	local *main::quote_path = sub { return "'".$_[0]."'"; };
 	local *main::backquote_command = sub {
-		$help_command = $_[0];
-		return "  --sandbox  Enable sandbox mode\n";
-		};
-	local $main::supports_sandbox_flag_cache;
-	ok(main::supports_sandbox_flag(), 'sandbox support is detected');
-	is($help_command,
-	   "'/opt/Maria DB/bin/mariadb' --help 2>&1 </dev/null",
-	   'sandbox probe quotes the client path');
-
-	local *main::is_readonly_mode = sub { return 0; };
-	local *main::make_authstr = sub { return ''; };
-	local *main::fix_collation = sub { return $_[0]; };
-	local *main::supports_sandbox_flag = sub { return 1; };
-	local *main::transname = sub {
-		die "sandbox mode must not create a source wrapper";
-		};
-	local *main::set_authstr_env = sub { };
-	local *main::backquote_logged = sub {
+		if ($_[0] =~ / --help /) {
+			$help_command = $_[0];
+			return "  --sandbox  Enable sandbox mode\n";
+			}
 		$sql_command = $_[0];
 		$? = 0;
 		return '';
 		};
+	local $main::mysql_client_mode;
+
+	local *main::is_readonly_mode = sub { return 0; };
+	local *main::make_authstr = sub { return ''; };
+	local *main::fix_collation = sub { return $_[0]; };
+	local *main::transname = sub {
+		die "sandbox mode must not create a source wrapper";
+		};
+	local *main::set_authstr_env = sub { };
 	main::execute_sql_file('mysql', $sqlfile, undef, undef, undef, 'utf8mb4');
+	is($help_command,
+	   "'/opt/Maria DB/bin/mariadb' --help 2>&1 </dev/null",
+	   'client probe quotes the client path');
 	like($sql_command, qr/ --default-character-set=utf8mb4 /,
 	     'an import can override the configured charset');
+	like($sql_command, qr/ --database=mysql /,
+	     'the database name cannot be read as a client option');
 	my ($status, $output) = main::execute_sql_file('mysql', $sqlfile);
 	like($sql_command, qr/ --default-character-set=latin1 /,
 	     'the next import uses the configured charset');
@@ -331,6 +360,8 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	     'SQL execution enables sandbox mode');
 	like($sql_command, qr/ --local-infile=0 /,
 	     'SQL files cannot load files from the Webmin server');
+	unlike($sql_command, qr/--load-data-local-dir/,
+	       'clients without directory support get no extra option');
 	like($sql_command,
 	     qr/ --init-command='set session sql_log_bin = 0' /,
 	     'binary-log suppression uses an initial SQL command');
@@ -362,9 +393,10 @@ subtest 'SQL files without sandbox support use binary mode' => sub {
 	local *main::is_readonly_mode = sub { return 0; };
 	local *main::make_authstr = sub { return ''; };
 	local *main::fix_collation = sub { return $_[0]; };
-	local *main::supports_sandbox_flag = sub { return 0; };
+	local $main::mysql_client_mode;
 	local *main::set_authstr_env = sub { };
-	local *main::backquote_logged = sub {
+	local *main::backquote_command = sub {
+		return "  --load-data-local-dir=name\n" if ($_[0] =~ / --help /);
 		$sql_command = $_[0];
 		$? = 0;
 		return '';
@@ -375,6 +407,8 @@ subtest 'SQL files without sandbox support use binary mode' => sub {
 	     'the client is told to refuse shell and file commands');
 	like($sql_command, qr/ --local-infile=0 /,
 	     'SQL files cannot load files from the Webmin server');
+	like($sql_command, qr/ --load-data-local-dir= /,
+	     'SQL files cannot use a configured local import directory');
 	like($sql_command,
 	     qr/ --init-command='set session sql_log_bin = 0' /,
 	     'binary-log suppression uses an initial SQL command');
@@ -409,14 +443,21 @@ subtest 'statements run by the client cannot use client commands' => sub {
 	local *main::transname = sub { return "$tmp/statement.sql"; };
 	local *main::set_authstr_env = sub { };
 	local *main::text = sub { return $_[0]; };
-	foreach my $flag ('--sandbox', '--binary-mode') {
-		local $main::supports_sandbox_flag_cache;
+	foreach my $case (['--sandbox', 0], ['--binary-mode', 0],
+			  ['--binary-mode', 1]) {
+		my ($flag, $dir) = @$case;
+		local $main::mysql_client_mode;
+		my $probes = 0;
 		local *main::backquote_command = sub {
-			return "  $flag  Help text\n";
+			$probes++;
+			return undef if (main::is_readonly_mode() && !$_[1]);
+			return "  $flag  Help text\n".
+			       ($dir ? "  --load-data-local-dir=name\n" : "");
 			};
 		foreach my $allow (0, 1) {
+			local $main::readonly_mode_cache = !$allow;
 			local $main::access{'local_infile'} = $allow;
-			my $rv = main::execute_sql_safe('app_db', 'select 1 as n');
+			my $rv = main::execute_sql_safe('--skip-sandbox', 'select 1 as n');
 			is_deeply($rv->{'data'}, [ [ 1 ] ],
 				  "a query still returns its row with $flag");
 			open(my $args, '<', "$tmp/args") or die "open($tmp/args): $!";
@@ -424,17 +465,29 @@ subtest 'statements run by the client cannot use client commands' => sub {
 			like($line, qr/ \Q$flag\E /, "the client is run with $flag");
 			like($line, qr/ --local-infile=$allow /,
 			     "the client honors the local file permission with $flag");
+			is($line =~ / --load-data-local-dir= / ? 1 : 0, $dir,
+			   'the import directory is cleared if the client supports it');
+			like($line, qr/ --database=--skip-sandbox$/,
+			     'the database name cannot be read as a client option');
 			close($args);
 			}
+		is($probes, 1, 'the client is checked only once');
 		}
 };
 
 subtest 'Perl drivers honor the local file permission' => sub {
 	no warnings 'redefine';
 	# A stand-in driver that records how the connection was requested
-	my $dsn;
+	my ($dsn, $file, $seen, $mode);
 	local *FakeDriver::connect = sub {
 		$dsn = $_[1];
+		($file) = $dsn =~ /(?:mysql|mariadb)_read_default_file=([^;]+)/;
+		if ($file) {
+			$mode = (stat($file))[2] & 07777;
+			open(my $fh, '<', $file) or die "open($file): $!";
+			$seen = join('', <$fh>);
+			close($fh);
+			}
 		return bless({ }, 'FakeDbh');
 		};
 	local *FakeDbh::prepare = sub {
@@ -458,6 +511,103 @@ subtest 'Perl drivers honor the local file permission' => sub {
 			     "the $opt driver honors the local file permission");
 			}
 		}
+	{
+		local $main::config{'mysql'} = 'true';
+		local $main::mysql_client_mode = '--binary-mode';
+		undef($dsn);
+		main::execute_sql_safe('app_db;host=example.com', 'select 1 as n');
+		ok(!defined($dsn), 'a name with driver options is not given to the driver');
+	}
+
+	# The client library reads included files where the include line is.
+	# In an included directory it reads the .cnf files, hidden ones too.
+	my $tmp = tempdir('webmin-mysql-options-XXXXXX',
+			  DIR => '/tmp', CLEANUP => 1);
+	my $cnf = "$tmp/my.cnf";
+	my $write = sub {
+		my ($file, $data) = @_;
+		open(my $fh, '>', $file) or die "open($file): $!";
+		print $fh $data;
+		close($fh) or die "close($file): $!";
+		};
+	mkdir("$tmp/client options") or die $!;
+	$write->("$tmp/client options/old.cnf.bak", "[client]\nport=9999\n");
+	$write->("$tmp/client options/.extra.cnf", "[client-server]\nport=3307\n");
+	$write->("$tmp/extra settings.cnf", "[client]\nlocal_infile = 1\n".
+		 "!includedir $tmp/client options\n");
+	my $copy = "$tmp/copy";
+	local *main::transname = sub { return $copy; };
+	local *main::has_command = sub { return undef; };
+	local *main::is_selinux_enabled = sub { return 0; };
+	local *main::error = sub { die "$_[0]\n"; };
+	local *main::text = sub { return $_[0]; };
+	local $main::gconfig{'logfiles'} = 1;
+	local @main::locked_file_diff;
+
+	local $main::config{'my_cnf'} = $cnf;
+	local $main::driver_info = { 'opt' => 'mysql' };
+	local %main::access;
+
+	$write->($cnf, "[client]\nsocket=/run/db.sock\nlocal-infile=1\n".
+		       "!include $tmp/extra settings.cnf\nport=3308\n".
+		       "[mysqld]\nlocal-infile=1\ndatadir=/var/lib/db\n");
+	my $mask = umask(0022);
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	is(umask($mask), 0022, 'a successful copy restores the umask');
+	isnt($file, $cnf, 'a user without the permission gets a copy');
+	unlike($seen, qr/local[-_]infile/,
+	       'the copy has no local file setting');
+	like($seen, qr/^socket=\/run\/db\.sock$/m,
+	     'the copy keeps other client settings');
+	like($seen, qr/\[client-server\].*port=3307.*\[client\].*port=3308/s,
+	     'the parent setting follows the included settings in its own group');
+	unlike($seen, qr/port=9999/, 'includedir ignores backup files');
+	unlike($seen, qr/datadir/, 'the copy leaves out server settings');
+	is($mode, 0600, 'only the Webmin server user can read the copy');
+	ok(!-e $file, 'the copy is removed after connecting');
+	is(scalar(@main::locked_file_diff), 0, 'the copy stays out of the actions log');
+
+	$main::access{'local_infile'} = 1;
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	is($file, $cnf, 'a user with the permission reads the options file');
+
+	$main::access{'local_infile'} = 0;
+	mkdir($copy) or die $!;
+	$dsn = undef;
+	$mask = umask(0022);
+	eval { main::execute_sql_safe('app_db', 'select 1 as n') };
+	my $after = umask($mask);
+	ok($@ && !defined($dsn), 'a failed copy stops the connection');
+	is($after, 0022, 'a failed copy restores the umask');
+	rmdir($copy) or die $!;
+
+	local $main::readonly_mode_cache = 1;
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	ok($file && $file ne $cnf && !-e $file, 'read-only queries get a private copy');
+
+	$write->($cnf, "[client]\nsocket=/run/db.sock\n".
+		       "[mysqld]\nlocal-infile=1\n");
+	local %main::file_cache;
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	is($file, $cnf,
+	   'the options file is read as is when no client section sets it');
+
+	# A linked include directory leads back to the main file. It also holds
+	# another valid file.
+	mkdir("$tmp/loop") or die $!;
+	symlink("$tmp/loop", "$tmp/link") or die $!;
+	$main::config{'my_cnf'} = "$tmp/loop/main.cnf";
+	$write->("$tmp/loop/main.cnf", "[client]\nlocal-infile=1\nport=3306\n".
+		 "!includedir $tmp/link\n!include $tmp/loop/other.cnf\n");
+	$write->("$tmp/loop/other.cnf", "[client]\nport=3307\n");
+	local $SIG{ALRM} = sub { die "Circular include timed out\n" };
+	alarm(2);
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	my @sections = main::parse_mysql_config("$tmp/loop/main.cnf");
+	alarm(0);
+	is_deeply([ $seen =~ /^port=(\d+)$/mg ], [ 3306, 3307, 3307 ],
+		  'skips a circular include but allows a later repeat');
+	is(scalar(@sections), 3, 'the module\'s own reader skips it too');
 };
 
 subtest 'backup commands honor the backup user privilege boundary' => sub {
@@ -528,7 +678,7 @@ subtest 'database backup arguments and exit status' => sub {
 		return 'wrapped-writer-command';
 		};
 	# Simulate a successful dump while retaining its complete command.
-	local *main::backquote_logged = sub {
+	local *main::backquote_command = sub {
 		$logged_command = $_[0];
 		open(my $fh, '>', $file) or die "open($file): $!";
 		print $fh "dump\n";
@@ -555,7 +705,7 @@ subtest 'database backup arguments and exit status' => sub {
 	   'only the output writer changes user, preserving database authentication');
 
 	# Run the pipeline with a client that stops after writing the header.
-	local *main::backquote_logged = sub { return `$_[0]`; };
+	local *main::backquote_command = sub { return `$_[0]`; };
 	local $main::text{'backup_err'} = 'Database backup failed';
 	$main::config{'mysqldump'} =
 		q{sh -c 'echo "-- MySQL dump"; echo "dump error" >&2; exit 2'};

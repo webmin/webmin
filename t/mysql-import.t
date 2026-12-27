@@ -6,6 +6,7 @@ no warnings 'once';
 use Test::More;
 use File::Temp qw(tempdir);
 use FindBin;
+use Text::ParseWords qw(shellwords);
 
 # Observe the real open before the CGI writes any CSV bytes.
 BEGIN {
@@ -36,6 +37,12 @@ BEGIN {
 	sub html_escape { $_[0] }
 	sub text { join(' ', @_) }
 	sub error { die "IMPORT_ERROR: $_[0]\n" }
+	sub mysql_command_unix_user { }
+	sub copy_file_under_global_acl { 1 }
+	sub ui_print_header { }
+	our ($logged, $executed);
+	sub additional_log { $logged = $_[2] if $_[0] eq 'exec' }
+	sub open_execute_command { $executed = $_[1]; die "COMMAND_CAPTURED\n" }
 	# Capture the written file before any ownership or permissions helper runs.
 	sub set_mysql_command_file_permissions {
 		my @st = stat($_[0]);
@@ -113,4 +120,27 @@ for my $mask (0000, 0002, 0022, 0077) {
 for my $existing ('file', 'symlink') {
 	subtest "reject existing $existing" => sub { run_upload(0022, $existing) };
 	}
+
+subtest 'import log preserves arguments and omits authentication' => sub {
+	local $INC{'./mysql-lib.pl'} = 1;
+	local %ImportFixture::in = (db => '-sales data', file => 'items.csv',
+		mode => 0, format => 1, ignore => 1);
+	local $ImportFixture::path = '/tmp/import files/items.csv';
+	local $ImportFixture::config{'mysqlimport'} = 'mysqlimport';
+	local $ImportFixture::authstr = '-u fixture --password=dummy';
+	{
+		package ImportFixture;
+		local *STDOUT;
+		open(STDOUT, '>', \my $output) or die $!;
+		do "$FindBin::Bin/../mysql/import.cgi";
+	}
+	is($@, "COMMAND_CAPTURED\n", 'import reaches the client');
+	my @args = ('-i', '--fields-terminated-by', ',', '--',
+		    $ImportFixture::in{'db'}, $ImportFixture::path);
+	is_deeply([ shellwords($ImportFixture::executed) ],
+		  [ 'mysqlimport', '-u', 'fixture', '--password=dummy', @args ],
+		  'the client receives the login and import arguments');
+	is_deeply([ shellwords($ImportFixture::logged) ], [ 'mysqlimport', @args ],
+		  'the log contains only the import arguments');
+};
 done_testing();

@@ -268,7 +268,7 @@ eval {
 if ($@) {
 	# Fall back to mysqlshow command
 	local $tspec = $db =~ /_/ ? "%" : "";
-	open(DBS, "\"$config{'mysqlshow'}\" $authstr ".
+	open(DBS, "\"$config{'mysqlshow'}\" $authstr -- ".
 		  quotemeta($db)." $tspec 2>&1 |");
 	local $t = &parse_mysql_table(DBS);
 	close(DBS);
@@ -349,6 +349,67 @@ my ($opts) = @_;
 return ($opts->{'local_infile'} // '') eq '1' ? 1 : 0;
 }
 
+# dbi_client_options(file, [parent-files...])
+# Returns the lines of the client sections in a MySQL options file, with
+# included files expanded in place as the client library reads them.
+sub dbi_client_options
+{
+my ($file, @parents) = @_;
+# Skip a file that includes itself, but allow it in separate include chains
+return if (grep { &same_file($_, $file) } @parents);
+my (@lines, $group);
+foreach my $line (@{&read_file_lines($file, 1)}) {
+	if ($line =~ /^\s*!include(dir)?\s+(\S.*?)\s*$/) {
+		my $path = $2;
+		my @files = ($path);
+		if ($1) {
+			# Read .cnf files, including hidden ones, in name order
+			opendir(my $dh, $path) || next;
+			@files = map { "$path/$_" }
+				 sort grep { /\.cnf$/ } readdir($dh);
+			closedir($dh);
+			}
+		push(@lines, map { &dbi_client_options($_, @parents, $file) } @files);
+		# The parent section continues after the included files
+		push(@lines, $group) if ($group);
+		}
+	elsif ($line =~ /^\s*\[([^\]]+)\]/) {
+		$group = $1 =~ /^client/i ? $line : undef;
+		push(@lines, $group) if ($group);
+		}
+	elsif ($group) {
+		push(@lines, $line);
+		}
+	}
+return @lines;
+}
+
+# dbi_options_file(file)
+# Returns the options file for the Perl driver to read. A local-infile line in
+# a client section overrides the driver's own setting, so when one exists this
+# is a temporary copy of the client sections without it.
+sub dbi_options_file
+{
+my ($file) = @_;
+my @lines = &dbi_client_options($file);
+my @keep = grep { !/^\s*local[-_]infile/i } @lines;
+return $file if (@keep == @lines);
+my $temp = &transname();
+# Client options can contain a password, so nobody else may read the copy
+my $mask = umask(0077);
+eval {
+	# Users in read-only mode also need this copy
+	&open_tempfile(DBICNF, ">$temp", 0, 0, 1);
+	&print_tempfile(DBICNF, map { "$_\n" } @keep);
+	&close_tempfile(DBICNF);
+	};
+my $err = $@;
+umask($mask);
+close(DBICNF) if ($err && defined(fileno(DBICNF)));
+die $err if ($err);
+return $temp;
+}
+
 # execute_sql_safe(database, command, [param, ...])
 # Executes some SQL and returns the results as a hash ref with titles and
 # data keys.
@@ -365,16 +426,17 @@ if ($gconfig{'debug_what_sql'}) {
 	&webmin_debug_log('SQL', "db=$_[0] sql=$sql".$params);
 	}
 $sql = &escape_backslashes_in_quotes($sql);
-my $local_infile = &local_infile_enabled(\%access);
-if ($driver_handle && !$config{'nodbi'}) {
-	# Use the DBI interface
+if ($driver_handle && !$config{'nodbi'} && $_[0] !~ /;/) {
+	# Use the DBI interface, unless the name would add driver options
+	my $local_infile = &local_infile_enabled(\%access);
 	local $cstr = "database=$_[0]";
 	local $drv = $driver_info->{opt};
 	$cstr .= ";host=$config{'host'}" if ($config{'host'});
 	$cstr .= ";port=$config{'port'}" if ($config{'port'});
 	$cstr .= ";${drv}_socket=$config{'sock'}" if ($config{'sock'});
-	$cstr .= ";${drv}_read_default_file=$config{'my_cnf'}"
-		if (-r $config{'my_cnf'});
+	my $cnf = $config{'my_cnf'};
+	$cnf = &dbi_options_file($cnf) if (!$local_infile && -r $cnf);
+	$cstr .= ";${drv}_read_default_file=$cnf" if (-r $cnf);
 	$cstr .= ";${drv}_local_infile=$local_infile";
 	if ($config{'ssl'}) {
 		$cstr .= ";${drv}_ssl=1";
@@ -384,6 +446,7 @@ if ($driver_handle && !$config{'nodbi'}) {
 		}
 	local $dbh = $driver_handle->connect($cstr, $mysql_login, $mysql_pass,
 					     { });
+	unlink($cnf) if ($cnf ne $config{'my_cnf'});
 	$dbh || &error("DBI connect failed : ",$driver_handle->errstr);
 	if ($disable_session_binlog) {
 		# A point-in-time restore must not add its own SQL to the log that
@@ -448,9 +511,9 @@ else {
 	print TEMP $sql,"\n";
 	close(TEMP);
 	&set_authstr_env();
-	# Stop the SQL from running shell or file commands in the client
-	local $sb = &supports_sandbox_flag() ? "--sandbox" : "--binary-mode";
-	open(DBS, "\"$config{'mysql'}\" $authstr -E -t $sb --local-infile=$local_infile ".quotemeta($_[0])." <$temp 2>&1 |");
+	my $flags = &mysql_client_flags();
+	# A database name given on its own could be read as a client option
+	open(DBS, "\"$config{'mysql'}\" $authstr -E -t $flags --database=".quotemeta($_[0])." <$temp 2>&1 |");
 	local $t = &parse_mysql_vertical(DBS);
 	close(DBS);
 	unlink($temp);
@@ -619,17 +682,21 @@ return $_[0] ne "information_schema" &&
        $_[0] ne "performance_schema";
 }
 
-# supports_sandbox_flag()
-# Returns 1 if the mysql client command supports the --sandbox flag
-sub supports_sandbox_flag
+# mysql_client_flags()
+# Returns the client flags for safe SQL execution and local file imports.
+sub mysql_client_flags
 {
-# Checked once, as it is needed for every statement run by the client
-if (!defined($supports_sandbox_flag_cache)) {
+# Cache client capabilities, but check permissions on every call.
+if (!defined($mysql_client_mode)) {
 	my $mysql = &quote_path($config{'mysql'});
-	my $out = &backquote_command("$mysql --help 2>&1 </dev/null");
-	$supports_sandbox_flag_cache = $out =~ /--sandbox/ ? 1 : 0;
+	my $out = &backquote_command("$mysql --help 2>&1 </dev/null", 1);
+	$mysql_client_mode = $out =~ /--sandbox/ ? "--sandbox" : "--binary-mode";
+	# MySQL permits imports from this directory even with local-infile off.
+	# When local-infile is on, the directory is ignored.
+	$mysql_client_mode .= " --load-data-local-dir="
+		if ($out =~ /--load-data-local-dir\b/);
 	}
-return $supports_sandbox_flag_cache;
+return "$mysql_client_mode --local-infile=".&local_infile_enabled(\%access);
 }
 
 # list_accessible_databases()
@@ -1292,29 +1359,27 @@ if (&is_readonly_mode()) {
 my $authstr = &make_authstr($user, $pass);
 $charset ||= $sql_charset;
 my $cs = $charset ? "--default-character-set=".quotemeta($charset) : "";
-my $sandbox = &supports_sandbox_flag();
-# Clients without sandbox support refuse shell and file commands in binary
-# mode. Both modes block source, so the SQL file is always read directly.
-my $sb = $sandbox ? "--sandbox" : "--binary-mode";
-# Neither client mode controls LOAD DATA LOCAL INFILE.
-$sb .= " --local-infile=".&local_infile_enabled(\%access);
+my $flags = &mysql_client_flags();
 # Keep an imported backup or decoded binary log out of the source log
 my $init = $disable_session_binlog ?
 	"--init-command=".&quote_path("set session sql_log_bin = 0") : "";
 $file = &fix_collation($file);
 &set_authstr_env();
 my $mysql = &quote_path($config{'mysql'});
-my $cmd = "$mysql $authstr -t ".quotemeta($db)." ".$cs." ".$sb." ".$init.
-	     " <".quotemeta($file);
+my $args = "-t --database=".quotemeta($db)." $cs $flags $init <".quotemeta($file);
+# Keep login details out of the actions log and error messages.
+my $logcmd = "$mysql $args";
+&additional_log('exec', undef, $logcmd);
+my $cmd = "$mysql $authstr $args";
 if ($unixuser && $unixuser ne 'root' && $< == 0) {
 	# Restoring as a Unix user
 	$cmd = &command_as_user($unixuser, 0, $cmd);
 	}
-my $out = &backquote_logged("$cmd 2>&1");
+my $out = &backquote_command("$cmd 2>&1");
 my @rv;
 if ($?) {
 	# Total failure
-	@rv = ($?, $out || "$cmd failed");
+	@rv = ($?, $out || "$logcmd failed");
 	}
 elsif ($out =~ /(^|\n)(ERROR\s+\d+.*)/) {
 	# Some command in the file failed
@@ -1352,7 +1417,8 @@ if ($config{'stop_cmd'}) {
 	$out = &backquote_logged("$config{'stop_cmd'} 2>&1");
 	}
 else {
-	$out = &backquote_logged("$config{'mysqladmin'} $authstr shutdown 2>&1");
+	&additional_log('exec', undef, "$config{'mysqladmin'} shutdown");
+	$out = &backquote_command("$config{'mysqladmin'} $authstr shutdown 2>&1");
 	}
 if ($? || $out =~ /failed/i) {
 	return "<pre>".&html_escape($out)."</pre>";
@@ -1497,11 +1563,14 @@ foreach my $name ('mysqld', 'mariadbd', 'mariadb') {
 return undef;
 }
 
-# parse_mysql_config(file)
+# parse_mysql_config(file, [parent-files...])
 # Reads one MySQL config file
 sub parse_mysql_config
 {
-local ($file) = @_;
+my ($file, @parents) = @_;
+# Skip a file that includes itself, but allow it in separate include chains
+return if (grep { &same_file($_, $file) } @parents);
+push(@parents, $file);
 local @rv;
 local $sect;
 local $lnum = 0;
@@ -1543,7 +1612,7 @@ foreach (@$lref) {
 	elsif (/^\s*\!include\s+(\S+)/) {
 		# Including sections from a file
 		foreach my $file (glob($1)) {
-			push(@rv, &parse_mysql_config($file));
+			push(@rv, &parse_mysql_config($file, @parents));
 			}
 		}
 	elsif (/^\s*\!includedir\s+(\S+)/) {
@@ -1555,7 +1624,7 @@ foreach (@$lref) {
 				grep { $_ ne "." && $_ ne ".." } readdir(DIR);
 		closedir(DIR);
 		foreach my $file (@files) {
-			push(@rv, &parse_mysql_config($file));
+			push(@rv, &parse_mysql_config($file, @parents));
 			}
 		}
 	$lnum++;
@@ -2060,9 +2129,11 @@ if ($user && $user ne "root") {
 	}
 &set_authstr_env();
 # Prevent database and table names from being parsed as dump options.
-my $cmd = "$config{'mysqldump'} $authstr $dropsql $singlesql $forcesql $quicksql $parameterssql $wheresql $charsetsql $compatiblesql $quotingsql $routinessql $eventssql $gtidsql -- ".quotemeta($db)." $tablessql";
+my $args = "$dropsql $singlesql $forcesql $quicksql $parameterssql $wheresql $charsetsql $compatiblesql $quotingsql $routinessql $eventssql $gtidsql -- ".quotemeta($db)." $tablessql";
+&additional_log('exec', undef, "$config{'mysqldump'} $args | $writer");
+my $cmd = "$config{'mysqldump'} $authstr $args";
 # The pipeline status only reflects the writer, so flag dump failures on stderr.
-my $out = &backquote_logged(
+my $out = &backquote_command(
 	"( ($cmd || echo WEBMIN_DUMP_FAILED >&2) | $writer ) 2>&1");
 my $failed = $out =~ s/WEBMIN_DUMP_FAILED\n//;
 if ($failed || $? || !-s $file || $out =~ /Aborted\s+connection|max_allowed_packet/i) {
