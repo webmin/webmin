@@ -56,4 +56,14 @@ as some changes may already have taken effect.</dd>
 <p><b>Back up your data before making changes.</b> A partition table backup
 records the disk layout. It cannot restore overwritten files or ZFS data.</p>
 
+<p>Reusing a partition start can expose an old exFAT volume. The GPT type
+describes the intended use. On an idle FreeBSD ZFS partition with an exFAT
+signature and no ZFS labels, Edit Slice checks the two boot regions and
+compares the reported volume size with the partition. This does not verify
+the files. If the volume extends past the partition, do not mount it.</p>
+<p>To preserve a matching exFAT volume, select Microsoft Basic Data and save.
+To start over, back up your files separately, select Create ZFS Pool and
+review the command. Replacing exFAT requires the full device path and
+explicit approval. The module stops if the boot regions cannot be read,
+change during review or ZFS rejects the device.</p>
 <footer>

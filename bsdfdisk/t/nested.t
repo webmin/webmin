@@ -163,20 +163,26 @@ for my $kind (qw(MBR GPT)) {
     reset_disk('GPT');
     my $real=\&backquote_command;
     my $fs='exfat';
+    my $declared='ms-basic-data';
     my $free="  63 937 - free - (468K)\n";
     my $child=$free;
     local *main::backquote_command=sub {
         $?=0;
-        return "=> 40 9920 da11 GPT (5M)\n  2048 1000 2 ms-basic-data (500K)\n\n".
+        return "=> 40 9920 da11 GPT (5M)\n  2048 1000 2 $declared (500K)\n\n".
                "=> 63 937 da11p2 MBR (500K)\n$child" if $_[0] eq 'gpart show 2>/dev/null';
         return "$fs\n" if $_[0] eq 'fstyp -u /dev/da11p2 2>&1';
-        return $real->(@_);
+        my $out=$real->(@_);
+        $out =~ s/ms-basic-data/$declared/g;
+        return $out;
     };
     local *main::has_command=sub { $_[0] eq 'fstyp' || $_[0] eq 'gpart' };
     my ($disk)=list_disks_partitions();
     my $slice=$disk->{slices}[0];
     ok(!$slice->{scheme},'empty MBR signature on GPT exFAT is not a container');
     ok(grep($_->{name} eq 'exFAT',slice_formats($disk,$slice)),'format choices available again');
+    for my $type (qw(freebsd-zfs freebsd-ufs linux-data)) {
+        like(modify_slice($disk,$slice,{%$slice,type=>$type}),qr/Microsoft Basic Data/,"block exFAT relabel as $type");
+    }
     $fs='ufs';
     ok(_gpart_tables()->{da11p2},'require exFAT evidence');
     $fs='exfat';
@@ -186,5 +192,18 @@ for my $kind (qw(MBR GPT)) {
         ok(_gpart_tables()->{da11p2},'keep populated or uncertain MBR');
     }
     is(scalar @writes,0,'detection never writes the boot sector');
+    $child=$free;
+    for my $type (qw(freebsd-zfs freebsd-ufs)) {
+        reset_disk('GPT');
+        $inner=0;
+        $declared=$type;
+        my ($d)=list_disks_partitions();
+        my $s=$d->{slices}[0];
+        ok(!$s->{scheme},"ignore empty exFAT MBR even on $type");
+        is(partition_write_error($d,$s),undef,'verify identity before confirmation');
+        $locked=1;
+        is(delete_slice($d,$s,partition_identity($s)),undef,"delete mismatched $type");
+        is_deeply(\@writes,['gpart delete -i 2 da11 2>&1'],'only delete the outer entry');
+    }
 }
 done_testing();

@@ -61,4 +61,16 @@ egyes módosítások már végbemehettek.</dd>
 a lemezkiosztást rögzíti. A felülírt fájlok és ZFS-adatok ebből nem
 állíthatók helyre.</p>
 
+<p>Azonos kezdőblokkon újra létrehozott partíción megmaradhat a korábbi
+exFAT-kötet. A GPT típusa a tervezett felhasználást jelzi. Ha a szabad
+FreeBSD ZFS partíción exFAT-aláírás található, de ZFS-címke nincs, a szelet
+szerkesztőoldala ellenőrzi mindkét indítóterületet és összeveti a jelzett
+kötetméretet a partíció méretével. Ez a fájlok épségét nem igazolja.
+Ha a kötet túlnyúlik a partíción, ne csatolja.</p>
+<p>Az illeszkedő exFAT-kötet megtartásához válassza a Microsoft Basic Data
+típust és mentse. Új poolhoz először mentse külön a fájlokat, válassza
+a ZFS-pool létrehozását és ellenőrizze a parancsot. A felülíráshoz meg kell
+adnia a teljes eszköznevet és jóvá kell hagynia a műveletet. A modul leáll,
+ha nem olvasható mindkét indítóterület, változott a tartalmuk az előnézet
+óta vagy a ZFS elutasítja az eszközt.</p>
 <footer>

@@ -341,7 +341,9 @@ if (@$entries) {
                 my $fs = $entry->{detected_fs};
                 my $shown = html_escape($entry->{fs_display} // '-');
                 if ($fs && !filesystem_matches_type($entry->{part_type},$fs)) {
-                    $shown = '<strong class="text-warning" title="'.html_escape($text{fs_mismatch}).
+                    my $hint = $fs eq 'exfat' && $entry->{part_type} eq 'freebsd-zfs'
+                        ? $text{exfat_gpt} : $text{fs_mismatch};
+                    $shown = '<strong class="text-warning" title="'.html_escape($hint || $text{fs_mismatch}).
                         '">&#9888; '.$shown.'</strong>';
                 }
                 elsif (defined $fs && $fs eq '') {

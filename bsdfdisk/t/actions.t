@@ -209,6 +209,13 @@ like($html,qr/bsd-scale.*bsd-hint.*<div class="bsd-track"/s,'hint beside button 
 unlike($html,qr/slice_form\.cgi/,'no creation link for the reserved GPT edges');
 unlike($html,qr/#ufs-management/,'a mismatched GPT entry has no UFS shortcut');
 {
+    $signature = 'exfat';
+    my $disk_view = page('edit_disk');
+    like($disk_view,qr{FreeBSD ZFS / exFAT signature.*GPT reserves this partition for ZFS.*exFAT signature}s,
+        'disk map and table separate GPT purpose and previous filesystem evidence');
+    $signature = 'ufs';
+}
+{
     my $full = $tables;
     $tables =~ s/freebsd-zfs/freebsd-ufs/;
     unlike(page('edit_disk'),qr/#ufs-management|>Manage</,'no UFS management shortcut on the disk page');
@@ -330,6 +337,26 @@ like($html,qr/bsd-action.*?flex-wrap:wrap;gap:\.45em 1em.*?ZFS datasets.*?overfl
             'idle new GPT ZFS entry can grow before pool creation');
         $signature = 'ufs';
         unlike(page('edit_slice'),qr/resize\.cgi|action='pool\.cgi'/,'old UFS signature excludes the new partition actions');
+        $signature = 'exfat';
+        local *main::read_exfat_boot_regions = sub { "\0" x (24*512) };
+        my $reuse = page('edit_slice');
+        like($reuse,qr/exFAT signature.*boot regions could not be verified.*Create ZFS Pool.*overwrites exFAT/s,
+            'distinguish the old signature from the intended pool and warn before creation');
+        unlike($reuse,qr/Do not reformat to correct/,'omit contradictory generic hint');
+        is(scalar(grep { /^fstyp -u \/dev\/da3p2 / } @calls),1,'one filesystem probe per display');
+        unlike($reuse,qr/Create UFS Filesystem|before creating a pool/,'no UFS or empty-slice action');
+        {
+            local *main::exfat_layout_state = sub { 'fits' };
+            like(page('edit_slice'),qr/To keep exFAT.*Microsoft Basic Data.*Create ZFS Pool/s,'offer both choices when the volume fits');
+            local *main::exfat_layout_state = sub { 'oversize' };
+            my $short=page('edit_slice');
+            like($short,qr/Do not mount it/,'warn on truncated volume');
+            unlike($short,qr/To keep exFAT/,'a type change cannot repair a truncated volume');
+        }
+        {
+            local *main::read_exfat_boot_regions = sub { undef };
+            like(page('edit_slice'),qr/Pool creation is blocked.*disabled[^>]*>Create ZFS Pool/s,'failed read blocks replacement');
+        }
         ($mode,$signature) = ($prior_mode,$prior_signature);
     }
     like(page('edit_slice'),qr/export_pool\.cgi.*?type="submit">Export ZFS Pool/s,'offer export for verified external pool');

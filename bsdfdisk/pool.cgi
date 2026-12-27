@@ -11,7 +11,7 @@ error_setup($text{'pool_error'});
 my $stage = $in{stage} // '';
 my $op = $in{operation} // '';
 growth_request_method($stage) && !exists $in{part}
-  && $op =~ /\A(?:create|import)\z/ && $stage =~ /\A(?:preview|apply)?\z/
+  && $op =~ /\A(?:create|import|replace_exfat)\z/ && $stage =~ /\A(?:preview|apply)?\z/
   or disk_error($text{'pool_request'});
 my $apply = $stage eq 'apply';
 begin_disk_write() if $apply;
@@ -19,13 +19,14 @@ my ($disk,$slice) = growth_request_objects(\%in);
 my $dev = $slice->{device};
 my $q = quote_path($dev);
 my $import = $op eq 'import';
+my $replace = $op eq 'replace_exfat';
 my $title = $import ? $text{'pool_import'} : $text{'pool_create'};
 my $check = sub {
     my $guard = partition_write_error($disk,$slice);
     disk_error($guard) if $guard;
     my $info = zfs_pool_candidate($disk,$slice);
     disk_error($text{'pool_changed'}) unless $info && $info->{action} eq $op
-      && $info->{uuid} eq $slice->{write_uuid};
+      && $info->{uuid} eq $slice->{write_uuid} && (!$replace || $info->{boot_digest});
     return $info;
 };
 my $info = $check->();
@@ -56,9 +57,9 @@ if ($stage) {
 my $done;
 if ($apply) {
     ($in{confirm} // '') eq '1'
-      && ($import ? ($in{confirm_device} // '') eq $dev : $info->{empty})
+      && ($import || $replace ? ($in{confirm_device} // '') eq $dev : $info->{empty})
       && (!$force || ($in{exclusive} // '') eq '1')
-      or disk_error($import ? $text{pool_confirm_error} : $text{format_first_error});
+      or disk_error($import || $replace ? $text{pool_confirm_error} : $text{format_first_error});
     my $err = backup_partition_tables($disk);
     disk_error($err) if $err;
     $check->()->{snapshot} eq $snap or disk_error($text{'pool_changed'});
@@ -84,6 +85,8 @@ my $footer = 'edit_slice.cgi?device='.urlize($disk->{device}).'&slice='.$slice->
 print ui_table_start($title,undef,2);
 print ui_table_row($text{'part_device'},html_escape($dev));
 print ui_table_row($text{'part_size'},safe_nice_size($slice->{blocks}*$disk->{sectorsize}));
+print ui_table_row($text{fs_detected},html_escape(exfat_layout_message($info->{layout})))
+    if $replace && !$done;
 print ui_table_row($text{'expand_name_zfs'},html_escape($name)) if length $name;
 print ui_table_row('GUID',html_escape($info->{id})) if $import;
 print ui_table_row($text{'pool_host'},html_escape($info->{host})) if $import;
@@ -93,11 +96,12 @@ if ($done) {
 }
 else {
     print $import ? ui_alert_box($text{pool_import_warn},'warning')
+                  : $replace ? ui_alert_box(html_escape(pool_replace_warning($dev)),'warning')
                   : ui_alert_box($text{pool_create_hint},'info');
     print ui_alert_box($text{'pool_exclusive'},'warning') if $force;
     print '<pre>',html_escape($dry),'</pre>' if $dry;
     print '<pre>',html_escape($cmd),'</pre>' if $cmd;
-    print table_backup_offer($disk) if $import;
+    print table_backup_offer($disk) if $import || $replace;
     print ui_form_start('pool.cgi','post');
     print ui_hidden('device',$disk->{device}), ui_hidden('slice',$slice->{number}),
         ui_hidden('operation',$op), ui_hidden('stage',$stage ? 'apply' : 'preview'),
@@ -108,11 +112,12 @@ else {
     if ($stage) {
         print ui_hidden('poolname',$name) unless $import;
         print '<p>',ui_checkbox('exclusive',1,$text{'pool_exclusive'},0),'</p>' if $force;
-        my $ack = $import ? $text{pool_ack} : html_escape(text('pool_create_ack',$dev));
+        my $ack = $import ? $text{pool_ack} : html_escape(text($replace ? 'pool_replace_ack' : 'pool_create_ack',$dev) || $text{pool_ack});
         print '<p>',ui_checkbox('confirm',1,$ack,0,'required'),'</p>';
-        print confirm_device_field($dev) if $import;
+        print confirm_device_field($dev) if $import || $replace;
     }
-    my $end = ui_form_end([[undef,$stage ? $title : $text{'grow_preview'}]]);
-    print $stage && $import ? danger_controls($end) : $end;
+    my $submit = $replace ? ($text{pool_replace} || $title) : $title;
+    my $end = ui_form_end([[undef,$stage ? $submit : $text{'grow_preview'}]]);
+    print $stage && ($import || $replace) ? danger_controls($end) : $end;
 }
 ui_print_footer($footer,$text{'slice_return'});

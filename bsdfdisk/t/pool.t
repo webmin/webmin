@@ -399,6 +399,73 @@ ZDB
     is($ops[3],'gpart delete -i 1 da11 2>&1','delete selected partition only');
 }
 $active=0; $blank=1;
+sub boot_region {
+    my ($ss) = @_;
+    my $b = "\0" x (11*$ss);
+    substr($b,3,8)='EXFAT   ';
+    substr($b,72,8)=pack('Q<',8192);
+    substr($b,108,1)=chr($ss == 512 ? 9 : 12);
+    substr($b,510,2)="\x55\xaa";
+    return $b . (pack('V',$ss == 512 ? 2149116756 : 2149165908) x ($ss/4));
+}
+for my $ss (512,4096) {
+    my $b = boot_region($ss);
+    my $copy=$b;
+    substr($copy,106,2)="\1\2";
+    substr($copy,112,1)=chr(10);
+    is(exfat_layout_state($b.$copy,$ss,8192),'fits',"valid checksums and variable fields, $ss");
+    is(exfat_layout_state($b.$copy,$ss,8191),'oversize',"volume exceeds partition, $ss");
+    substr($copy,-1,1)="\0";
+    is(exfat_layout_state($b.$copy,$ss,8192),'unknown',"invalid backup checksum, $ss");
+    is(exfat_layout_state($b,$ss,8192),'unknown',"short read, $ss");
+}
+{
+    my $real=\&backquote_command;
+    my $exfat=1;
+    my $boot=boot_region(512) x 2;
+    local *main::read_exfat_boot_regions=sub { $boot };
+    local *main::backquote_command=sub {
+        if ($blank && $exfat && $_[0] eq "fstyp -u $dev 2>&1") { $?=0; return "exfat\n" }
+        return $real->(@_);
+    };
+    ok(!zfs_pool_candidate($disk,$slice,1),'never grow exFAT as blank ZFS');
+    like(request('pool',operation=>'create'),qr/\Q$text{pool_changed}\E/,'reject plain create');
+    {
+        local $ENV{REQUEST_METHOD}='GET';
+        like(request('pool',operation=>'replace_exfat'),qr/Both exFAT boot checksums match.*pool_replace_warn/s,'warn before replacement');
+    }
+    like(request('pool',%hidden,poolname=>'TestUSB'),qr/dry run.*pool_replace_ack.*confirm_device/s,'review and type path');
+    my %form=(%hidden,confirm=>1);
+    my $count=@writes;
+    like(request('pool',%form),qr/\Q$text{pool_confirm_error}\E/,'no overwrite without path');
+    $form{confirm_device}=$dev;
+    {
+        local *main::read_exfat_boot_regions=sub { undef };
+        like(request('pool',%form),qr/\Q$text{pool_changed}\E/,'reject unreadable boot sectors');
+    }
+    {
+        my $changed=$boot;
+        substr($changed,112,1)=chr(20);
+        local *main::read_exfat_boot_regions=sub { $changed };
+        like(request('pool',%form),qr/\Q$text{pool_changed}\E/,'same signature and GPT UUID but changed data');
+    }
+    {
+        local *main::backup_partition_tables=sub { $exfat=0; return undef };
+        like(request('pool',%form),qr/\Q$text{pool_changed}\E/,'reject changed filesystem after backup');
+    }
+    is(scalar @writes,$count,'no early write');
+    $exfat=1;
+    {
+        my $before=$boot;
+        local *main::backup_partition_tables=sub { substr($boot,112,1)=chr(21); return undef };
+        like(request('pool',%form),qr/\Q$text{pool_changed}\E/,'check boot regions again after backup');
+        is(scalar @writes,$count,'never write when the boot regions changed');
+        $boot=$before;
+    }
+    like(request('pool',%form),qr/\Q$text{pool_created}\E/,'verified replacement');
+    is(pop(@writes),"zpool create -m none -o ashift=12 TestUSB $dev 2>&1",'no forced creation or wipe');
+    ($active,$blank,$name)=(0,1,'USBpoolom');
+}
 {
     local $disk->{free} = [[61077720,121077720]];
     local $slice->{blocks} = 61075672;

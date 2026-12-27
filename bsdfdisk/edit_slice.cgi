@@ -65,6 +65,7 @@ my $is_boot = is_boot_partition($slice, $disk->{'mounts'});
 print ui_alert_box( $text{'slice_bootdesc'}, 'info' ) if $is_boot;
 my $is_gpt = is_using_gpart() && ($disk_structure->{'scheme'} // '') eq 'GPT';
 my $candidate = $is_gpt && $canedit ? zfs_pool_candidate($disk,$slice) : undef;
+my $replace = $candidate && $candidate->{action} eq 'replace_exfat';
 if ($candidate && $candidate->{action} eq 'import') {
     $slice_use = html_escape(text('pool_on_disk', $candidate->{name}));
 }
@@ -152,12 +153,24 @@ if ( is_using_gpart() ) {
       ? $disk_structure->{'scheme'}
       : 'GPT';
     my @opts = list_partition_types($scheme);
+    my $hint = $is_gpt ? "<br><small>$text{'fs_type_hint'}</small>" : '';
+    if ($is_gpt && !$slice->{scheme} && !$uncertain && !$is_boot) {
+        my $match = detected_gpt_data_type(filesystem_signature($slice->{device}));
+        if ($match) {
+            for my $opt (@opts) {
+                $opt->[2] = 'disabled' if $opt->[0] ne $slice->{type}
+                    && gpt_type_conflict($match,$opt->[0]);
+            }
+            $hint .= '<br><small>'.html_escape(text('fs_type_conflict',get_type_description($match))).'</small>'
+                unless $replace;
+        }
+    }
 
     # Default sensibly per scheme
     my $default_type = ( $scheme =~ /GPT/i ) ? 'freebsd-zfs' : 'freebsd';
     print ui_table_row( $text{'slice_stype'},
         ui_select( "type", $slice->{'type'} || $default_type, \@opts )
-        . ($is_gpt ? "<br><small>$text{'fs_type_hint'}</small>" : '') );
+        . $hint );
     my @formats = slice_formats($disk,$slice);
     if ($is_gpt && ($slice->{scheme} // '') eq 'BSD') {
         print ui_table_row($text{disk_subpart},html_escape($text{nested_found}));
@@ -167,8 +180,14 @@ if ( is_using_gpart() ) {
     }
     elsif ($is_gpt && $slice->{'type'} =~ /\A(?:freebsd-ufs|freebsd-zfs|linux-data|ms-basic-data)\z/) {
         my ($fs, $display) = $uncertain ? ('',$text{zfs_ambiguous}) : gpt_filesystem_display($slice, $zfs_info->{$slice->{'device'}}, $disk);
-        print ui_table_row($text{'fs_detected'}, html_escape($display)
-          . ($fs && !filesystem_matches_type($slice->{type},$fs) ? "<br><strong>$text{'fs_mismatch'}</strong>" : ''));
+        my $detail = html_escape($display);
+        if ($replace) {
+            $detail .= '<br>'.html_escape(exfat_layout_message($candidate->{layout}));
+            $detail .= '<br>'.html_escape($text{exfat_keep}) if $candidate->{layout} eq 'fits';
+        } elsif ($fs && !filesystem_matches_type($slice->{type},$fs)) {
+            $detail .= "<br><strong>$text{'fs_mismatch'}</strong>";
+        }
+        print ui_table_row($text{fs_detected},$detail);
     }
 }
 else {
@@ -322,14 +341,14 @@ if ($plan) {
             print expansion_button('zfs', $hiddens) if $may_partition && ($online->{extra} > 0 || $retry);
         }
         elsif ($candidate) {
-            if (!$importable && growth_target($disk,$slice,undef,undef,$candidate)) {
+            if (!$importable && !$replace && growth_target($disk,$slice,undef,undef,$candidate)) {
                 print disk_action('resize.cgi',$text{pool_resize},$text{pool_grow_empty},$hiddens);
             }
             print disk_action('pool.cgi',
               $importable ? $text{'pool_import'} : $text{'pool_create'},
               $importable ? html_escape(text('pool_found', @$candidate{qw(name id host)}))
-                      : $text{'pool_create_hint'},
-              $hiddens . ui_hidden('operation',$candidate->{action}));
+                      : $replace ? html_escape(pool_replace_warning($slice->{device})) : $text{'pool_create_hint'},
+              $hiddens . ui_hidden('operation',$candidate->{action}), $replace && !$candidate->{boot_digest});
         }
         elsif ($zfs_info->{$slice->{device}}) {
             print disk_result(0,$text{pool_capacity_unknown});
@@ -392,7 +411,7 @@ elsif ( $canedit && !$is_boot ) {
     }
     if ( !$slice->{'scheme'} && !@{ $slice->{'parts'} } ) {
         show_filesystem_buttons( $hiddens, \@slice_status, $slice,
-            $mount_return, $disk, $managed );
+            $mount_return, $disk, $managed ) unless $replace;
         unless ($label_reason) {
             print disk_action('change_slice_label.cgi', $text{'slice_chglabel'},
                 $text{'slice_chglabeldesc'}, $hiddens);

@@ -219,7 +219,7 @@ sub _gpart_tables {
         my ($base,$idx) = ($1,$2);
         my $outer = $tables{$base} // '';
         next unless $outer =~ /^=>\h*\d+\h+\d+\h+\Q$base\E\h+GPT\b/
-            && $outer =~ /^\h*\d+\h+\d+\h+\Q$idx\E\h+ms-basic-data\h/m;
+            && $outer =~ /^\h*\d+\h+\d+\h+\Q$idx\E\h+\S+\h/m;
         next unless $tables{$name} =~
             /\A=>\h*(\d+)\h+(\d+)\h+\Q$name\E\h+MBR\h+\([^)]+\)\h*\n\h*\1\h+\2\h+-\h+free\h+-\h+\([^)]+\)\s*\z/;
         delete $tables{$name} if (filesystem_signature("/dev/$name") // '') eq 'exfat';
@@ -707,7 +707,7 @@ sub disk_map {
                 my $fs = $e->{detected_fs};
                 $desc .= ' / '.$text{fs_not_recognized} if defined $fs && $fs eq '';
                 if ($fs && $type ne "freebsd-$fs") {
-                    $desc = $type =~ /\A(?:linux-data|ms-basic-data)\z/
+                    $desc = $type =~ /\A(?:linux-data|ms-basic-data)\z/ || $fs eq 'exfat'
                         ? "$desc / $e->{fs_display}" : $e->{fs_display};
                 }
                 $desc .= ' / '.$text{zfs_ambiguous} if !defined $fs && $e->{ambiguous};
@@ -1393,6 +1393,64 @@ sub zfs_disk_label {
     return $info;
 }
 
+# Read only the two exFAT boot regions on the verified GPT provider. Never
+# use a path supplied by a form, or infer that a failed read means empty.
+sub read_exfat_boot_regions {
+    my ($dev,$ss) = @_;
+    return unless $dev =~ m{\A/dev/[a-z]+[0-9]+p[1-9][0-9]*\z}
+        && $ss =~ /\A(?:512|1024|2048|4096)\z/ && !-l $dev && -c $dev;
+    open my $fh, '<:raw', $dev or return;
+    my $length = 24 * $ss;
+    my $count = sysread($fh, my $data, $length);
+    close $fh;
+    return unless defined $count && $count == $length;
+    return $data;
+}
+
+# Microsoft exFAT specification, section 3.4. VolumeFlags and PercentInUse
+# can change independently of the checksum and of the backup copy.
+sub exfat_boot_checksum_ok {
+    my ($region,$ss) = @_;
+    my %shift = (512=>9,1024=>10,2048=>11,4096=>12);
+    return 0 unless length($region) == 12*$ss && substr($region,3,8) eq 'EXFAT   '
+        && substr($region,510,2) eq "\x55\xaa"
+        && ord(substr($region,108,1)) == $shift{$ss};
+    my $sum = 0;
+    for my $i (0 .. 11*$ss-1) {
+        next if $i == 106 || $i == 107 || $i == 112;
+        $sum = ((($sum >> 1) | (($sum & 1) << 31)) + ord(substr($region,$i,1))) & 0xffffffff;
+    }
+    return substr($region,11*$ss) eq (pack('V',$sum) x ($ss/4));
+}
+
+# This diagnostic never certifies files or makes a partition safe to erase.
+sub exfat_layout_state {
+    my ($data,$ss,$blocks) = @_;
+    return 'unknown' unless defined $data && $ss =~ /\A(?:512|1024|2048|4096)\z/
+        && length($data) == 24*$ss && $blocks >= 24;
+    my ($primary,$backup) = (substr($data,0,12*$ss),substr($data,12*$ss));
+    return 'unknown' unless exfat_boot_checksum_ok($primary,$ss)
+        && exfat_boot_checksum_ok($backup,$ss)
+        && substr($primary,64,42) eq substr($backup,64,42)
+        && substr($primary,108,4) eq substr($backup,108,4);
+    my $length = unpack('Q<',substr($primary,72,8));
+    return 'unknown' if $length < 24;
+    return $length > $blocks ? 'oversize' : 'fits';
+}
+
+sub exfat_layout_message {
+    my ($state) = @_;
+    return ($state eq 'oversize' ? $text{exfat_oversize}
+          : $state eq 'fits' ? $text{exfat_fits}
+          : $state eq 'unreadable' ? $text{exfat_unreadable}
+          : $text{exfat_unknown}) || $text{fs_unknown};
+}
+
+sub pool_replace_warning {
+    my ($dev) = @_;
+    return text('pool_replace_warn',$dev) || text('data_warn',$dev,'ZFS');
+}
+
 # Discover only on the selected partition. Match the pool GUID as a string.
 sub zfs_pool_candidate {
     my ($disk,$slice,$create_only) = @_;
@@ -1405,14 +1463,26 @@ sub zfs_pool_candidate {
     my $label = zfs_disk_label($dev) or return;
     return if $create_only && !$label->{empty};
     my $q = quote_path($dev);
-    my $fs = backquote_command("fstyp -u $q 2>&1");
-    my $rc = $?;
+    my $fs = filesystem_signature($dev);
+    return unless defined $fs;
     if ($label->{empty}) {
-        return unless $rc == 256 && defined $fs && $fs =~ /\A(?:fstyp: )?\Q$dev\E: filesystem not recognized\s*\z/;
-        $label->{action} = 'create';
+        if ($fs eq 'exfat') {
+            # A reused extent is never eligible for the empty-slice shortcut.
+            return if $create_only || !$provider->{rawuuid};
+            my $data = read_exfat_boot_regions($dev,$disk->{sectorsize});
+            $label->{layout} = defined $data
+                ? exfat_layout_state($data,$disk->{sectorsize},$slice->{blocks}) : 'unreadable';
+            require Digest::SHA;
+            $label->{boot_digest} = Digest::SHA::sha256_hex($data) if defined $data;
+            $label->{action} = 'replace_exfat';
+            $label->{empty} = 0;
+        } else {
+            return unless $fs eq '';
+            $label->{action} = 'create';
+        }
     }
     else {
-        return unless !$rc && $fs =~ /\Azfs\s*\z/;
+        return unless $fs eq 'zfs';
         my $out = backquote_command("zpool import -d $q 2>&1");
         return if $? || !$out;
         my @found = grep { /^\s*id:\s*\Q$label->{id}\E\s*$/m }
@@ -1427,6 +1497,7 @@ sub zfs_pool_candidate {
     $label->{uuid} = $provider->{rawuuid};
     $label->{snapshot} = join '|', $dev, @$slice{qw(startblock blocks)}, $disk->{sectorsize},
         map { $label->{$_} // '' } qw(action uuid name id guid force host);
+    $label->{snapshot} .= '|'.$label->{boot_digest} if $label->{boot_digest};
     return $label;
 }
 
@@ -2434,6 +2505,11 @@ sub modify_slice {
     my $guard = partition_write_error($disk, $oldslice, undef, $toggle);
     return $guard if $guard;
     return undef if !$toggle && $oldslice->{'type'} eq $slice->{'type'};
+    if (($disk->{scheme} // '') eq 'GPT') {
+        my $match = detected_gpt_data_type(filesystem_signature($oldslice->{device}));
+        return text('fs_type_conflict', get_type_description($match))
+            if gpt_type_conflict($match,$slice->{type});
+    }
     my $backup = backup_partition_tables($disk);
     return $backup if $backup;
     my $cmd;
@@ -2929,6 +3005,8 @@ sub gpt_filesystem_display {
     my $declared = $part->{'type'};
     $declared =~ s/^freebsd-//;
     my $name = filesystem_name($fs);
+    return ($fs, $text{exfat_signature} || $name)
+        if ($fs // '') eq 'exfat' && $declared eq 'zfs';
     if ($disk && ($fs // '') eq 'ufs' && $declared eq 'ufs' && !$part->{used}) {
         my $plan = growth_partition($disk,$part);
         $name = $text{ufs_signature} if $plan && !ufs_view_info($plan);
@@ -2945,6 +3023,20 @@ sub filesystem_name {
     return 'FAT' if $fs eq 'msdosfs';
     return 'exFAT' if $fs eq 'exfat';
     return uc $fs;
+}
+
+sub detected_gpt_data_type {
+    my ($fs) = @_;
+    for my $type (qw(ms-basic-data linux-data freebsd-ufs freebsd-zfs)) {
+        return $type if filesystem_matches_type($type,$fs);
+    }
+    return undef;
+}
+
+sub gpt_type_conflict {
+    my ($match,$type) = @_;
+    return $match && $type ne $match
+        && $type =~ /\A(?:ms-basic-data|linux-data|freebsd-ufs|freebsd-zfs)\z/;
 }
 
 sub filesystem_matches_type {
