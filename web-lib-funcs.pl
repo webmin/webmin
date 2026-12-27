@@ -3741,7 +3741,8 @@ else {
 			else { &error("Failed to write to ".&html_escape($destfile)." : ".&html_escape("$!")); }
 			}
 		binmode(PFILE);		# For windows
-		while(defined($buf = &read_http_connection($h, 1024))) {
+		my $bufsize = &get_buffer_size();
+		while(defined($buf = &read_http_connection($h, $bufsize))) {
 			&print_tempfile(PFILE, $buf);
 			$got += length($buf);
 			&$cbfunc(3, $got) if ($cbfunc);
