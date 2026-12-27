@@ -540,6 +540,23 @@ subtest 'Perl drivers honor the local file permission' => sub {
 	main::execute_sql_safe('app_db', 'select 1 as n');
 	is($file, $cnf,
 	   'the options file is read as is when no client section sets it');
+
+	# A linked include directory leads back to the main file. It also holds
+	# another valid file.
+	mkdir("$tmp/loop") or die $!;
+	symlink("$tmp/loop", "$tmp/link") or die $!;
+	$main::config{'my_cnf'} = "$tmp/loop/main.cnf";
+	$write->("$tmp/loop/main.cnf", "[client]\nlocal-infile=1\nport=3306\n".
+		 "!includedir $tmp/link\n!include $tmp/loop/other.cnf\n");
+	$write->("$tmp/loop/other.cnf", "[client]\nport=3307\n");
+	local $SIG{ALRM} = sub { die "Circular include timed out\n" };
+	alarm(2);
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	my @sections = main::parse_mysql_config("$tmp/loop/main.cnf");
+	alarm(0);
+	is_deeply([ $seen =~ /^port=(\d+)$/mg ], [ 3306, 3307, 3307 ],
+		  'skips a circular include but allows a later repeat');
+	is(scalar(@sections), 3, 'the module\'s own reader skips it too');
 };
 
 subtest 'backup commands honor the backup user privilege boundary' => sub {

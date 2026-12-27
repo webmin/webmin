@@ -349,12 +349,14 @@ my ($opts) = @_;
 return ($opts->{'local_infile'} // '') eq '1' ? 1 : 0;
 }
 
-# dbi_client_options(file)
+# dbi_client_options(file, [parent-files...])
 # Returns the lines of the client sections in a MySQL options file, with
 # included files expanded in place as the client library reads them.
 sub dbi_client_options
 {
-my ($file) = @_;
+my ($file, @parents) = @_;
+# Skip a file that includes itself, but allow it in separate include chains
+return if (grep { &same_file($_, $file) } @parents);
 my (@lines, $group);
 foreach my $line (@{&read_file_lines($file, 1)}) {
 	if ($line =~ /^\s*!include(dir)?\s+(\S.*?)\s*$/) {
@@ -367,7 +369,7 @@ foreach my $line (@{&read_file_lines($file, 1)}) {
 				 sort grep { /\.cnf$/ } readdir($dh);
 			closedir($dh);
 			}
-		push(@lines, map { &dbi_client_options($_) } @files);
+		push(@lines, map { &dbi_client_options($_, @parents, $file) } @files);
 		# The parent section continues after the included files
 		push(@lines, $group) if ($group);
 		}
@@ -1558,11 +1560,14 @@ foreach my $name ('mysqld', 'mariadbd', 'mariadb') {
 return undef;
 }
 
-# parse_mysql_config(file)
+# parse_mysql_config(file, [parent-files...])
 # Reads one MySQL config file
 sub parse_mysql_config
 {
-local ($file) = @_;
+my ($file, @parents) = @_;
+# Skip a file that includes itself, but allow it in separate include chains
+return if (grep { &same_file($_, $file) } @parents);
+push(@parents, $file);
 local @rv;
 local $sect;
 local $lnum = 0;
@@ -1604,7 +1609,7 @@ foreach (@$lref) {
 	elsif (/^\s*\!include\s+(\S+)/) {
 		# Including sections from a file
 		foreach my $file (glob($1)) {
-			push(@rv, &parse_mysql_config($file));
+			push(@rv, &parse_mysql_config($file, @parents));
 			}
 		}
 	elsif (/^\s*\!includedir\s+(\S+)/) {
@@ -1616,7 +1621,7 @@ foreach (@$lref) {
 				grep { $_ ne "." && $_ ne ".." } readdir(DIR);
 		closedir(DIR);
 		foreach my $file (@files) {
-			push(@rv, &parse_mysql_config($file));
+			push(@rv, &parse_mysql_config($file, @parents));
 			}
 		}
 	$lnum++;
