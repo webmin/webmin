@@ -21,6 +21,7 @@ BEGIN {
 	{
 	my $caller = caller;
 	no strict 'refs';
+	no warnings 'redefine';
 	*{$caller.'::init_config'} = sub { };
 	*{$caller.'::get_module_acl'} = sub { return (bpath => ''); };
 	*{$caller.'::read_file_contents'} = sub { return "10.5.29-MariaDB\n"; };
@@ -43,6 +44,7 @@ BEGIN {
 
 my $root = abs_path(File::Spec->catdir(dirname(__FILE__), '..'));
 chdir($root) or die "chdir($root): $!";
+require "$root/web-lib-funcs.pl";
 do './mysql/mysql-lib.pl' or die $@ || $!;
 
 subtest 'local MySQL detection keeps loopback addresses remote' => sub {
@@ -432,9 +434,16 @@ subtest 'statements run by the client cannot use client commands' => sub {
 subtest 'Perl drivers honor the local file permission' => sub {
 	no warnings 'redefine';
 	# A stand-in driver that records how the connection was requested
-	my $dsn;
+	my ($dsn, $file, $seen, $mode);
 	local *FakeDriver::connect = sub {
 		$dsn = $_[1];
+		($file) = $dsn =~ /(?:mysql|mariadb)_read_default_file=([^;]+)/;
+		if ($file) {
+			$mode = (stat($file))[2] & 07777;
+			open(my $fh, '<', $file) or die "open($file): $!";
+			$seen = join('', <$fh>);
+			close($fh);
+			}
 		return bless({ }, 'FakeDbh');
 		};
 	local *FakeDbh::prepare = sub {
@@ -458,6 +467,79 @@ subtest 'Perl drivers honor the local file permission' => sub {
 			     "the $opt driver honors the local file permission");
 			}
 		}
+
+	# The client library reads included files where the include line is.
+	# In an included directory it reads the .cnf files, hidden ones too.
+	my $tmp = tempdir('webmin-mysql-options-XXXXXX',
+			  DIR => '/tmp', CLEANUP => 1);
+	my $cnf = "$tmp/my.cnf";
+	my $write = sub {
+		my ($file, $data) = @_;
+		open(my $fh, '>', $file) or die "open($file): $!";
+		print $fh $data;
+		close($fh) or die "close($file): $!";
+		};
+	mkdir("$tmp/client options") or die $!;
+	$write->("$tmp/client options/old.cnf.bak", "[client]\nport=9999\n");
+	$write->("$tmp/client options/.extra.cnf", "[client-server]\nport=3307\n");
+	$write->("$tmp/extra settings.cnf", "[client]\nlocal_infile = 1\n".
+		 "!includedir $tmp/client options\n");
+	my $copy = "$tmp/copy";
+	local *main::transname = sub { return $copy; };
+	local *main::has_command = sub { return undef; };
+	local *main::is_selinux_enabled = sub { return 0; };
+	local *main::error = sub { die "$_[0]\n"; };
+	local *main::text = sub { return $_[0]; };
+	local $main::gconfig{'logfiles'} = 1;
+	local @main::locked_file_diff;
+
+	local $main::config{'my_cnf'} = $cnf;
+	local $main::driver_info = { 'opt' => 'mysql' };
+	local %main::access;
+
+	$write->($cnf, "[client]\nsocket=/run/db.sock\nlocal-infile=1\n".
+		       "!include $tmp/extra settings.cnf\nport=3308\n".
+		       "[mysqld]\nlocal-infile=1\ndatadir=/var/lib/db\n");
+	my $mask = umask(0022);
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	is(umask($mask), 0022, 'a successful copy restores the umask');
+	isnt($file, $cnf, 'a user without the permission gets a copy');
+	unlike($seen, qr/local[-_]infile/,
+	       'the copy has no local file setting');
+	like($seen, qr/^socket=\/run\/db\.sock$/m,
+	     'the copy keeps other client settings');
+	like($seen, qr/\[client-server\].*port=3307.*\[client\].*port=3308/s,
+	     'the parent setting follows the included settings in its own group');
+	unlike($seen, qr/port=9999/, 'includedir ignores backup files');
+	unlike($seen, qr/datadir/, 'the copy leaves out server settings');
+	is($mode, 0600, 'only the Webmin server user can read the copy');
+	ok(!-e $file, 'the copy is removed after connecting');
+	is(scalar(@main::locked_file_diff), 0, 'the copy stays out of the actions log');
+
+	$main::access{'local_infile'} = 1;
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	is($file, $cnf, 'a user with the permission reads the options file');
+
+	$main::access{'local_infile'} = 0;
+	mkdir($copy) or die $!;
+	$dsn = undef;
+	$mask = umask(0022);
+	eval { main::execute_sql_safe('app_db', 'select 1 as n') };
+	my $after = umask($mask);
+	ok($@ && !defined($dsn), 'a failed copy stops the connection');
+	is($after, 0022, 'a failed copy restores the umask');
+	rmdir($copy) or die $!;
+
+	local $main::readonly_mode_cache = 1;
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	ok($file && $file ne $cnf && !-e $file, 'read-only queries get a private copy');
+
+	$write->($cnf, "[client]\nsocket=/run/db.sock\n".
+		       "[mysqld]\nlocal-infile=1\n");
+	local %main::file_cache;
+	main::execute_sql_safe('app_db', 'select 1 as n');
+	is($file, $cnf,
+	   'the options file is read as is when no client section sets it');
 };
 
 subtest 'backup commands honor the backup user privilege boundary' => sub {

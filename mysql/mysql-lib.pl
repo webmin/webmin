@@ -349,6 +349,65 @@ my ($opts) = @_;
 return ($opts->{'local_infile'} // '') eq '1' ? 1 : 0;
 }
 
+# dbi_client_options(file)
+# Returns the lines of the client sections in a MySQL options file, with
+# included files expanded in place as the client library reads them.
+sub dbi_client_options
+{
+my ($file) = @_;
+my (@lines, $group);
+foreach my $line (@{&read_file_lines($file, 1)}) {
+	if ($line =~ /^\s*!include(dir)?\s+(\S.*?)\s*$/) {
+		my $path = $2;
+		my @files = ($path);
+		if ($1) {
+			# Read .cnf files, including hidden ones, in name order
+			opendir(my $dh, $path) || next;
+			@files = map { "$path/$_" }
+				 sort grep { /\.cnf$/ } readdir($dh);
+			closedir($dh);
+			}
+		push(@lines, map { &dbi_client_options($_) } @files);
+		# The parent section continues after the included files
+		push(@lines, $group) if ($group);
+		}
+	elsif ($line =~ /^\s*\[([^\]]+)\]/) {
+		$group = $1 =~ /^client/i ? $line : undef;
+		push(@lines, $group) if ($group);
+		}
+	elsif ($group) {
+		push(@lines, $line);
+		}
+	}
+return @lines;
+}
+
+# dbi_options_file(file)
+# Returns the options file for the Perl driver to read. A local-infile line in
+# a client section overrides the driver's own setting, so when one exists this
+# is a temporary copy of the client sections without it.
+sub dbi_options_file
+{
+my ($file) = @_;
+my @lines = &dbi_client_options($file);
+my @keep = grep { !/^\s*local[-_]infile/i } @lines;
+return $file if (@keep == @lines);
+my $temp = &transname();
+# Client options can contain a password, so nobody else may read the copy
+my $mask = umask(0077);
+eval {
+	# Users in read-only mode also need this copy
+	&open_tempfile(DBICNF, ">$temp", 0, 0, 1);
+	&print_tempfile(DBICNF, map { "$_\n" } @keep);
+	&close_tempfile(DBICNF);
+	};
+my $err = $@;
+umask($mask);
+close(DBICNF) if ($err && defined(fileno(DBICNF)));
+die $err if ($err);
+return $temp;
+}
+
 # execute_sql_safe(database, command, [param, ...])
 # Executes some SQL and returns the results as a hash ref with titles and
 # data keys.
@@ -373,8 +432,9 @@ if ($driver_handle && !$config{'nodbi'}) {
 	$cstr .= ";host=$config{'host'}" if ($config{'host'});
 	$cstr .= ";port=$config{'port'}" if ($config{'port'});
 	$cstr .= ";${drv}_socket=$config{'sock'}" if ($config{'sock'});
-	$cstr .= ";${drv}_read_default_file=$config{'my_cnf'}"
-		if (-r $config{'my_cnf'});
+	my $cnf = $config{'my_cnf'};
+	$cnf = &dbi_options_file($cnf) if (!$local_infile && -r $cnf);
+	$cstr .= ";${drv}_read_default_file=$cnf" if (-r $cnf);
 	$cstr .= ";${drv}_local_infile=$local_infile";
 	if ($config{'ssl'}) {
 		$cstr .= ";${drv}_ssl=1";
@@ -384,6 +444,7 @@ if ($driver_handle && !$config{'nodbi'}) {
 		}
 	local $dbh = $driver_handle->connect($cstr, $mysql_login, $mysql_pass,
 					     { });
+	unlink($cnf) if ($cnf ne $config{'my_cnf'});
 	$dbh || &error("DBI connect failed : ",$driver_handle->errstr);
 	if ($disable_session_binlog) {
 		# A point-in-time restore must not add its own SQL to the log that
