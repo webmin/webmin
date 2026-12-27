@@ -1366,17 +1366,20 @@ my $init = $disable_session_binlog ?
 $file = &fix_collation($file);
 &set_authstr_env();
 my $mysql = &quote_path($config{'mysql'});
-my $cmd = "$mysql $authstr -t --database=".quotemeta($db)." ".$cs." ".$flags." ".$init.
-	     " <".quotemeta($file);
+my $args = "-t --database=".quotemeta($db)." $cs $flags $init <".quotemeta($file);
+# Keep login details out of the actions log and error messages.
+my $logcmd = "$mysql $args";
+&additional_log('exec', undef, $logcmd);
+my $cmd = "$mysql $authstr $args";
 if ($unixuser && $unixuser ne 'root' && $< == 0) {
 	# Restoring as a Unix user
 	$cmd = &command_as_user($unixuser, 0, $cmd);
 	}
-my $out = &backquote_logged("$cmd 2>&1");
+my $out = &backquote_command("$cmd 2>&1");
 my @rv;
 if ($?) {
 	# Total failure
-	@rv = ($?, $out || "$cmd failed");
+	@rv = ($?, $out || "$logcmd failed");
 	}
 elsif ($out =~ /(^|\n)(ERROR\s+\d+.*)/) {
 	# Some command in the file failed
@@ -1414,7 +1417,8 @@ if ($config{'stop_cmd'}) {
 	$out = &backquote_logged("$config{'stop_cmd'} 2>&1");
 	}
 else {
-	$out = &backquote_logged("$config{'mysqladmin'} $authstr shutdown 2>&1");
+	&additional_log('exec', undef, "$config{'mysqladmin'} shutdown");
+	$out = &backquote_command("$config{'mysqladmin'} $authstr shutdown 2>&1");
 	}
 if ($? || $out =~ /failed/i) {
 	return "<pre>".&html_escape($out)."</pre>";
@@ -2125,9 +2129,11 @@ if ($user && $user ne "root") {
 	}
 &set_authstr_env();
 # Prevent database and table names from being parsed as dump options.
-my $cmd = "$config{'mysqldump'} $authstr $dropsql $singlesql $forcesql $quicksql $parameterssql $wheresql $charsetsql $compatiblesql $quotingsql $routinessql $eventssql $gtidsql -- ".quotemeta($db)." $tablessql";
+my $args = "$dropsql $singlesql $forcesql $quicksql $parameterssql $wheresql $charsetsql $compatiblesql $quotingsql $routinessql $eventssql $gtidsql -- ".quotemeta($db)." $tablessql";
+&additional_log('exec', undef, "$config{'mysqldump'} $args | $writer");
+my $cmd = "$config{'mysqldump'} $authstr $args";
 # The pipeline status only reflects the writer, so flag dump failures on stderr.
-my $out = &backquote_logged(
+my $out = &backquote_command(
 	"( ($cmd || echo WEBMIN_DUMP_FAILED >&2) | $writer ) 2>&1");
 my $failed = $out =~ s/WEBMIN_DUMP_FAILED\n//;
 if ($failed || $? || !-s $file || $out =~ /Aborted\s+connection|max_allowed_packet/i) {

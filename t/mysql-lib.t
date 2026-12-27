@@ -38,7 +38,6 @@ BEGIN {
 		};
 	*{$caller.'::has_command'} = sub { return $_[0] eq 'zstd' ? undef : $_[0]; };
 	*{$caller.'::quote_path'} = sub { return $_[0]; };
-	*{$caller.'::backquote_command'} = sub { return ''; };
 	}
 }
 
@@ -282,6 +281,34 @@ subtest 'local file imports require an explicit grant' => sub {
 		}
 };
 
+subtest 'MySQL actions omit login details' => sub {
+	no warnings 'redefine';
+	my $tmp = tempdir('webmin-mysql-log-XXXXXX', DIR => '/tmp', CLEANUP => 1);
+	local %main::config = (mysql => 'false', mysqladmin => 'true',
+		mysqldump => 'echo', nopwd => 1);
+	local $main::mysql_client_mode;
+	local $main::authstr = main::make_authstr('fixture', 'dummy');
+	local $main::gconfig{'logfiles'} = 1;
+	local @main::locked_file_diff;
+	local *main::fix_collation = sub { return $_[0]; };
+
+	my ($status, $error) = main::execute_sql_file('sales', '/dev/null',
+						    'other', 'alternate');
+	ok($status && $error, 'a silent SQL client failure returns an error');
+	unlike($error, qr/alternate/, 'the error omits the supplied password');
+	is(main::backup_database('sales', "$tmp/dump.sql", 0, 0), undef,
+	   'the dump is written');
+	is(main::stop_mysql(), undef, 'the shutdown command succeeds');
+	my @log = map { $_->{'data'} } grep { $_->{'type'} eq 'exec' }
+		  @main::locked_file_diff;
+	is(scalar(@log), 3, 'each command is logged once');
+	like($log[0], qr/--database=sales/, 'SQL log identifies the database');
+	like($log[1], qr/-- sales/, 'backup log identifies the database');
+	like($log[2], qr/shutdown/, 'shutdown is logged');
+	unlike(join("\n", @log), qr/alternate|dummy|--password/,
+	       'no action records a database password');
+};
+
 subtest 'sandboxed SQL files use direct input' => sub {
 	no warnings 'redefine';
 	my $tmp = tempdir('webmin-mysql-sandbox-XXXXXX',
@@ -297,8 +324,13 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	local $main::sql_charset = 'latin1';
 	local *main::quote_path = sub { return "'".$_[0]."'"; };
 	local *main::backquote_command = sub {
-		$help_command = $_[0];
-		return "  --sandbox  Enable sandbox mode\n";
+		if ($_[0] =~ / --help /) {
+			$help_command = $_[0];
+			return "  --sandbox  Enable sandbox mode\n";
+			}
+		$sql_command = $_[0];
+		$? = 0;
+		return '';
 		};
 	local $main::mysql_client_mode;
 
@@ -309,11 +341,6 @@ subtest 'sandboxed SQL files use direct input' => sub {
 		die "sandbox mode must not create a source wrapper";
 		};
 	local *main::set_authstr_env = sub { };
-	local *main::backquote_logged = sub {
-		$sql_command = $_[0];
-		$? = 0;
-		return '';
-		};
 	main::execute_sql_file('mysql', $sqlfile, undef, undef, undef, 'utf8mb4');
 	is($help_command,
 	   "'/opt/Maria DB/bin/mariadb' --help 2>&1 </dev/null",
@@ -367,9 +394,9 @@ subtest 'SQL files without sandbox support use binary mode' => sub {
 	local *main::make_authstr = sub { return ''; };
 	local *main::fix_collation = sub { return $_[0]; };
 	local $main::mysql_client_mode;
-	local *main::backquote_command = sub { return "  --load-data-local-dir=name\n"; };
 	local *main::set_authstr_env = sub { };
-	local *main::backquote_logged = sub {
+	local *main::backquote_command = sub {
+		return "  --load-data-local-dir=name\n" if ($_[0] =~ / --help /);
 		$sql_command = $_[0];
 		$? = 0;
 		return '';
@@ -651,7 +678,7 @@ subtest 'database backup arguments and exit status' => sub {
 		return 'wrapped-writer-command';
 		};
 	# Simulate a successful dump while retaining its complete command.
-	local *main::backquote_logged = sub {
+	local *main::backquote_command = sub {
 		$logged_command = $_[0];
 		open(my $fh, '>', $file) or die "open($file): $!";
 		print $fh "dump\n";
@@ -678,7 +705,7 @@ subtest 'database backup arguments and exit status' => sub {
 	   'only the output writer changes user, preserving database authentication');
 
 	# Run the pipeline with a client that stops after writing the header.
-	local *main::backquote_logged = sub { return `$_[0]`; };
+	local *main::backquote_command = sub { return `$_[0]`; };
 	local $main::text{'backup_err'} = 'Database backup failed';
 	$main::config{'mysqldump'} =
 		q{sh -c 'echo "-- MySQL dump"; echo "dump error" >&2; exit 2'};
