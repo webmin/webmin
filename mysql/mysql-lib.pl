@@ -426,9 +426,9 @@ if ($gconfig{'debug_what_sql'}) {
 	&webmin_debug_log('SQL', "db=$_[0] sql=$sql".$params);
 	}
 $sql = &escape_backslashes_in_quotes($sql);
-my $local_infile = &local_infile_enabled(\%access);
 if ($driver_handle && !$config{'nodbi'}) {
 	# Use the DBI interface
+	my $local_infile = &local_infile_enabled(\%access);
 	local $cstr = "database=$_[0]";
 	local $drv = $driver_info->{opt};
 	$cstr .= ";host=$config{'host'}" if ($config{'host'});
@@ -511,9 +511,8 @@ else {
 	print TEMP $sql,"\n";
 	close(TEMP);
 	&set_authstr_env();
-	# Stop the SQL from running shell or file commands in the client
-	local $sb = &supports_sandbox_flag() ? "--sandbox" : "--binary-mode";
-	open(DBS, "\"$config{'mysql'}\" $authstr -E -t $sb --local-infile=$local_infile ".quotemeta($_[0])." <$temp 2>&1 |");
+	my $flags = &mysql_client_flags();
+	open(DBS, "\"$config{'mysql'}\" $authstr -E -t $flags ".quotemeta($_[0])." <$temp 2>&1 |");
 	local $t = &parse_mysql_vertical(DBS);
 	close(DBS);
 	unlink($temp);
@@ -682,17 +681,21 @@ return $_[0] ne "information_schema" &&
        $_[0] ne "performance_schema";
 }
 
-# supports_sandbox_flag()
-# Returns 1 if the mysql client command supports the --sandbox flag
-sub supports_sandbox_flag
+# mysql_client_flags()
+# Returns the client flags for safe SQL execution and local file imports.
+sub mysql_client_flags
 {
-# Checked once, as it is needed for every statement run by the client
-if (!defined($supports_sandbox_flag_cache)) {
+# Cache client capabilities, but check permissions on every call.
+if (!defined($mysql_client_mode)) {
 	my $mysql = &quote_path($config{'mysql'});
-	my $out = &backquote_command("$mysql --help 2>&1 </dev/null");
-	$supports_sandbox_flag_cache = $out =~ /--sandbox/ ? 1 : 0;
+	my $out = &backquote_command("$mysql --help 2>&1 </dev/null", 1);
+	$mysql_client_mode = $out =~ /--sandbox/ ? "--sandbox" : "--binary-mode";
+	# MySQL permits imports from this directory even with local-infile off.
+	# When local-infile is on, the directory is ignored.
+	$mysql_client_mode .= " --load-data-local-dir="
+		if ($out =~ /--load-data-local-dir\b/);
 	}
-return $supports_sandbox_flag_cache;
+return "$mysql_client_mode --local-infile=".&local_infile_enabled(\%access);
 }
 
 # list_accessible_databases()
@@ -1355,19 +1358,14 @@ if (&is_readonly_mode()) {
 my $authstr = &make_authstr($user, $pass);
 $charset ||= $sql_charset;
 my $cs = $charset ? "--default-character-set=".quotemeta($charset) : "";
-my $sandbox = &supports_sandbox_flag();
-# Clients without sandbox support refuse shell and file commands in binary
-# mode. Both modes block source, so the SQL file is always read directly.
-my $sb = $sandbox ? "--sandbox" : "--binary-mode";
-# Neither client mode controls LOAD DATA LOCAL INFILE.
-$sb .= " --local-infile=".&local_infile_enabled(\%access);
+my $flags = &mysql_client_flags();
 # Keep an imported backup or decoded binary log out of the source log
 my $init = $disable_session_binlog ?
 	"--init-command=".&quote_path("set session sql_log_bin = 0") : "";
 $file = &fix_collation($file);
 &set_authstr_env();
 my $mysql = &quote_path($config{'mysql'});
-my $cmd = "$mysql $authstr -t ".quotemeta($db)." ".$cs." ".$sb." ".$init.
+my $cmd = "$mysql $authstr -t ".quotemeta($db)." ".$cs." ".$flags." ".$init.
 	     " <".quotemeta($file);
 if ($unixuser && $unixuser ne 'root' && $< == 0) {
 	# Restoring as a Unix user

@@ -300,16 +300,11 @@ subtest 'sandboxed SQL files use direct input' => sub {
 		$help_command = $_[0];
 		return "  --sandbox  Enable sandbox mode\n";
 		};
-	local $main::supports_sandbox_flag_cache;
-	ok(main::supports_sandbox_flag(), 'sandbox support is detected');
-	is($help_command,
-	   "'/opt/Maria DB/bin/mariadb' --help 2>&1 </dev/null",
-	   'sandbox probe quotes the client path');
+	local $main::mysql_client_mode;
 
 	local *main::is_readonly_mode = sub { return 0; };
 	local *main::make_authstr = sub { return ''; };
 	local *main::fix_collation = sub { return $_[0]; };
-	local *main::supports_sandbox_flag = sub { return 1; };
 	local *main::transname = sub {
 		die "sandbox mode must not create a source wrapper";
 		};
@@ -320,6 +315,9 @@ subtest 'sandboxed SQL files use direct input' => sub {
 		return '';
 		};
 	main::execute_sql_file('mysql', $sqlfile, undef, undef, undef, 'utf8mb4');
+	is($help_command,
+	   "'/opt/Maria DB/bin/mariadb' --help 2>&1 </dev/null",
+	   'client probe quotes the client path');
 	like($sql_command, qr/ --default-character-set=utf8mb4 /,
 	     'an import can override the configured charset');
 	my ($status, $output) = main::execute_sql_file('mysql', $sqlfile);
@@ -333,6 +331,8 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	     'SQL execution enables sandbox mode');
 	like($sql_command, qr/ --local-infile=0 /,
 	     'SQL files cannot load files from the Webmin server');
+	unlike($sql_command, qr/--load-data-local-dir/,
+	       'clients without directory support get no extra option');
 	like($sql_command,
 	     qr/ --init-command='set session sql_log_bin = 0' /,
 	     'binary-log suppression uses an initial SQL command');
@@ -364,7 +364,8 @@ subtest 'SQL files without sandbox support use binary mode' => sub {
 	local *main::is_readonly_mode = sub { return 0; };
 	local *main::make_authstr = sub { return ''; };
 	local *main::fix_collation = sub { return $_[0]; };
-	local *main::supports_sandbox_flag = sub { return 0; };
+	local $main::mysql_client_mode;
+	local *main::backquote_command = sub { return "  --load-data-local-dir=name\n"; };
 	local *main::set_authstr_env = sub { };
 	local *main::backquote_logged = sub {
 		$sql_command = $_[0];
@@ -377,6 +378,8 @@ subtest 'SQL files without sandbox support use binary mode' => sub {
 	     'the client is told to refuse shell and file commands');
 	like($sql_command, qr/ --local-infile=0 /,
 	     'SQL files cannot load files from the Webmin server');
+	like($sql_command, qr/ --load-data-local-dir= /,
+	     'SQL files cannot use a configured local import directory');
 	like($sql_command,
 	     qr/ --init-command='set session sql_log_bin = 0' /,
 	     'binary-log suppression uses an initial SQL command');
@@ -411,12 +414,19 @@ subtest 'statements run by the client cannot use client commands' => sub {
 	local *main::transname = sub { return "$tmp/statement.sql"; };
 	local *main::set_authstr_env = sub { };
 	local *main::text = sub { return $_[0]; };
-	foreach my $flag ('--sandbox', '--binary-mode') {
-		local $main::supports_sandbox_flag_cache;
+	foreach my $case (['--sandbox', 0], ['--binary-mode', 0],
+			  ['--binary-mode', 1]) {
+		my ($flag, $dir) = @$case;
+		local $main::mysql_client_mode;
+		my $probes = 0;
 		local *main::backquote_command = sub {
-			return "  $flag  Help text\n";
+			$probes++;
+			return undef if (main::is_readonly_mode() && !$_[1]);
+			return "  $flag  Help text\n".
+			       ($dir ? "  --load-data-local-dir=name\n" : "");
 			};
 		foreach my $allow (0, 1) {
+			local $main::readonly_mode_cache = !$allow;
 			local $main::access{'local_infile'} = $allow;
 			my $rv = main::execute_sql_safe('app_db', 'select 1 as n');
 			is_deeply($rv->{'data'}, [ [ 1 ] ],
@@ -426,8 +436,11 @@ subtest 'statements run by the client cannot use client commands' => sub {
 			like($line, qr/ \Q$flag\E /, "the client is run with $flag");
 			like($line, qr/ --local-infile=$allow /,
 			     "the client honors the local file permission with $flag");
+			is($line =~ / --load-data-local-dir= / ? 1 : 0, $dir,
+			   'the import directory is cleared if the client supports it');
 			close($args);
 			}
+		is($probes, 1, 'the client is checked only once');
 		}
 };
 
