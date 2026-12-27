@@ -320,6 +320,8 @@ subtest 'sandboxed SQL files use direct input' => sub {
 	   'client probe quotes the client path');
 	like($sql_command, qr/ --default-character-set=utf8mb4 /,
 	     'an import can override the configured charset');
+	like($sql_command, qr/ --database=mysql /,
+	     'the database name cannot be read as a client option');
 	my ($status, $output) = main::execute_sql_file('mysql', $sqlfile);
 	like($sql_command, qr/ --default-character-set=latin1 /,
 	     'the next import uses the configured charset');
@@ -428,7 +430,7 @@ subtest 'statements run by the client cannot use client commands' => sub {
 		foreach my $allow (0, 1) {
 			local $main::readonly_mode_cache = !$allow;
 			local $main::access{'local_infile'} = $allow;
-			my $rv = main::execute_sql_safe('app_db', 'select 1 as n');
+			my $rv = main::execute_sql_safe('--skip-sandbox', 'select 1 as n');
 			is_deeply($rv->{'data'}, [ [ 1 ] ],
 				  "a query still returns its row with $flag");
 			open(my $args, '<', "$tmp/args") or die "open($tmp/args): $!";
@@ -438,6 +440,8 @@ subtest 'statements run by the client cannot use client commands' => sub {
 			     "the client honors the local file permission with $flag");
 			is($line =~ / --load-data-local-dir= / ? 1 : 0, $dir,
 			   'the import directory is cleared if the client supports it');
+			like($line, qr/ --database=--skip-sandbox$/,
+			     'the database name cannot be read as a client option');
 			close($args);
 			}
 		is($probes, 1, 'the client is checked only once');
@@ -480,6 +484,13 @@ subtest 'Perl drivers honor the local file permission' => sub {
 			     "the $opt driver honors the local file permission");
 			}
 		}
+	{
+		local $main::config{'mysql'} = 'true';
+		local $main::mysql_client_mode = '--binary-mode';
+		undef($dsn);
+		main::execute_sql_safe('app_db;host=example.com', 'select 1 as n');
+		ok(!defined($dsn), 'a name with driver options is not given to the driver');
+	}
 
 	# The client library reads included files where the include line is.
 	# In an included directory it reads the .cnf files, hidden ones too.

@@ -77,7 +77,7 @@ elsif ($in{'format'} == 1) {
 # Execute the import command ..
 print "<pre>";
 &additional_log('exec', undef, "$config{'mysqlimport'} $authstr $delete $ignore $format $in{'db'} $file");
-$cmd = "$config{'mysqlimport'} $authstr $delete $ignore $format ".quotemeta($in{'db'})." ".quotemeta($file);
+$cmd = "$config{'mysqlimport'} $authstr $delete $ignore $format -- ".quotemeta($in{'db'})." ".quotemeta($file);
 if ($access{'buser'} && $access{'buser'} ne 'root' && $< == 0) {
 	$cmd = &command_as_user($access{'buser'}, 0, $cmd);
 	}

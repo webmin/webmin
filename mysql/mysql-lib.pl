@@ -268,7 +268,7 @@ eval {
 if ($@) {
 	# Fall back to mysqlshow command
 	local $tspec = $db =~ /_/ ? "%" : "";
-	open(DBS, "\"$config{'mysqlshow'}\" $authstr ".
+	open(DBS, "\"$config{'mysqlshow'}\" $authstr -- ".
 		  quotemeta($db)." $tspec 2>&1 |");
 	local $t = &parse_mysql_table(DBS);
 	close(DBS);
@@ -426,8 +426,8 @@ if ($gconfig{'debug_what_sql'}) {
 	&webmin_debug_log('SQL', "db=$_[0] sql=$sql".$params);
 	}
 $sql = &escape_backslashes_in_quotes($sql);
-if ($driver_handle && !$config{'nodbi'}) {
-	# Use the DBI interface
+if ($driver_handle && !$config{'nodbi'} && $_[0] !~ /;/) {
+	# Use the DBI interface, unless the name would add driver options
 	my $local_infile = &local_infile_enabled(\%access);
 	local $cstr = "database=$_[0]";
 	local $drv = $driver_info->{opt};
@@ -512,7 +512,8 @@ else {
 	close(TEMP);
 	&set_authstr_env();
 	my $flags = &mysql_client_flags();
-	open(DBS, "\"$config{'mysql'}\" $authstr -E -t $flags ".quotemeta($_[0])." <$temp 2>&1 |");
+	# A database name given on its own could be read as a client option
+	open(DBS, "\"$config{'mysql'}\" $authstr -E -t $flags --database=".quotemeta($_[0])." <$temp 2>&1 |");
 	local $t = &parse_mysql_vertical(DBS);
 	close(DBS);
 	unlink($temp);
@@ -1365,7 +1366,7 @@ my $init = $disable_session_binlog ?
 $file = &fix_collation($file);
 &set_authstr_env();
 my $mysql = &quote_path($config{'mysql'});
-my $cmd = "$mysql $authstr -t ".quotemeta($db)." ".$cs." ".$flags." ".$init.
+my $cmd = "$mysql $authstr -t --database=".quotemeta($db)." ".$cs." ".$flags." ".$init.
 	     " <".quotemeta($file);
 if ($unixuser && $unixuser ne 'root' && $< == 0) {
 	# Restoring as a Unix user
