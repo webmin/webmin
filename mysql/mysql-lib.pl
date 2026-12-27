@@ -406,7 +406,7 @@ eval {
 my $err = $@;
 umask($mask);
 close(DBICNF) if ($err && defined(fileno(DBICNF)));
-die $err if ($err);
+&error($err) if ($err);
 return $temp;
 }
 
