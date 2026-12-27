@@ -57,10 +57,10 @@ open(my $library, '<', "$source/postgresql/postgresql-lib.pl") or die $!;
 my $code = do { local $/; <$library> };
 close($library);
 for my $name (qw(backup_database make_backup_dir command_with_login
-		 host_port_flags get_backup_limits)) {
+		 host_port_flags dbname_flag get_backup_limits)) {
 	my ($sub) = $code =~ /^(sub \Q$name\E\n\{.*?^\})/ms;
-	# Older source lacks get_backup_limits; the other tests still reproduce it.
-	next if !$sub && $name eq 'get_backup_limits';
+	# Older source lacks these two; the other tests still reproduce it.
+	next if !$sub && $name =~ /^(dbname_flag|get_backup_limits)$/;
 	die "Missing $name\n" unless $sub;
 	eval "no strict; $sub";
 	die $@ if $@;

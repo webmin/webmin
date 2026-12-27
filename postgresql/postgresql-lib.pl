@@ -78,7 +78,7 @@ local $cmd = &quote_path($config{'psql'}).
 	     &host_port_flags().
 	     (!&supports_pgpass() ? " -u" : " -U ".quotemeta($postgres_login)).
 	     " -c ''".
-	     " ".quotemeta($config{'basedb'});
+	     " ".&dbname_flag($config{'basedb'});
 if ($postgres_sameunix && defined(getpwnam($postgres_login))) {
 	$cmd = "su ".quotemeta($postgres_login)." -c ".quotemeta($cmd);
 	}
@@ -413,7 +413,7 @@ else {
 		     (!&supports_pgpass() ? " -u" :
 			" -U ".quotemeta($postgres_login)).
 		     " -c ".quotemeta($sql).
-		     " -- ".quotemeta($_[0]);
+		     " -- ".&dbname_flag($_[0]);
 	if ($postgres_sameunix && defined(getpwnam($postgres_login))) {
 		$cmd = &command_as_user($postgres_login, 0, $cmd);
 		}
@@ -971,7 +971,7 @@ local $cmd = &quote_path($config{'psql'}).
 	     " -f ".&quote_path($file).
 	     &host_port_flags().
 	     (&supports_pgpass() ? " -U ".quotemeta($user) : " -u").
-	     " -- ".quotemeta($db);
+	     " -- ".&dbname_flag($db);
 if ($postgres_sameunix && defined(getpwnam($postgres_login))) {
 	$cmd = &command_as_user($postgres_login, 0, $cmd);
 	}
@@ -1335,7 +1335,7 @@ my $dump = &quote_path($config{'dump_cmd'}).
 	      &supports_pgpass() ? " -U ".quotemeta($postgres_login) : " -u").
 	     ($format eq 'p' ? "" : " -b").
 	     $tablesarg.
-	     " -F".quotemeta($format)." -- ".quotemeta($db);
+	     " -F".quotemeta($format)." -- ".&dbname_flag($db);
 my $cmd = "$dump | $writer";
 my $sameunix = $postgres_sameunix && defined(getpwnam($postgres_login));
 if ($user) {
@@ -1373,7 +1373,7 @@ my $cmd = &quote_path($config{'rstr_cmd'}).
 	     ($only ? " -a" : "").
 	     ($clean ? " -c" : "").
 	     $tablesarg.
-	     " -d ".quotemeta($db)." ".&quote_path($path);
+	     " -d ".&dbname_flag($db)." ".&quote_path($path);
 if ($postgres_sameunix && defined(getpwnam($login))) {
 	$cmd = &command_as_user($login, 0, $cmd);
 	}
@@ -1443,25 +1443,26 @@ else {
 return $cmd;
 }
 
+# dbname_flag(name)
+# Quote the name as a libpq value so names containing = or a URI stay literal.
+# The SSL mode must share the same connection string.
+sub dbname_flag
+{
+my ($db) = @_;
+$db =~ s/(['\\])/\\$1/g;
+my $sslmode = $config{'sslmode'};
+$sslmode =~ s/_/-/g;
+return quotemeta("dbname='$db'".($sslmode ? " sslmode=$sslmode" : ""));
+}
+
 # host_port_flags()
-# Returns flags to set the correct host and post for postgreSQL CLI commands
+# Returns the host and port flags for PostgreSQL clients.
 sub host_port_flags
 {
-local $sslmode = $config{'sslmode'};
-$sslmode =~ s/_/-/g;
-if ($sslmode) {
-	my @rv;
-	push(@rv, "host=".$config{'host'}) if ($config{'host'});
-	push(@rv, "port=".$config{'port'}) if ($config{'port'});
-	push(@rv, "sslmode=".$sslmode) if ($sslmode);
-	return @rv ? " ".quotemeta(join(" ", @rv)) : "";
-	}
-else {
-	my $rv = "";
-	$rv .= " -h ".quotemeta($config{'host'}) if ($config{'host'});
-	$rv .= " -p ".quotemeta($config{'port'}) if ($config{'port'});
-	return $rv;
-	}
+my $rv = "";
+$rv .= " -h ".quotemeta($config{'host'}) if ($config{'host'});
+$rv .= " -p ".quotemeta($config{'port'}) if ($config{'port'});
+return $rv;
 }
 
 # extract_grants(field)
