@@ -7,27 +7,28 @@ no warnings 'redefine';
 no warnings 'uninitialized';
 require './bsdfdisk-lib.pl';
 our ( %in, %text, $module_name );
-&ReadParse();
+read_disk_inputs();
 &error_setup( $text{'newfs_zfs_err'} );
+begin_disk_write('datasets');
 
 # Validate input parameters to prevent command injection
-$in{'device'} =~ /^[a-zA-Z0-9_\/.-]+$/ or &error("Invalid device name");
-$in{'device'} !~ /\.\./                or &error("Invalid device name");
-$in{'slice'}  =~ /^\d+$/               or &error("Invalid slice number");
-$in{'part'}   =~ /^[a-z]$/ or &error("Invalid partition letter") if $in{'part'};
+$in{'device'} =~ /^[a-zA-Z0-9_\/.-]+$/ or disk_error($text{disk_edevice});
+$in{'device'} !~ /\.\./                or disk_error($text{disk_edevice});
+$in{'slice'}  =~ /^\d+$/               or disk_error($text{slice_egone});
+$in{'part'}   =~ /^[a-z]$/ or disk_error($text{part_egone}) if $in{'part'};
 
-&has_command('zfs') or &error( $text{'newfs_zfs_nozfs'} );
+&has_command('zfs') or disk_error( $text{'newfs_zfs_nozfs'} );
 
 # Get the disk and slice
 my @disks = &list_disks_partitions();
 my ($disk) = grep { $_->{'device'} eq $in{'device'} } @disks;
-$disk || &error( $text{'disk_egone'} );
+$disk || disk_error( $text{'disk_egone'} );
 my ($slice) = grep { $_->{'number'} eq $in{'slice'} } @{ $disk->{'slices'} };
-$slice || &error( $text{'slice_egone'} );
+$slice || disk_error( $text{'slice_egone'} );
 my ( $object, $part );
 if ( $in{'part'} ne '' ) {
     ($part) = grep { $_->{'letter'} eq $in{'part'} } @{ $slice->{'parts'} };
-    $part || &error( $text{'part_egone'} );
+    $part || disk_error( $text{'part_egone'} );
     $object = $part;
 }
 else {
@@ -36,13 +37,15 @@ else {
 
 # Determine ZFS pool for this device
 my $zdev = get_zfs_device_info($object);
-$zdev || &error( $text{'newfs_zfs_notinpool'} );
+$zdev || disk_error( $text{'newfs_zfs_notinpool'} );
 my $parent = $zdev->{'pool'};
+verify_create_pool($parent,\%in);
 
 # Validate dataset name
 my $name = $in{'zfs'};
 $name =~ s/^\s+|\s+$//g if defined $name;
-$name && $name =~ /^[a-zA-Z0-9_\-.:]+$/ or &error( $text{'newfs_zfs_badname'} );
+valid_dataset_leaf($parent,$name) or disk_error($text{newfs_zfs_badname});
+($in{add_inherit} // '0') =~ /\A[01]\z/ or disk_error($text{disk_bad_input});
 my $dataset = $parent . "/" . $name;
 
 # Allowed property values
@@ -69,53 +72,37 @@ my @opts;
 foreach my $p (@props) {
     next if ( !defined $in{$p} || $in{$p} eq '' || $in{$p} eq 'default' );
     $allowed{$p} && $allowed{$p}->{ $in{$p} }
-      or &error( &text( 'newfs_zfs_badopt', $p ) );
+      or disk_error( &text( 'newfs_zfs_badopt', $p ) );
     push( @opts, "-o $p=" . &quote_path( $in{$p} ) );
 }
 if ( defined $in{'mountpoint'} && $in{'mountpoint'} ne '' ) {
-    push( @opts, "-o mountpoint=" . &quote_path( $in{'mountpoint'} ) );
+    my $mp = $in{mountpoint};
+    # A local path must name a directory below / without traversal segments.
+    $mp =~ m{\A(?:none|legacy|/(?!/)[^/]+(?:/[^/]+)*)\z}
+        && $mp !~ m{/(?:\.|\.\.)(?:/|\z)} && length($mp) < 1024
+        or disk_error($text{newfs_zfs_badmount});
+    push @opts, '-o mountpoint=' . quote_path($mp);
 }
 
-&ui_print_unbuffered_header( $object->{'desc'}, $text{'newfs_zfs_title'}, "" );
-
-print &text( 'newfs_zfs_creating', "<tt>" . &html_escape($dataset) . "</tt>" ),
-  "<br>\n";
-print "<pre>\n";
+my $url = zfs_form_url($disk, $slice, $part, 'zfs');
 my $cmd = "zfs create " . join( " ", @opts ) . " " . &quote_path($dataset);
 &additional_log( 'exec', undef, $cmd );
-my $fh;
-&open_execute_command( $fh, $cmd, 2 );
-if ($fh) {
-    while (<$fh>) { print &html_escape($_); }
-    close($fh);
-}
-print "</pre>";
-if ($?) {
-    print $text{'newfs_zfs_failed'}, "<p>\n";
-}
-else {
-    # Optional ACL inherit flags
-    if ( $in{'add_inherit'} ) {
-        my $cmd2 = acl_inherit_flags_cmd($dataset);
-        if ($cmd2) { system($cmd2); }
-    }
-    print $text{'newfs_zfs_done'}, "<p>\n";
+my $err = disk_write_command($cmd);
+my $message = $text{'newfs_zfs_err'};
+my $skipped;
+unless (defined $err) {
     &webmin_log( "zfs-create", "dataset", $dataset, { parent => $parent } );
+    if ( $in{'add_inherit'} ) {
+        $err = apply_acl_inheritance($dataset, \$skipped);
+        $message = $text{'newfs_zfs_acl_failed'};
+    }
 }
-
-if ( $in{'part'} ne '' ) {
-    my $url_device = &urlize( $in{'device'} );
-    my $url_slice  = &urlize( $in{'slice'} );
-    my $url_part   = &urlize( $in{'part'} );
-    &ui_print_footer(
-        "edit_part.cgi?device=$url_device&slice=$url_slice&part=$url_part",
-        $text{'part_return'}
-    );
+end_disk_write();
+if ($skipped) {
+    ui_print_header(undef, $text{newfs_zfs_title}, '', "intro");
+    print ui_alert_box(html_escape(text('newfs_zfs_acl_skipped', $dataset)), 'info');
+    ui_print_footer($url, $text{pool_datasets});
 }
 else {
-    my $url_device = &urlize( $in{'device'} );
-    my $url_slice  = &urlize( $in{'slice'} );
-    &ui_print_footer(
-        "edit_slice.cgi?device=$url_device&slice=$url_slice",
-        $text{'slice_return'} );
+    zfs_create_result($url, $text{'newfs_zfs_title'}, $message, $err);
 }

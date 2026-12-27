@@ -5,7 +5,9 @@ use warnings;
 # Load required libraries
 require "./bsdfdisk-lib.pl";
 our ( %in, %text, $module_name );
-ReadParse();
+read_disk_inputs();
+our $bsdfdisk_reads;
+local $bsdfdisk_reads = {};
 
 # Cache input parameters to avoid repeated hash lookups
 my $device      = $in{'device'};
@@ -17,10 +19,10 @@ my $url_part    = &urlize($part_letter);
 
 # Get the disk and slice using first() to stop at the first matching element
 my @disks = list_disks_partitions();
-$in{'device'} =~ /^[a-zA-Z0-9_\/.-]+$/ or error( $text{'disk_edevice'} );
-$in{'device'} !~ /\.\./                or error( $text{'disk_edevice'} );
-$in{'slice'}  =~ /^\d+$/               or error( $text{'slice_egone'} );
-$in{'part'}   =~ /^[a-z]$/             or error( $text{'part_egone'} );
+$in{'device'} =~ /^[a-zA-Z0-9_\/.-]+$/ or disk_error( $text{'disk_edevice'} );
+$in{'device'} !~ /\.\./                or disk_error( $text{'disk_edevice'} );
+$in{'slice'}  =~ /^\d+$/               or disk_error( $text{'slice_egone'} );
+$in{'part'}   =~ /^[a-z]$/             or disk_error( $text{'part_egone'} );
 my $disk;
 foreach my $d (@disks) {
     if ( $d->{'device'} eq $device ) {
@@ -28,7 +30,7 @@ foreach my $d (@disks) {
         last;
     }
 }
-$disk or error( $text{'disk_egone'} );
+$disk or disk_error( $text{'disk_egone'} );
 my $slice;
 foreach my $s ( @{ $disk->{'slices'} } ) {
     if ( $s->{'number'} eq $slice_num ) {
@@ -36,16 +38,16 @@ foreach my $s ( @{ $disk->{'slices'} } ) {
         last;
     }
 }
-$slice or error( $text{'slice_egone'} );
+$slice or disk_error( $text{'slice_egone'} );
 my $part;
 foreach my $p ( @{ $slice->{'parts'} } ) {
     if ( $p->{'letter'} eq $part_letter ) { $part = $p; last; }
 }
-$part or error( $text{'part_egone'} );
-ui_print_header( $part->{'desc'}, $text{'part_title'}, "" );
+$part or disk_error( $text{'part_egone'} );
+ui_print_header( html_escape($part->{'desc'}), $text{'part_title'}, "", "intro");
 
 # Check if this is a boot partition
-my $is_boot = is_boot_partition($part);
+my $is_boot = is_boot_partition($part, $disk->{'mounts'});
 if ($is_boot) {
     print ui_alert_box( $text{'part_bootdesc'}, 'info' );
 }
@@ -56,8 +58,9 @@ my @st       = fdisk::device_status( $part->{'device'} );
 
 # calculate $use from either ZFS info or from a status link
 my $device_path = $part->{'device'};
-my $use         = $zfs_info->{$device_path} || fdisk::device_status_link(@st);
-my $canedit     = ( !@st && !$zfs_info->{$device_path} && !$is_boot );
+my $use         = $zfs_info->{$device_path} ? html_escape($zfs_info->{$device_path}) : disk_status_link(@st);
+my $canedit     = ( disk_access('partitions') && !@st && !$zfs_info->{$device_path} && !$is_boot
+  && !$part->{'used'} && !$disk->{'corrupt'} && !$slice->{'corrupt'} );
 
 # Prepare hidden fields once
 my $hiddens =
@@ -70,18 +73,19 @@ if ($canedit) {
 print ui_table_start( $text{'part_header'}, undef, 2 );
 print ui_table_row( $text{'part_device'},
     "<tt>" . html_escape( $part->{'device'} ) . "</tt>" );
-my $part_bytes = bytes_from_blocks( $part->{'device'}, $part->{'blocks'} );
+my $part_bytes = $part->{'size'};
 print ui_table_row( $text{'part_size'},
     $part_bytes ? safe_nice_size($part_bytes) : '-' );
 print ui_table_row( $text{'part_start'}, $part->{'startblock'} );
 print ui_table_row( $text{'part_end'},
     $part->{'startblock'} + $part->{'blocks'} - 1 );
-my $disk_geom = get_detailed_disk_info( $disk->{'device'} );
+print adjacent_space_rows( $disk, $slice, $part );
+my $disk_geom = $disk->{'geom'} || get_detailed_disk_info( $disk->{'device'} );
 my $stripesize =
   ( $disk_geom && $disk_geom->{'stripesize'} )
   ? $disk_geom->{'stripesize'}
   : '-';
-print ui_table_row( $text{'disk_stripesize'}, $stripesize );
+print ui_table_row( $text{'disk_stripesize'}, html_escape($stripesize) );
 
 if ($canedit) {
 
@@ -95,7 +99,7 @@ if ($canedit) {
     );
 }
 else {
-    print ui_table_row( $text{'part_type'}, get_format_type($part) );
+    print ui_table_row( $text{'part_type'}, html_escape(get_format_type($part)) );
 }
 my $use_text = (
     ( !@st && !$zfs_info->{ $part->{'device'} } ) ? $text{'part_nouse'}
@@ -108,7 +112,8 @@ my $use_text = (
 print ui_table_row( $text{'part_use'}, $use_text );
 
 # Add a row for the partition role
-print ui_table_row( $text{'part_role'}, get_partition_role($part) );
+print ui_table_row( $text{'part_role'},
+    get_partition_role($part, $zfs_info, $disk->{'mounts'}) );
 print ui_table_end();
 if ($canedit) {
     print ui_form_end( [ [ undef, $text{'save'} ] ] );
@@ -116,7 +121,6 @@ if ($canedit) {
 
 # Existing partitions on this slice
 if ( @{ $slice->{'parts'} || [] } ) {
-    my $zfs = get_all_zfs_info();
     print ui_hr();
     print ui_columns_start(
         [
@@ -132,11 +136,11 @@ if ( @{ $slice->{'parts'} || [] } ) {
         my $ptype = get_type_description( $p->{'type'} ) || $p->{'type'};
         my @stp   = fdisk::device_status( $p->{'device'} );
         my $usep =
-             $zfs->{ $p->{'device'} }
-          || fdisk::device_status_link(@stp)
+             $zfs_info->{ $p->{'device'} }
+          || $stp[0]
           || $text{'part_nouse'};
-        my $rolep = get_partition_role($p);
-        my $pb2   = bytes_from_blocks( $p->{'device'}, $p->{'blocks'} );
+        my $rolep = get_partition_role($p, $zfs_info, $disk->{'mounts'});
+        my $pb2   = $p->{'size'};
         print ui_columns_row(
             [
                 uc( $p->{'letter'} ),
@@ -144,7 +148,7 @@ if ( @{ $slice->{'parts'} || [] } ) {
                 $p->{'startblock'},
                 $p->{'startblock'} + $p->{'blocks'} - 1,
                 ( $pb2 ? safe_nice_size($pb2) : '-' ),
-                $usep,
+                html_escape($usep),
                 &html_escape($rolep)
             ]
         );
@@ -152,16 +156,20 @@ if ( @{ $slice->{'parts'} || [] } ) {
     print ui_columns_end();
 }
 
+my $mount_return = "edit_part.cgi?device=$url_device&slice=$url_slice&part=$url_part";
+my $managed = !$zfs_info->{$device_path} && show_ufs_management(
+    $disk, $slice, $part, $canedit, $hiddens, \@st, $mount_return);
+
 # Show newfs and mount buttons if editing is allowed
 if ($canedit) {
     print ui_hr();
-    print ui_buttons_start();
-    my $mount_return =
-      "edit_part.cgi?device=$url_device&slice=$url_slice&part=$url_part";
-    show_filesystem_buttons( $hiddens, \@st, $part, $mount_return );
-    print ui_buttons_row( "delete_part.cgi", $text{'part_delete'},
-        $text{'part_deletedesc'}, $hiddens );
-    print ui_buttons_end();
+    if ( growth_target($disk, $slice, $part) && (filesystem_signature($part->{device}) // '') eq 'ufs' ) {
+        print disk_action( 'resize.cgi', $text{'grow_title'},
+            $text{'grow_desc'}, $hiddens );
+    }
+    show_filesystem_buttons( $hiddens, \@st, $part, $mount_return, $disk, $managed );
+    print danger_controls(disk_action( "delete_part.cgi", $text{'part_delete'},
+        $text{'part_deletedesc'}, $hiddens ));
 }
 else {
     print $is_boot
@@ -172,10 +180,8 @@ else {
 # SMART button (physical device)
 if ( &has_command("smartctl") ) {
     print ui_hr();
-    print ui_buttons_start();
-    print ui_buttons_row( "smart.cgi", $text{'disk_smart'},
+    print disk_action( "smart.cgi", $text{'disk_smart'},
         $text{'disk_smartdesc'}, ui_hidden( "device", $disk->{'device'} ) );
-    print ui_buttons_end();
 }
 ui_print_footer( "edit_slice.cgi?device=$url_device&slice=$url_slice",
     $text{'slice_return'} );
