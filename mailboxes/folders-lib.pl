@@ -3067,7 +3067,7 @@ my $newhtml;
 my $masked_img;
 while($html =~ /^([\000-\377]*?)(<\s*img[^>]*src=('[^']*'|"[^"]*"|[^\s>]+)[^>]*>)([\000-\377]*)/i) {
 	my ($before, $allimg, $img, $after) = ($1, $2, $3, $4);
-	$img =~ s/^'(.*)'$/$1/ || $img =~ s/^"(.*)"$/$1/;
+	$img =~ s/^'(.*)'$/$1/s || $img =~ s/^"(.*)"$/$1/s;
 	my $embedded = $img =~ /^data:/i;
 	push(@$urls, $img) if ($urls && !$embedded);
 	if ($dis == 3) {

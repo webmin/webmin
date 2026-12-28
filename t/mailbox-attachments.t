@@ -86,8 +86,11 @@ subtest 'Save preserves original bytes and filename' => sub {
 
 subtest 'image settings still apply after an embedded image' => sub {
 	my $gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+	my $wrapped = $gif;
+	$wrapped =~ s/(base64,.{16})/$1\r\n/;
 	my $url = 'https://example.org/photo.png';
-	for my $logo (qq{<img src="$gif">}, "<img src=$gif>") {
+	for my $logo (qq{<img src="$gif">}, "<img src=$gif>",
+		      qq{<img src="$wrapped">}, "<img src='$wrapped'>") {
 		my $html = $logo.qq{<img src="$url">};
 		my @urls;
 		is(disable_html_images($html, 0), $html, 'both images keep their original sources');
