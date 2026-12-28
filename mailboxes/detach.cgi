@@ -3,6 +3,7 @@
 # View one attachment from a message
 
 use Socket;
+$trust_unknown_referers = 2;	# Inline images may load without a Referer header.
 require './mailboxes-lib.pl';
 &ReadParse();
 &can_user($in{'user'}) || &error($text{'mail_ecannot'});

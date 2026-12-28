@@ -3129,6 +3129,42 @@ if ($masked_img) {
 return $newhtml;
 }
 
+# mail_frame_html(html, webprefix, [image-mode])
+# Return escaped HTML for srcdoc with the image and referrer policies
+# ahead of the message content.
+sub mail_frame_html
+{
+my ($html, $webprefix, $mode) = @_;
+$mode //= 1;
+# Match theme styles and fonts by path. A proxy can hide the public
+# hostname, and CSP cannot list IPv6 addresses.
+my $theme = "http://*:*$webprefix/unauthenticated/";
+# Allow inline images from the request host and trusted referrers.
+my @hosts = ($ENV{'HTTP_HOST'}, map { "$_:*" } split(/\s+/, $gconfig{'referers'}));
+# A proxy may omit the port from the Host header, so allow the server
+# port as well as the default port.
+push(@hosts, "$ENV{'HTTP_HOST'}:$ENV{'SERVER_PORT'}")
+	if ($ENV{'SERVER_PORT'} && $ENV{'HTTP_HOST'} !~ /:/);
+# Allow any host on the attachment path if referrer checks are off
+# or CSP cannot list one of the hosts.
+@hosts = ("*:*") if ($gconfig{'referer'} || grep { !/^[\w.-]+(:\d+|:\*)?$/ } @hosts);
+my $detach = "$webprefix/$module_name/detach.cgi";
+my $images = $mode == 0 ? "*" : join(" ", map { "http://$_$detach https://$_$detach" } @hosts);
+$images = $mode == 2 ? "'none'" : "data: blob: $images";
+# Disable attributes that can restore the referrer or embed another document.
+# Firefox can preload images from srcset before it applies the image policy.
+# Encoding the first letter disables the attribute but preserves visible text.
+my $attrs = "referrerpolicy|srcdoc";
+$attrs .= "|(?:image)?srcset" if ($mode);
+$html =~ s{(?<=[\s/"'])($attrs)(?=\s*=)}{"&#".ord($1).";".substr($1, 1)}gie;
+# Disable meta tags so the message cannot use them to change the
+# referrer policy or refresh the frame.
+$html =~ s/<meta\b/<link/gi;
+return &html_escape("<meta name=referrer content=no-referrer>".
+	"<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; ".
+	"style-src 'unsafe-inline' $theme; font-src $theme; img-src $images\">".&trim($html));
+}
+
 # iframe_body(body)
 # Returns email message in an iframe HTML element
 sub iframe_body
@@ -3164,13 +3200,7 @@ if ($body =~ /<\/body>/) {
 # Email iframe stuff
 my $webprefix = &get_webprefix();
 my $image_mode = int($in{'images'} // $userconfig{'view_images'} // $config{'view_images'});
-# Match any host, as the browser's host is unknown behind a proxy and IPv6 can't be named
-my $theme = "http://*:*$webprefix/unauthenticated/";
-my $images = $image_mode ? "http://*:*$webprefix/$module_name/detach.cgi" : "*";
-# Firefox can preload srcset before it applies the policy
-$body =~ s{(?<=[\s/"'])(?:image)?srcset(?=\s*=)}{data-nosrcset}gi if ($image_mode);
-$body = &html_escape("<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; ".
-	"style-src 'unsafe-inline' $theme; font-src $theme; img-src data: blob: $images\">".&trim($body));
+$body = &mail_frame_html($body, $webprefix, $image_mode);
 my $iframe_body = <<EOF;
 <div id="mail-iframe-spinner"></div>
 <style>
@@ -3295,7 +3325,9 @@ if ($quote =~ /<\/body>/) {
 	else {
 		$quote .= $iframe_styles;
 		}
-$quote = &trim(&quote_escape($quote, '"'));
+my $webprefix = &get_webprefix();
+$quote = &mail_frame_html("<div contenteditable='true' id='webmin-iframe-quote' ".
+			  "class='iframe_quote'>".&trim($quote)."</div>", $webprefix);
 # Email iframe stuff
 my $iframe_body = <<EOF;
 <style>
@@ -3413,7 +3445,7 @@ my $iframe_body = <<EOF;
   class="quote-mail-iframe"
   onload="quote_mail_iframe_onload(this)" 
   sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-  src="about:blank" srcdoc="<div contenteditable='true' id='webmin-iframe-quote' class='iframe_quote'>$quote</div>">
+  src="about:blank" srcdoc="$quote">
 </iframe>
 EOF
 $iframe_body = &ui_details({
