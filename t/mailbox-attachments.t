@@ -84,6 +84,22 @@ subtest 'Save preserves original bytes and filename' => sub {
 		}
 	};
 
+subtest 'image settings still apply after an embedded image' => sub {
+	my $gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+	my $url = 'https://example.org/photo.png';
+	for my $logo (qq{<img src="$gif">}, "<img src=$gif>") {
+		my $html = $logo.qq{<img src="$url">};
+		my @urls;
+		is(disable_html_images($html, 0), $html, 'both images keep their original sources');
+		like(disable_html_images($html, 1, \@urls), qr/\Q$logo\E<img data-nosrc="\Q$url\E">/,
+		     'only the external image is blocked');
+		is_deeply(\@urls, [ $url ], 'the URL list includes only the external image');
+		is(disable_html_images($html, 2), '', 'all images are removed');
+		like(disable_html_images($html, 3), qr/\Q$logo\E<img data-presrc="\Q$url\E">/,
+		     'only the external image is marked for server download');
+		}
+	};
+
 subtest 'HTML print output respects the selected image mode' => sub {
 	require "$FindBin::Bin/../ui-lib.pl";
 	our ($module_name, %in);

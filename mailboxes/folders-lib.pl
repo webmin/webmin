@@ -3056,23 +3056,23 @@ else {
 	}
 }
 
-# disable_html_images(html, disable?, &urls)
-# Turn off some or all images in HTML email. Mode 0=Do nothing, 1=Offsite only,
-# 2=All images. Returns the URL of images found in &urls
+# disable_html_images(html, mode, [&urls])
+# Leave images unchanged (0), block external images (1), remove all
+# images (2), or mark external images for server download (3).
+# The optional URL list excludes images embedded as data URLs.
 sub disable_html_images
 {
 my ($html, $dis, $urls) = @_;
 my $newhtml;
 my $masked_img;
-while($html =~ /^([\000-\377]*?)(<\s*img[^>]*src=('[^']*'|"[^"]*"|\S+)[^>]*>)([\000-\377]*)/i &&
-	# Inline images must be safe to skip
-	$3 !~ /^['"]*data:.*?\/.*?base64,/) {
+while($html =~ /^([\000-\377]*?)(<\s*img[^>]*src=('[^']*'|"[^"]*"|[^\s>]+)[^>]*>)([\000-\377]*)/i) {
 	my ($before, $allimg, $img, $after) = ($1, $2, $3, $4);
 	$img =~ s/^'(.*)'$/$1/ || $img =~ s/^"(.*)"$/$1/;
-	push(@$urls, $img) if ($urls);
+	my $embedded = $img =~ /^data:/i;
+	push(@$urls, $img) if ($urls && !$embedded);
 	if ($dis == 3) {
 		# Let server load it in async mode
-		if ($img !~ /^cid:/) {
+		if (!$embedded && $img !~ /^cid:/) {
 			my $imgcont = $allimg;
 			$imgcont =~ s/src=/data-presrc=/g;
 			$newhtml .= $before.$imgcont;
