@@ -4234,30 +4234,41 @@ if ($showto && defined(&open_dsn_hash)) {
 return @rv;
 }
 
-# show_mail_printable(&mail, body, textbody, htmlbody)
+# show_mail_printable(&mail, body, textbody, htmlbody, [image-mode], [attachment-url])
 # Output HTML for printing a message
 sub show_mail_printable
 {
 local ($mail, $body, $textbody, $htmlbody) = @_;
+my ($mode, $detach) = @_[4, 5];
 
-# Display the headers
-print &ui_table_start($text{'view_headers'}, "width=100%", 2);
-print &ui_table_row($text{'mail_from'},
+# The browser prints the HTML frame on its own, so include the headers in it.
+my $headers = &ui_table_start($text{'view_headers'}, "width=100%", 2);
+$headers .= &ui_table_row($text{'mail_from'},
 	&convert_header_for_display($mail->{'header'}->{'from'}));
-print &ui_table_row($text{'mail_to'},
+$headers .= &ui_table_row($text{'mail_to'},
 	&convert_header_for_display($mail->{'header'}->{'to'}));
 if ($mail->{'header'}->{'cc'}) {
-	print &ui_table_row($text{'mail_cc'},
+	$headers .= &ui_table_row($text{'mail_cc'},
 		&convert_header_for_display($mail->{'header'}->{'cc'}));
 	}
-print &ui_table_row($text{'mail_date'},
+$headers .= &ui_table_row($text{'mail_date'},
 	&convert_header_for_display($mail->{'header'}->{'date'}));
-print &ui_table_row($text{'mail_subject'},
+$headers .= &ui_table_row($text{'mail_subject'},
 	&convert_header_for_display(
 		$mail->{'header'}->{'subject'}));
-print &ui_table_end(),"<br>\n";
+$headers .= &ui_table_end()."<br>\n";
 
-# Just display the mail body for printing
+if ($body && $body eq $htmlbody) {
+	$mode //= 1;
+	my $html = &safe_html($body->{'data'});
+	$html = &disable_html_images($html, $mode) if ($mode);
+	$html = &fix_cids($html, $mail->{'attach'}, $detach) if ($detach);
+	my $doc = &mail_frame_html($headers.$html, &get_webprefix(), $mode);
+	print "<iframe id='mail-print' class='mode-$mode' style='width:100%;border:0' ".
+	      "sandbox='allow-same-origin allow-modals' srcdoc=\"$doc\"></iframe>";
+	return;
+	}
+print $headers;
 print &ui_table_start(undef, "width=100%", 2);
 if ($body eq $textbody) {
 	my $plain;
@@ -4267,10 +4278,6 @@ if ($body eq $textbody) {
 		$plain .= &eucconv_and_escape($l)."\n";
 		}
 	print &ui_table_row(undef, "<pre>$plain</pre>", 2);
-	}
-elsif ($body eq $htmlbody) {
-	print &ui_table_row(undef,
-		&safe_html($body->{'data'}), 2);
 	}
 print &ui_table_end();
 }
