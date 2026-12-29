@@ -3056,23 +3056,23 @@ else {
 	}
 }
 
-# disable_html_images(html, disable?, &urls)
-# Turn off some or all images in HTML email. Mode 0=Do nothing, 1=Offsite only,
-# 2=All images. Returns the URL of images found in &urls
+# disable_html_images(html, mode, [&urls])
+# Leave images unchanged (0), block external images (1), remove all
+# images (2), or mark external images for server download (3).
+# The optional URL list excludes images embedded as data URLs.
 sub disable_html_images
 {
 my ($html, $dis, $urls) = @_;
 my $newhtml;
 my $masked_img;
-while($html =~ /^([\000-\377]*?)(<\s*img[^>]*src=('[^']*'|"[^"]*"|\S+)[^>]*>)([\000-\377]*)/i &&
-	# Inline images must be safe to skip
-	$3 !~ /^['"]*data:.*?\/.*?base64,/) {
+while($html =~ /^([\000-\377]*?)(<\s*img[^>]*src=('[^']*'|"[^"]*"|[^\s>]+)[^>]*>)([\000-\377]*)/i) {
 	my ($before, $allimg, $img, $after) = ($1, $2, $3, $4);
-	$img =~ s/^'(.*)'$/$1/ || $img =~ s/^"(.*)"$/$1/;
-	push(@$urls, $img) if ($urls);
+	$img =~ s/^'(.*)'$/$1/s || $img =~ s/^"(.*)"$/$1/s;
+	my $embedded = $img =~ /^data:/i;
+	push(@$urls, $img) if ($urls && !$embedded);
 	if ($dis == 3) {
 		# Let server load it in async mode
-		if ($img !~ /^cid:/) {
+		if (!$embedded && $img !~ /^cid:/) {
 			my $imgcont = $allimg;
 			$imgcont =~ s/src=/data-presrc=/g;
 			$newhtml .= $before.$imgcont;
@@ -3129,6 +3129,42 @@ if ($masked_img) {
 return $newhtml;
 }
 
+# mail_frame_html(html, webprefix, [image-mode])
+# Return escaped HTML for srcdoc with the image and referrer policies
+# ahead of the message content.
+sub mail_frame_html
+{
+my ($html, $webprefix, $mode) = @_;
+$mode //= 1;
+# Match theme styles and fonts by path. A proxy can hide the public
+# hostname, and CSP cannot list IPv6 addresses.
+my $theme = "http://*:*$webprefix/unauthenticated/";
+# Allow inline images from the request host and trusted referrers.
+my @hosts = ($ENV{'HTTP_HOST'}, map { "$_:*" } split(/\s+/, $gconfig{'referers'}));
+# A proxy may omit the port from the Host header, so allow the server
+# port as well as the default port.
+push(@hosts, "$ENV{'HTTP_HOST'}:$ENV{'SERVER_PORT'}")
+	if ($ENV{'SERVER_PORT'} && $ENV{'HTTP_HOST'} !~ /:/);
+# Allow any host on the attachment path if referrer checks are off
+# or CSP cannot list one of the hosts.
+@hosts = ("*:*") if ($gconfig{'referer'} || grep { !/^[\w.-]+(:\d+|:\*)?$/ } @hosts);
+my $detach = "$webprefix/$module_name/detach.cgi";
+my $images = $mode == 0 ? "*" : join(" ", map { "http://$_$detach https://$_$detach" } @hosts);
+$images = $mode == 2 ? "'none'" : "data: blob: $images";
+# Disable attributes that can restore the referrer or embed another document.
+# Firefox can preload images from srcset before it applies the image policy.
+# Encoding the first letter disables the attribute but preserves visible text.
+my $attrs = "referrerpolicy|srcdoc";
+$attrs .= "|(?:image)?srcset" if ($mode);
+$html =~ s{(?<=[\s/"'])($attrs)(?=\s*=)}{"&#".ord($1).";".substr($1, 1)}gie;
+# Disable meta tags so the message cannot use them to change the
+# referrer policy or refresh the frame.
+$html =~ s/<meta\b/<link/gi;
+return &html_escape("<meta name=referrer content=no-referrer>".
+	"<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; ".
+	"style-src 'unsafe-inline' $theme; font-src $theme; img-src $images\">".&trim($html));
+}
+
 # iframe_body(body)
 # Returns email message in an iframe HTML element
 sub iframe_body
@@ -3164,13 +3200,7 @@ if ($body =~ /<\/body>/) {
 # Email iframe stuff
 my $webprefix = &get_webprefix();
 my $image_mode = int($in{'images'} // $userconfig{'view_images'} // $config{'view_images'});
-# Match any host, as the browser's host is unknown behind a proxy and IPv6 can't be named
-my $theme = "http://*:*$webprefix/unauthenticated/";
-my $images = $image_mode ? "http://*:*$webprefix/$module_name/detach.cgi" : "*";
-# Firefox can preload srcset before it applies the policy
-$body =~ s{(?<=[\s/"'])(?:image)?srcset(?=\s*=)}{data-nosrcset}gi if ($image_mode);
-$body = &html_escape("<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; ".
-	"style-src 'unsafe-inline' $theme; font-src $theme; img-src data: blob: $images\">".&trim($body));
+$body = &mail_frame_html($body, $webprefix, $image_mode);
 my $iframe_body = <<EOF;
 <div id="mail-iframe-spinner"></div>
 <style>
@@ -3295,7 +3325,9 @@ if ($quote =~ /<\/body>/) {
 	else {
 		$quote .= $iframe_styles;
 		}
-$quote = &trim(&quote_escape($quote, '"'));
+my $webprefix = &get_webprefix();
+$quote = &mail_frame_html("<div contenteditable='true' id='webmin-iframe-quote' ".
+			  "class='iframe_quote'>".&trim($quote)."</div>", $webprefix);
 # Email iframe stuff
 my $iframe_body = <<EOF;
 <style>
@@ -3413,7 +3445,7 @@ my $iframe_body = <<EOF;
   class="quote-mail-iframe"
   onload="quote_mail_iframe_onload(this)" 
   sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-  src="about:blank" srcdoc="<div contenteditable='true' id='webmin-iframe-quote' class='iframe_quote'>$quote</div>">
+  src="about:blank" srcdoc="$quote">
 </iframe>
 EOF
 $iframe_body = &ui_details({
@@ -4202,30 +4234,41 @@ if ($showto && defined(&open_dsn_hash)) {
 return @rv;
 }
 
-# show_mail_printable(&mail, body, textbody, htmlbody)
+# show_mail_printable(&mail, body, textbody, htmlbody, [image-mode], [attachment-url])
 # Output HTML for printing a message
 sub show_mail_printable
 {
 local ($mail, $body, $textbody, $htmlbody) = @_;
+my ($mode, $detach) = @_[4, 5];
 
-# Display the headers
-print &ui_table_start($text{'view_headers'}, "width=100%", 2);
-print &ui_table_row($text{'mail_from'},
+# The browser prints the HTML frame on its own, so include the headers in it.
+my $headers = &ui_table_start($text{'view_headers'}, "width=100%", 2);
+$headers .= &ui_table_row($text{'mail_from'},
 	&convert_header_for_display($mail->{'header'}->{'from'}));
-print &ui_table_row($text{'mail_to'},
+$headers .= &ui_table_row($text{'mail_to'},
 	&convert_header_for_display($mail->{'header'}->{'to'}));
 if ($mail->{'header'}->{'cc'}) {
-	print &ui_table_row($text{'mail_cc'},
+	$headers .= &ui_table_row($text{'mail_cc'},
 		&convert_header_for_display($mail->{'header'}->{'cc'}));
 	}
-print &ui_table_row($text{'mail_date'},
+$headers .= &ui_table_row($text{'mail_date'},
 	&convert_header_for_display($mail->{'header'}->{'date'}));
-print &ui_table_row($text{'mail_subject'},
+$headers .= &ui_table_row($text{'mail_subject'},
 	&convert_header_for_display(
 		$mail->{'header'}->{'subject'}));
-print &ui_table_end(),"<br>\n";
+$headers .= &ui_table_end()."<br>\n";
 
-# Just display the mail body for printing
+if ($body && $body eq $htmlbody) {
+	$mode //= 1;
+	my $html = &safe_html($body->{'data'});
+	$html = &disable_html_images($html, $mode) if ($mode);
+	$html = &fix_cids($html, $mail->{'attach'}, $detach) if ($detach);
+	my $doc = &mail_frame_html($headers.$html, &get_webprefix(), $mode);
+	print "<iframe id='mail-print' class='mode-$mode' style='width:100%;border:0' ".
+	      "sandbox='allow-same-origin allow-modals' srcdoc=\"$doc\"></iframe>";
+	return;
+	}
+print $headers;
 print &ui_table_start(undef, "width=100%", 2);
 if ($body eq $textbody) {
 	my $plain;
@@ -4235,10 +4278,6 @@ if ($body eq $textbody) {
 		$plain .= &eucconv_and_escape($l)."\n";
 		}
 	print &ui_table_row(undef, "<pre>$plain</pre>", 2);
-	}
-elsif ($body eq $htmlbody) {
-	print &ui_table_row(undef,
-		&safe_html($body->{'data'}), 2);
 	}
 print &ui_table_end();
 }

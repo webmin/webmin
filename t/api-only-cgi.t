@@ -1,5 +1,5 @@
 #!/usr/bin/perl
-# Exercise API-only checks through real initialization with temporary config.
+# Test API access and referrer checks in init_config() with a temporary configuration.
 use strict;
 use warnings;
 use Test::More;
@@ -32,13 +32,15 @@ write_fixture('ordinary.acl', "rpc=1\n");
 write_fixture('fixture.pl', <<'PERL');
 use WebminCore;
 my ($root, $endpoint, $bypass) = @ARGV;
-$0 = "$root/acl/index.cgi";
+$0 = $root.($ENV{'SCRIPT_NAME'} || '/acl/index.cgi');
 $main::allow_api_only = $endpoint;
 $main::allow_rpc_only = 1;
 $main::no_acl_check = $bypass;
 init_config();
 print "ENTRY_REACHED rpc=", webmin_user_can_rpc(), "\n";
 PERL
+
+my $script = '/acl/index.cgi';
 
 # request(user, endpoint, [bypass], [cli], [base-user])
 # Run the same CGI initialization in a fresh process and capture its response.
@@ -57,7 +59,7 @@ if ($cli) {
 	}
 else {
 	# Exercise the normal HTTP entry checks, including the standard error page.
-	$ENV{'SCRIPT_NAME'} = '/acl/index.cgi';
+	$ENV{'SCRIPT_NAME'} = $script;
 	$ENV{'REQUEST_METHOD'} = 'GET';
 	}
 my $err = gensym();
@@ -92,4 +94,23 @@ like($out, qr/ENTRY_REACHED rpc=1/, 'ordinary RPC permission is retained');
 ($exit, $out, $err) = request('api', '', 0, 1);
 is($exit, 0, 'CLI initialization is unchanged') or diag($err);
 like($out, qr/ENTRY_REACHED/, 'CLI body executes');
+
+# Check image requests with a full Referer URL or just the origin.
+$script = '/acl/edit_user.cgi';
+for my $case (
+	[ 'image', 'same-origin', '/mailboxes/view_mail.cgi?idx=0', 0 ],
+	[ 'image', 'same-origin', '/prefix/mailbox/reply_mail.cgi', 0 ],
+	[ 'image', 'cross-site', '/', 0 ],
+	[ '', '', '/mailbox/print_mail.cgi', 0 ],
+	[ '', '', '/', 0 ],
+	[ 'image', 'same-origin', '/man/view_doc.cgi', 1 ],
+	[ 'document', 'same-origin', '/mailboxes/view_mail.cgi', 1 ]) {
+	my ($dest, $site, $path, $allow) = @$case;
+	local $ENV{'HTTP_ACCEPT'} = 'image/webp,image/*,*/*;q=0.8';
+	local @ENV{qw(HTTP_HOST HTTP_REFERER HTTP_SEC_FETCH_DEST HTTP_SEC_FETCH_SITE)} =
+		('example.test', "http://example.test$path", $dest, $site);
+	my (undef, $page) = request('ordinary', '');
+	like($page, $allow ? qr/ENTRY_REACHED/ : qr/Security Warning/,
+	     "request from $path (Sec-Fetch-Site='$site', Sec-Fetch-Dest='$dest')");
+	}
 done_testing();

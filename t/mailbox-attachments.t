@@ -84,6 +84,52 @@ subtest 'Save preserves original bytes and filename' => sub {
 		}
 	};
 
+subtest 'image settings still apply after an embedded image' => sub {
+	my $gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+	my $wrapped = $gif;
+	$wrapped =~ s/(base64,.{16})/$1\r\n/;
+	my $url = 'https://example.org/photo.png';
+	for my $logo (qq{<img src="$gif">}, "<img src=$gif>",
+		      qq{<img src="$wrapped">}, "<img src='$wrapped'>") {
+		my $html = $logo.qq{<img src="$url">};
+		my @urls;
+		is(disable_html_images($html, 0), $html, 'both images keep their original sources');
+		like(disable_html_images($html, 1, \@urls), qr/\Q$logo\E<img data-nosrc="\Q$url\E">/,
+		     'only the external image is blocked');
+		is_deeply(\@urls, [ $url ], 'the URL list includes only the external image');
+		is(disable_html_images($html, 2), '', 'all images are removed');
+		like(disable_html_images($html, 3), qr/\Q$logo\E<img data-presrc="\Q$url\E">/,
+		     'only the external image is marked for server download');
+		}
+	};
+
+subtest 'HTML print output respects the selected image mode' => sub {
+	require "$FindBin::Bin/../ui-lib.pl";
+	our ($module_name, %in);
+	local $module_name = 'mailbox';
+	local $ENV{'HTTP_HOST'} = 'mail.example.test';
+	local $in{'images'} = 0;
+	my $mail = { 'header' => { 'subject' => 'Invoice' },
+		     'attach' => [ { 'header' => { 'content-id' => '<logo>' }, 'idx' => 1 } ] };
+	my $body = { 'data' => '<img src="cid:logo"><img src="https://example.org/photo.png">' };
+	for my $mode (0..3) {
+		my $page = '';
+		open(my $out, '>', \$page) or die $!;
+		{
+			local *STDOUT = $out;
+			show_mail_printable($mail, $body, undef, $body, $mode, 'detach.cgi?id=42');
+			}
+		$page = html_unescape($page);
+		like($page, qr/Invoice/, "mode $mode includes the subject");
+		is($page =~ /detach\.cgi\?id=42&attach=1/ ? 1 : 0, $mode == 2 ? 0 : 1,
+		   "inline image URL in mode $mode");
+		is($page =~ /img-src [^;"]* \*/ ? 1 : 0, $mode == 0 ? 1 : 0,
+		   "browser access to external images in mode $mode");
+		is($page =~ m{data-presrc="https://example\.org/photo\.png"} ? 1 : 0,
+		   $mode == 3 ? 1 : 0, "image marked for server download in mode $mode");
+		}
+	};
+
 subtest 'mailbox access is still required' => sub {
 	eval { mailbox_attachment_response('text/plain', 'private', 'file.txt', { deny => 1 }); };
 	like($@, qr/Mailbox access denied/, 'unauthorized mailbox read rejected');

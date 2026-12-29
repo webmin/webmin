@@ -515,8 +515,10 @@ subtest 'Perl drivers honor the local file permission' => sub {
 		local $main::config{'mysql'} = 'true';
 		local $main::mysql_client_mode = '--binary-mode';
 		undef($dsn);
-		main::execute_sql_safe('app_db;host=example.com', 'select 1 as n');
-		ok(!defined($dsn), 'a name with driver options is not given to the driver');
+		foreach my $sep (';', ':') {
+			main::execute_sql_safe("app_db${sep}host=example.com", 'select 1 as n');
+			ok(!defined($dsn), "a name with $sep is not given to the driver");
+			}
 	}
 
 	# The client library reads included files where the include line is.

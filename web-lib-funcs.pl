@@ -6364,6 +6364,15 @@ elsif (!$referer_site) {
 		$trust = 0;
 		}
 	}
+elsif ($trustvar != 2 &&
+       ($ENV{'HTTP_SEC_FETCH_DEST'} eq 'image' ||
+        !$ENV{'HTTP_SEC_FETCH_DEST'} && $ENV{'HTTP_ACCEPT'} =~ m{^image/}i) &&
+       ($r =~ m{^[^?]*/mailbox(?:es)?/(?:view|reply|print)_mail\.cgi(?:\?|$)} ||
+        $r =~ m{^https?://[^/]+/?$} && $ENV{'HTTP_SEC_FETCH_SITE'} ne 'same-origin')) {
+	# For images loaded by email CSS, the browser may send the full page
+	# URL as the referrer or just the origin after a cross-origin redirect.
+	$trust = 0;
+	}
 elsif (&indexof($referer_site, @referers) >= 0) {
 	# Site is on the trusted list
 	$trust = 1;

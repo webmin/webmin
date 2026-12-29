@@ -406,7 +406,7 @@ eval {
 my $err = $@;
 umask($mask);
 close(DBICNF) if ($err && defined(fileno(DBICNF)));
-die $err if ($err);
+&error($err) if ($err);
 return $temp;
 }
 
@@ -426,7 +426,7 @@ if ($gconfig{'debug_what_sql'}) {
 	&webmin_debug_log('SQL', "db=$_[0] sql=$sql".$params);
 	}
 $sql = &escape_backslashes_in_quotes($sql);
-if ($driver_handle && !$config{'nodbi'} && $_[0] !~ /;/) {
+if ($driver_handle && !$config{'nodbi'} && $_[0] !~ /[;:]/) {
 	# Use the DBI interface, unless the name would add driver options
 	my $local_infile = &local_infile_enabled(\%access);
 	local $cstr = "database=$_[0]";

@@ -80,7 +80,7 @@ subtest 'SQL file runner quotes the database name' => sub {
 	main::execute_sql_file($db, $file);
 	$cmd =~ s/ 2>&1$// or die "Unexpected command $cmd";
 	my @words = shell_words($cmd);
-	is($words[-1], $db, 'the database is one shell word');
+	is($words[-1], "dbname='$db'", 'the database is one quoted shell word');
 	is($words[-2], '--', 'the database cannot be read as a psql option');
 	ok((grep { $_ eq 'pg admin;echo x' } @words),
 	   'the login is one shell word');
@@ -90,23 +90,29 @@ subtest 'SQL file runner quotes the database name' => sub {
 	local $main::config{'sslmode'} = 'require';
 	main::execute_sql_file($db, $file);
 	$cmd =~ s/ 2>&1$//;
-	ok((grep { $_ eq 'host=db;echo x port=5432;echo x sslmode=require' }
-		 shell_words($cmd)), 'the connection string is one shell word');
+	$words[-1] .= " sslmode=require";
+	is_deeply([ shell_words($cmd) ], \@words,
+		  'SSL mode stays with the database and preserves the host and port');
 };
 
 subtest 'backups keep the database name out of the options' => sub {
 	no warnings 'redefine';
 	my $cmd;
 	local $main::postgres_sameunix = 0;
-	local %main::config = ( 'dump_cmd' => '/usr/bin/pg_dump' );
+	local %main::config = (dump_cmd => 'pg_dump', rstr_cmd => 'pg_restore',
+			      sslmode => 'verify_ca');
 	local *main::quote_path = sub { "'$_[0]'" };
 	local *main::supports_pgpass = sub { 1 };
 	local *main::command_with_login = sub { $_[0] };
 	local *main::backquote_logged = sub { $cmd = $_[0]; return ''; };
 	main::backup_database('--file=x', '/tmp/out.sql', 'p', [ ], undef, 0);
 	my @words = shell_words($cmd =~ /^\((.*?) \|/);
-	is_deeply([ @words[-2, -1] ], [ '--', '--file=x' ],
-		  'the database cannot be read as a pg_dump option');
+	is_deeply([ @words[-2, -1] ], [ '--', "dbname='--file=x' sslmode=verify-ca" ],
+		  'pg_dump receives the literal database name and SSL mode together');
+	main::restore_database('host=x', '/tmp/in.post');
+	@words = shell_words($cmd =~ /^(.*) 2>&1$/);
+	is_deeply([ @words[-3, -2] ], [ '-d', "dbname='host=x' sslmode=verify-ca" ],
+		  'pg_restore receives the literal database name and SSL mode together');
 };
 
 # sent_sql(sql, [param, ...])
@@ -208,7 +214,8 @@ subtest 'psql results and errors are read correctly' => sub {
 	$psql = q{printf '<table>\n<tr>\n<th>v</th>\n</tr>\n<tr>\n<td>1</td>\n</tr>\n</table>\n'};
 	my $rv = main::execute_sql_safe('db', 'select 1 as v');
 	is_deeply($rv->{'data'}, [ [ 1 ] ], 'a successful query returns its rows');
-	like($seen, qr/ -- db$/, 'the database cannot be read as a psql option');
+	my @words = shell_words($seen);
+	is_deeply([ @words[-2, -1] ], [ '--', "dbname='db'" ], 'psql gets a literal database name');
 
 	# psql splits a value with newlines over several lines. The whole value
 	# must be read, and the next value must stay in its own column.
