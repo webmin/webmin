@@ -3065,46 +3065,37 @@ sub disable_html_images
 my ($html, $dis, $urls) = @_;
 my $newhtml;
 my $masked_img;
-while($html =~ /^([\000-\377]*?)(<\s*img[^>]*src=('[^']*'|"[^"]*"|[^\s>]+)[^>]*>)([\000-\377]*)/i) {
-	my ($before, $allimg, $img, $after) = ($1, $2, $3, $4);
+my $pos = 0;
+my $value = qr/'[^']*'|"[^"]*"|[^\s'">][^\s>]*/;
+while ($html =~ m{<\s*img(?=[\s/>])}ig) {
+	my $start = $-[0];
+	my ($img, @sources);
+	# Read whole attributes so src= and > inside quoted values stay intact.
+	while ($html =~ m{\G[\s/]*([^\s/>][^\s/=>]*)(?:\s*=\s*($value|(?=>)))?}gc) {
+		next if (lc($1) ne 'src' || !defined($2));
+		$img //= $2;
+		push(@sources, $-[1]);
+		}
+	next if (!@sources || $html !~ m{\G[\s/]*>}gc);
 	$img =~ s/^'(.*)'$/$1/s || $img =~ s/^"(.*)"$/$1/s;
 	my $embedded = $img =~ /^data:/i;
 	push(@$urls, $img) if ($urls && !$embedded);
-	if ($dis == 3) {
-		# Let server load it in async mode
-		if (!$embedded && $img !~ /^cid:/) {
-			my $imgcont = $allimg;
-			$imgcont =~ s/src=/data-presrc=/g;
-			$newhtml .= $before.$imgcont;
-			$masked_img++;
-			}
-		else {
-			$newhtml .= $before.$allimg;
-			}
+	if ($dis == 2) {
+		$newhtml .= substr($html, $pos, $start - $pos);
+		$pos = pos($html);
 		}
-	elsif ($dis == 0) {
-		# Don't harm image
-		$newhtml .= $before.$allimg;
-		}
-	elsif ($dis == 1) {
-		# Don't touch unless offsite
-		if ($img =~ /^(http|https|ftp):/) {
-			my $imgcont = $allimg;
-			$imgcont =~ s/src=/data-nosrc=/g;
-			$newhtml .= $before.$imgcont;
-			$masked_img++;
+	elsif (($dis == 1 && $img =~ /^(http|https|ftp):/) ||
+	       ($dis == 3 && !$embedded && $img !~ /^cid:/)) {
+		my $mask = $dis == 1 ? 'data-nosrc' : 'data-presrc';
+		# Browsers use the first src, so mask duplicates too.
+		foreach my $src (@sources) {
+			$newhtml .= substr($html, $pos, $src - $pos).$mask;
+			$pos = $src + 3;
 			}
-		else {
-			$newhtml .= $before.$allimg;
-			}
+		$masked_img++;
 		}
-	elsif ($dis == 2) {
-		# Always remove image
-		$newhtml .= $before;
-		}
-	$html = $after;
 	}
-$newhtml .= $html;
+$newhtml .= substr($html, $pos);
 if ($masked_img) {
 	my $masked_img_style =
 	  "<style>

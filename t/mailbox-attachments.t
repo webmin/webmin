@@ -103,6 +103,37 @@ subtest 'image settings still apply after an embedded image' => sub {
 		}
 	};
 
+subtest 'image settings change only source attributes' => sub {
+	my $url = 'https://example.org/photo.png';
+	my $alt = 'alt="Example src=photo"';
+	for my $mode (1, 3) {
+		my $attr = $mode == 1 ? 'data-nosrc' : 'data-presrc';
+		my $html = qq{<img $alt src="$url\r\n"><img src="$url?src=mail" alt='Text src=photo'>};
+		my $expected = qq{<img $alt $attr="$url\r\n"><img $attr="$url?src=mail" alt='Text src=photo'>};
+		my @urls;
+		like(disable_html_images($html, $mode, \@urls), qr/\Q$expected\E/,
+		     "mode $mode preserves alt text and URLs");
+		is_deeply(\@urls, [ "$url\r\n", "$url?src=mail" ], 'original URLs collected');
+		}
+	for my $html (qq{<img/src="$url">}, qq{<img alt="x"src="$url">},
+		      qq{<img src="$url" alt=>}, qq{<img src=$url width=1 alt= >},
+		      qq{<img src="$url" =>}, qq{<img =x src="$url">},
+		      qq{<img src="$url" alt="a>b">},
+		      qq{<img src="$url" src="https://example.org/other.png">}) {
+		is(disable_html_images($html, 0), $html, 'unrestricted image is unchanged');
+		is(disable_html_images("A${html}B", 2), 'AB', 'only the image is removed');
+		for my $mode (1, 3) {
+			my $attr = $mode == 1 ? 'data-nosrc' : 'data-presrc';
+			my @urls;
+			my $out = disable_html_images($html, $mode, \@urls);
+			is_deeply(\@urls, [ $url ], "mode $mode collects only the first URL");
+			my $expected = $html;
+			$expected =~ s/src=/$attr=/g;
+			like($out, qr/\Q$expected\E/, "mode $mode marks every source");
+			}
+		}
+	};
+
 subtest 'HTML print output respects the selected image mode' => sub {
 	require "$FindBin::Bin/../ui-lib.pl";
 	our ($module_name, %in);
