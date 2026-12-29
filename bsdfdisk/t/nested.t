@@ -206,4 +206,24 @@ for my $kind (qw(MBR GPT)) {
         is_deeply(\@writes,['gpart delete -i 2 da11 2>&1'],'only delete the outer entry');
     }
 }
+{
+    my ($type,$fs,$row) = ('ntfs','exfat',"  63 937 - free - (468K)\n");
+    local *main::has_command=sub { $_[0] eq 'fstyp' || $_[0] eq 'gpart' };
+    local *main::backquote_command=sub {
+        $?=0;
+        return "=> 63 1000 da11 MBR (500K)\n  63 1000 1 $type (500K)\n\n".
+               "=> 63 937 da11s1 MBR (468K)\n$row" if $_[0] eq 'gpart show 2>/dev/null';
+        return "$fs\n" if $_[0] eq 'fstyp -u /dev/da11s1 2>&1';
+        die $_[0];
+    };
+    ok(!_gpart_tables()->{da11s1},'exFAT boot signature on MBR type 7 is not a nested table');
+    $type='freebsd';
+    ok(_gpart_tables()->{da11s1},'preserve a nested table on other MBR types');
+    $type='ntfs';
+    $fs='ntfs';
+    ok(_gpart_tables()->{da11s1},'require exFAT evidence on MBR type 7');
+    $fs='exfat';
+    $row="  63 937 1 fat32 (468K)\n";
+    ok(_gpart_tables()->{da11s1},'protect a populated MBR inside type 7');
+}
 done_testing();

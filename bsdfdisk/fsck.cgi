@@ -38,31 +38,46 @@ my $dev = $object->{device};
 my $guard = partition_write_error($disk,$slice,$part);
 disk_error($guard) if $guard;
 disk_error($text{write_busy}) if !$part && $slice->{scheme};
-my $cmd = get_check_filesystem_command($disk,$slice,$part,$repair)
-    or disk_error($text{fsck_unrecognized});
-my $identity = partition_identity($slice,$part);
+my $type = detect_filesystem_type($dev);
+disk_error($text{fsck_unrecognized}) unless $type && $type =~ /\A(?:ufs|msdosfs|ext2fs)\z/;
+my $tool = filesystem_checker($type) or disk_error(checker_missing($type));
+my $ext = $type eq 'ext2fs';
+# A clean flag alone does not establish that an EXT volume was checked.
+my $cmd = $tool.($ext ? ' -f' : '').($repair ? ' -y ' : ' -n ').quote_path($dev);
+my $identity = partition_identity($slice,$part).":$type";
 if ($repair) {
     disk_error($text{write_changed}) unless ($in{identity} // '') eq $identity;
     disk_error($text{device_confirm_error}) unless ($in{confirm_device} // '') eq $dev;
 }
-ui_print_unbuffered_header($object->{desc},$text{fsck_title},'', "intro");
+ui_print_unbuffered_header(html_escape($object->{desc} // ''),$text{fsck_title},'', "intro");
 print text('fsck_checking','<tt>'.html_escape($dev).'</tt>'),"<br>\n";
+my $wait = $repair ? $text{job_repair} : $text{job_check};
+print disk_wait_indicator($wait,1);
 additional_log('exec',undef,$cmd);
 my $out = backquote_command("$cmd 2>&1");
 my $status = $?;
 end_disk_write() if $repair;
-print '<pre>',html_escape($out // ''),'</pre>';
-if (defined $out && !$status) {
+print disk_wait_finished(),'<pre>',html_escape($out // ''),'</pre>';
+# e2fsck uses a bit mask. Only an uncorrected error (4) alone warrants
+# offering repair. An operational failure (8) can also occur alongside 4.
+my $code = defined $out && $status >= 0 && !($status & 255) ? $status >> 8 : -1;
+if ($code == 0) {
     print disk_result(1,$text{fsck_done});
 }
+elsif ($ext && $repair && $code >= 1 && $code <= 3) {
+    print disk_result(1,($code & 2) ? $text{fsck_reboot} : $text{fsck_fixed});
+}
 else {
-    print disk_result(0,$text{fsck_failed});
-    if (!$repair && disk_access('partitions') && defined $out && $status > 0 && !($status & 127) && ($status >> 8) < 126) {
+    my $errors = $ext ? $code == 4 : ($code > 0 && $code < 126);
+    $errors = 0 if ($out // '') =~ /^execve:/m;
+    print disk_result(0,$errors ? $text{fsck_failed} : $text{fsck_incomplete});
+    if (!$repair && disk_access('partitions') && $errors) {
         print ui_alert_box($text{fsck_repair_warn},'warning'),table_backup_offer($disk);
         print ui_form_start('fsck.cgi','post'),ui_hidden('device',$disk->{device}),
             ui_hidden('slice',$slice->{number}),ui_hidden('identity',$identity),ui_hidden('repair',1);
         print ui_hidden('part',$part->{letter}) if $part;
-        print confirm_device_field($dev),danger_controls(ui_form_end([[undef,$text{fsck_fix2}]]));
+        print confirm_device_field($dev),disk_wait_indicator($text{job_repair}),
+            danger_controls(ui_form_end([[undef,$text{fsck_fix2}]]));
     }
 }
 webmin_log('fsck',$part ? 'part' : 'object',$dev,{%$object,repair=>$repair,status=>$status});

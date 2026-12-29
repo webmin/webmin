@@ -41,6 +41,13 @@ installing tools. Size limits still apply. Growth extends the end into
 adjacent free space. Check UFS expansion or ZFS pool capacity separately.
 Other filesystems may need an external resize tool or a verified file
 backup, reformat and restore to use the extra space.</dd>
+<dt><b>Waiting for a format or filesystem check</b></dt>
+<dd>The moving bar and elapsed time show how long you have been waiting.
+Keep the drive connected until the result appears. The bar does not measure
+the percentage of blocks processed. For unmounted EXT2, EXT3 and EXT4 volumes
+the module runs e2fsck from e2fsprogs-core in read-only mode. If the checker
+reports uncorrected errors, review the output and back up your files before
+confirming a separate repair.</dd>
 <dt><b>Datasets</b></dt>
 <dd>Pool counts exclude the root filesystem and snapshots. A blank mount
 point inherits the parent setting, including none. Applying directory ACL
@@ -55,6 +62,11 @@ as some changes may already have taken effect.</dd>
 
 <p><b>Back up your data before making changes.</b> A partition table backup
 records the disk layout. It cannot restore overwritten files or ZFS data.</p>
+
+<p>With gpart on an MBR disk, choose Linux Data (0x83) for EXT2, EXT3
+or EXT4. NTFS and exFAT share the NTFS / exFAT entry (0x07).
+Save the slice, reopen it and use Format Partition to choose the filesystem.
+Only FreeBSD slices use the BSD table option. Formatting overwrites data.</p>
 
 <p>Reusing a partition start can expose an old exFAT volume. The GPT type
 describes the intended use. On an idle FreeBSD ZFS partition with an exFAT

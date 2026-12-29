@@ -530,6 +530,7 @@ print &ui_table_row( $text{'newfs_label'}, label_input('UFS') );
 print &ui_table_end();
 print '<p>',($fs eq '' && is_using_gpart() ? first_format_confirmation($object->{device})
     : confirm_device_field($object->{device})),'</p>';
+print disk_wait_indicator(text('job_format','UFS',$object->{device}));
 print danger_controls(ui_form_end([[undef,$title]]));
 
 if ( $in{'part'} ne '' ) {

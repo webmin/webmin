@@ -45,6 +45,13 @@ is érvényesek. A partíció vége a közvetlenül utána lévő szabad terüle
 tolható ki. Külön ellenőrizze az UFS bővíthetőségét vagy a ZFS-pool kapacitását.
 Más fájlrendszereknél a többlethely használatához külső átméretező programra
 vagy ellenőrzött fájlmentésre, újraformázásra és visszaállításra lehet szükség.</dd>
+<dt><b>Várakozás formázás vagy ellenőrzés közben</b></dt>
+<dd>A mozgó sáv mellett az eltelt idő látható. A sávból a feldolgozott
+blokkok aránya nem állapítható meg. Az eredmény megjelenéséig hagyja
+csatlakoztatva a meghajtót. A leválasztott EXT2, EXT3 és EXT4 köteteket
+a modul az e2fsprogs-core csomag e2fsck programjával, csak olvasással
+ellenőrzi. Ha a program javítatlan hibát jelez, nézze át a kimenetet,
+és mentse a fájlokat a külön jóváhagyást igénylő javítás előtt.</dd>
 <dt><b>ZFS-adatkészletek</b></dt>
 <dd>A számlálók kihagyják a pool gyökérfájlrendszerét és a pillanatképeket.
 Üres csatolási pont esetén a szülő beállítása öröklődik, a none érték is.
@@ -60,6 +67,12 @@ egyes módosítások már végbemehettek.</dd>
 <p><b>Módosítás előtt mentse az adatait.</b> A partíciós tábla mentése
 a lemezkiosztást rögzíti. A felülírt fájlok és ZFS-adatok ebből nem
 állíthatók helyre.</p>
+
+<p>MBR-lemezen a gpart használatakor az EXT2, EXT3 és EXT4 fájlrendszerhez
+a Linux Data (0x83) típust válassza. Az NTFS és az exFAT közös típusa
+az NTFS / exFAT (0x07). Mentés után nyissa meg újra a szeletet, és a
+partíció formázásánál válassza ki a fájlrendszert. A BSD-tábla létrehozása
+csak FreeBSD-szeletre vonatkozik. A formázás felülírja az adatokat.</p>
 
 <p>Azonos kezdőblokkon újra létrehozott partíción megmaradhat a korábbi
 exFAT-kötet. A GPT típusa a tervezett felhasználást jelzi. Ha a szabad

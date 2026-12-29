@@ -153,7 +153,7 @@ if ( is_using_gpart() ) {
       ? $disk_structure->{'scheme'}
       : 'GPT';
     my @opts = list_partition_types($scheme);
-    my $hint = $is_gpt ? "<br><small>$text{'fs_type_hint'}</small>" : '';
+    my $hint = '<br><small>'.html_escape($is_gpt ? $text{fs_type_hint} : $text{nslice_mbr_hint}).'</small>';
     if ($is_gpt && !$slice->{scheme} && !$uncertain && !$is_boot) {
         my $match = detected_gpt_data_type(filesystem_signature($slice->{device}));
         if ($match) {

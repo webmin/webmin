@@ -564,7 +564,7 @@ is($label,'ES5','no GPT ID or provider name substituted');
     local *main::show_filesystem_buttons = $real_buttons;
     local *main::ui_form_end = sub { $_[0] && @{$_[0]} ? qq{<button type="submit">$_[0][0][1]</button>} : '' };
     local *main::ui_opt_textbox = sub { $_[0].($_[8] // '') };
-    local *main::has_command = sub { $_[0] =~ /^(gpart|dumpfs|growfs|fstyp)$/ };
+    local *main::has_command = sub { $_[0] =~ m{^(gpart|dumpfs|growfs|fstyp|/sbin/fsck_ufs)$} };
     local *main::build_zfs_devices_cache = sub { ({},{}) };
     local *main::backquote_command = sub {
         my ($cmd)=@_;
@@ -587,8 +587,8 @@ is($label,'ES5','no GPT ID or provider name substituted');
                 "ncg 2 size $frags blocks 10\nfsize 4096 shift 12\ncgrotor 0 fmod 0 ronly 0 clean 1\n".
                 "flags soft-updates+journal\nvolname\tDATA\tswuid\t0\tprovidersize\t0\n";
         }
-        if ($cmd eq "fsck -t ufs -n $dev 2>&1") { $?=8<<8; return 'needs repair' }
-        if ($cmd eq "fsck -t ufs -y $dev 2>&1" && $locked) { push @writes,$cmd; return 'fixed' }
+        if ($cmd eq "/sbin/fsck_ufs -n $dev 2>&1") { $?=8<<8; return 'needs repair' }
+        if ($cmd eq "/sbin/fsck_ufs -y $dev 2>&1" && $locked) { push @writes,$cmd; return 'fixed' }
         die "unexpected $cmd";
     };
     my $before = page('edit_slice',%args);
@@ -600,6 +600,7 @@ is($label,'ES5','no GPT ID or provider name substituted');
     ok(!grep(/^fsck /,@calls),'no fsck on partition type alone');
     for $gpt_label ('da11p1','ELSO') {
         my $form = page('newfs_form',%args);
+        like($form,qr/newfs\.cgi.*bsd-job-wait" hidden.*Formatting \Q$dev\E as UFS.*<progress /s,'UFS wait indicator belongs to the confirmed action');
         like($form,qr/UFS filesystem label = labelpattern="[^"]+" .*1 to 31 characters.*first_format 1 .*new partition.*0 required.*background:#ffe0e0!important.*Create UFS Filesystem/s,
             "format form for GPT label $gpt_label");
         unlike($form,qr/confirm_device/,'first format does not require typing the path');
@@ -648,7 +649,57 @@ is($label,'ES5','no GPT ID or provider name substituted');
     my %repair=%hidden;
     like(page('fsck',%repair),qr/full device path/,'repair requires confirmation');
     like(page('fsck',%repair,confirm_device=>$dev),qr/fixed/,'confirmed repair');
-    is_deeply(\@writes,["fsck -t ufs -y $dev 2>&1"],'only repair uses -y');
+    is_deeply(\@writes,["/sbin/fsck_ufs -y $dev 2>&1"],'only repair uses -y');
+}
+{
+    my $dev='/dev/da11s1';
+    my $slice={device=>$dev,number=>1,type=>'linux-data',parts=>[],startblock=>63,blocks=>121077697};
+    my $disk={device=>'/dev/da11',scheme=>'MBR',slices=>[$slice],sectorsize=>512,mounts=>[]};
+    my %args=(device=>$disk->{device},slice=>1);
+    my $tool='/usr/local/sbin/e2fsck';
+    my ($type,$code,$output)=('ext2fs',0,'checked');
+    local *main::list_disks_partitions=sub { $disk };
+    local *main::checked_provider=sub { {mode=>'r0w0e0'} };
+    local *main::has_command=sub { $_[0] eq $tool || $_[0] =~ /^(gpart|fstyp)$/ };
+    local *main::backquote_command=sub {
+        my ($cmd)=@_;
+        $?=0;
+        return "$type\n" if $cmd eq "fstyp -u $dev 2>&1";
+        push @calls,$cmd;
+        die "unexpected command $cmd" unless $tool && $cmd eq "$tool -f ".($locked ? '-y' : '-n')." $dev 2>&1";
+        $?=$code << 8;
+        return $output;
+    };
+    for my $signature (qw(ext2fs ext2 ext3 ext4)) {
+        $type=$signature;
+        like(page('fsck',%args),qr/bsd-job-running.*Checking the filesystem.*display:none.*check complete/s,"check $type");
+        is_deeply(\@calls,["$tool -f -n $dev 2>&1"],'force read-only EXT check on exact MBR provider');
+    }
+    $type='ext2fs';
+    $tool='';
+    like(page('fsck',%args),qr/e2fsck.*e2fsprogs-core/,'explain missing ports checker');
+    is_deeply(\@calls,[],'never call fsck -t ext2fs');
+    $tool='e2fsck';
+    for my $failure (8,12,16,32,126,127,128) {
+        $code=$failure;
+        my $html=page('fsck',%args);
+        like($html,qr/could not complete/,"checker failure $code");
+        unlike($html,qr/confirm_device/,'no repair offered on checker failure');
+    }
+    $code=4;
+    $output='execve: No such file or directory';
+    unlike(page('fsck',%args),qr/confirm_device/,'exec failure never offers repair');
+    $output='uncorrected errors';
+    like(page('fsck',%args),qr/uncorrected errors.*confirm_device.*Repairing the filesystem/s,'EXT errors offer separate repair');
+    my %repair=(%hidden,confirm_device=>$dev);
+    $code=1;
+    like(page('fsck',%repair),qr/modified and fixed/,'e2fsck corrected errors');
+    is_deeply(\@calls,["$tool -f -y $dev 2>&1"],'confirmed EXT repair');
+    $code=2;
+    like(page('fsck',%repair),qr/reboot may be required/,'e2fsck reboot status');
+    $slice->{used}=1;
+    page('fsck',%repair);
+    is_deeply(\@calls,[],'busy device never repaired');
 }
 {
     no warnings qw(redefine once);

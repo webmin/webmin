@@ -115,13 +115,15 @@ for my $case (
     $verified=$expected;
     $fs='';
     my $review = page('POST',format=>$fmt);
+    like($review,qr/format\.cgi.*bsd-job-wait" hidden.*Formatting \Q$dev\E as \Q$fmt\E.*role="timer".*<progress [^>]+>.*addEventListener\('submit'/s,"$fmt waits only on confirmation");
+    unlike($review,qr/<progress [^>]*value=/,'no invented percentage');
     like($review,qr{\Q$cmd $dev\E.*first_format 1 .*new partition.*0 required.*Format as \Q$fmt\E}s,"$fmt review");
     unlike($review,qr/confirm_device/,'first format uses the checkbox');
     ok(!@writes && !$backups,'review is read only');
     my %apply=(%hidden,first_format=>1);
     page('POST',%apply,first_format=>0);
     ok(!@writes && !$backups,'explicit acknowledgement required');
-    like(page('POST',%apply),qr/&lt;tool>.*filesystem family was verified/s,"$fmt verified");
+    like(page('POST',%apply),qr/bsd-job-running.*display:none.*&lt;tool>.*filesystem family was verified/s,"$fmt stops waiting and reports verification");
     is_deeply(\@writes,["$cmd $dev </dev/null 2>&1"],'one command on exact target');
     ok(!$locked && $backups == 1,'backup and unlock');
 }
@@ -180,7 +182,7 @@ like(page('POST',%hidden,first_format=>1),qr/\Q$text{data_unverified}\E/,'mismat
 is($log,'format_unverified','log distinguishes an unverified result');
 $bad='format';
 page('POST',format=>'NTFS');
-like(page('POST',%hidden,confirm_device=>$dev,ack=>1),qr/creation failed/,'tool failure not success');
+like(page('POST',%hidden,confirm_device=>$dev,ack=>1),qr/bsd-job-running.*display:none.*creation failed/s,'tool failure stops waiting');
 is($log,'format_failed','failed command never logged as creation');
 $bad=$missing='';
 $disk->{scheme}='MBR';
@@ -188,8 +190,10 @@ $disk->{size}=512000000;
 $dev=$part->{device}='/dev/da11s3';
 $part->{number}=3;
 for my $case ([fat32=>'FAT32'],[fat32lba=>'FAT32'],[fat16=>'FAT16'],
-              [linux=>'EXT4'],[ntfs=>'NTFS'],[ntfs=>'exFAT']) {
+              (map { ['linux-data'=>"EXT$_"] } 2..4),[ntfs=>'NTFS'],[ntfs=>'exFAT']) {
     $type=$case->[0];
+    my $variant=lc($case->[1]);
+    $verified=$type eq 'linux-data' ? 'ext2fs' : $type eq 'ntfs' ? $variant : 'msdosfs';
     $fs='';
     my $review=page('POST',slice=>3,format=>$case->[1]);
     like($review,qr{da11s3.*first_format}s,"MBR $type review");
@@ -197,7 +201,8 @@ for my $case ([fat32=>'FAT32'],[fat32lba=>'FAT32'],[fat16=>'FAT16'],
     my %args=(%hidden,first_format=>1);
     page('POST',%args,confirm_device=>'/dev/da11p3');
     ok(!@writes,'GPT path cannot confirm MBR');
-    page('POST',%args);
+    like(page('POST',%args),qr/filesystem family was verified/,"MBR $case->[1] verified");
+    like($writes[0],qr/^mke2fs -t $variant -F /,'requested EXT variant') if $type eq 'linux-data';
     like($writes[0] // '',qr{/dev/da11s3 },'MBR exact target');
 }
 $type='fat32';

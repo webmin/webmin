@@ -62,15 +62,13 @@ $newfs->{'label'} = $in{'label_def'} ? undef : $in{'label'};
 &ui_print_unbuffered_header( html_escape($object->{'desc'}), $text{'part_newfs'}, "", "intro");
 
 # Do the creation
-print &text(
-    'newfs_creating', "<tt>" . &html_escape( $object->{'device'} ) . "</tt>"
-  ),
-  "<br>\n";
-print "<pre>\n";
+print disk_wait_indicator(text('job_format','UFS',$object->{device}),1);
 my $cmd = &get_create_filesystem_command( $disk, $slice, $part, $newfs );
 &additional_log( 'exec', undef, $cmd );
 my $out = &backquote_command( $cmd . " 2>&1" );
 my $rc = $? || !defined $out;
+my $fs = $rc ? undef : filesystem_signature($object->{'device'});
+print disk_wait_finished(), "<pre>\n";
 foreach my $line ( split( /\n/, $out ) ) {
     $line =~ s/[^\x09\x0A\x0D\x20-\x7E]//g;
     print &html_escape($line) . "\n";
@@ -81,7 +79,6 @@ if ($rc) {
 }
 else {
     # newfs -L labels the filesystem. Preserve the separate GPT label.
-    my $fs = filesystem_signature($object->{'device'});
     my $verified = ($fs // '') eq 'ufs';
     print disk_result($verified, $verified ? $text{'newfs_done'} : $text{'ufs_unverified'});
     print html_escape($text{'fs_detected'}), " <strong>",

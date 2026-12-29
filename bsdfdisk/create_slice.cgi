@@ -39,7 +39,7 @@ $slice->{'type'} = $in{'type'};
 
 # Do the creation
 ui_print_header( html_escape($disk->{'desc'}), $text{'nslice_title'}, "", "intro");
-print text( 'nslice_creating', $number, &html_escape( $disk->{'desc'} ) ),
+print text( 'nslice_creating', $number, html_escape($disk->{device}) ),
   "<p>\n";
 my $err = create_slice( $disk, $slice );
 if ($err) {

@@ -65,7 +65,7 @@ if ( is_using_gpart() ) {
     my $default_stype = ( $scheme =~ /GPT/i ) ? 'freebsd-zfs' : 'freebsd';
     print &ui_table_row( $text{'nslice_type'},
         &ui_select( "type", $default_stype, [ list_partition_types($scheme) ] )
-        . ($scheme =~ /GPT/i ? "<br><small>$text{'nslice_gpt_hint'}</small>" : '')
+        . '<br><small>'.html_escape($is_gpt ? $text{nslice_gpt_hint} : $text{nslice_mbr_hint}).'</small>'
     );
 }
 else {
@@ -83,7 +83,7 @@ else {
 
 # Also create partition? (only for MBR slices with BSD disklabel support)
 if ( !$is_gpt ) {
-    print &ui_table_row( $text{'slice_add'}, &ui_yesno_radio( "makepart", 1 ) );
+    print &ui_table_row( $text{'nslice_bsd_init'}, &ui_yesno_radio( "makepart", 1 ) );
 }
 
 print &ui_table_end();

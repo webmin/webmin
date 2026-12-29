@@ -215,11 +215,14 @@ sub _gpart_tables {
     # report its boot sector as an MBR with one entirely free range.
     # Never destroy that "MBR": its first sector belongs to the filesystem.
     for my $name (keys %tables) {
-        next unless $name =~ /\A([a-z]+[0-9]+)p([1-9][0-9]*)\z/;
-        my ($base,$idx) = ($1,$2);
+        next unless $name =~ /\A([a-z]+[0-9]+)([ps])([1-9][0-9]*)\z/;
+        my ($base,$sep,$idx) = ($1,$2,$3);
+        my $scheme = $sep eq 'p' ? 'GPT' : 'MBR';
+        next if $sep eq 's' && $idx > 4;
         my $outer = $tables{$base} // '';
-        next unless $outer =~ /^=>\h*\d+\h+\d+\h+\Q$base\E\h+GPT\b/
-            && $outer =~ /^\h*\d+\h+\d+\h+\Q$idx\E\h+\S+\h/m;
+        next unless $outer =~ /^=>\h*\d+\h+\d+\h+\Q$base\E\h+$scheme\b/
+            && $outer =~ /^\h*\d+\h+\d+\h+\Q$idx\E\h+(\S+)\h/m;
+        next if $sep eq 's' && $1 ne 'ntfs';
         next unless $tables{$name} =~
             /\A=>\h*(\d+)\h+(\d+)\h+\Q$name\E\h+MBR\h+\([^)]+\)\h*\n\h*\1\h+\2\h+-\h+free\h+-\h+\([^)]+\)\s*\z/;
         delete $tables{$name} if (filesystem_signature("/dev/$name") // '') eq 'exfat';
@@ -2097,7 +2100,7 @@ sub create_slice {
         my $scheme = $disk->{'scheme'};
         my $new_table = $disk->{'no_table'} && !@{ $disk->{'slices'} };
         if ($new_table) {
-            $scheme = $slice->{'type'} =~ /^(freebsd|fat32|ntfs|linux)$/i
+            $scheme = $slice->{'type'} =~ /^(freebsd|fat32|ntfs)$/i
               ? 'MBR' : 'GPT';
         }
         return $text{'nslice_etable'} unless $scheme && $scheme =~ /^(GPT|MBR)$/i
@@ -2359,15 +2362,67 @@ sub action_line {
         '<div style="flex:1 1 15em;min-width:0;white-space:normal;overflow-wrap:anywhere">'.$description.'</div></div>';
 }
 
+# AJAX themes can buffer the complete CGI response. Show the wait indicator
+# on the submitting page too, without replacing Webmin's POST or polling.
+sub disk_wait_indicator {
+    my ($message, $running) = @_;
+    my $id = $running ? 'bsd-job-running' : 'bsd-job-wait';
+    my $label = html_escape($message);
+    my $html = '<div id="'.$id.'"'.($running ? '' : ' hidden').' style="max-width:36em;margin:.8em 0">'.
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5em">'.
+        '<strong role="status">'.$label.'</strong><span style="font-variant-numeric:tabular-nums">'.
+        html_escape($text{job_elapsed}).' <span role="timer">00:00</span></span></div>'.
+        '<progress aria-label="'.$label.'" style="display:block;width:100%;height:1em;accent-color:#2874bf;margin:.35em 0"></progress>'.
+        '<small>'.html_escape($text{job_wait}).'</small></div>';
+    return $html . "<script>\n(function () {\nvar box = document.getElementById('$id');\n" . <<'JS';
+if (!box) return;
+function start() {
+    if (box.dataset.started) return;
+    box.dataset.started = '1';
+    box.hidden = false;
+    const timer = box.querySelector('[role=timer]');
+    const started = performance.now();
+    function stop() {
+        clearInterval(tick);
+        window.removeEventListener('pagehide', stop);
+        box.hidden = true;
+        delete box.dataset.started;
+        timer.textContent = '00:00';
+    }
+    const tick = setInterval(function () {
+        if (!box.isConnected || box.hidden || getComputedStyle(box).display === 'none') {
+            stop();
+            return;
+        }
+        const seconds = Math.floor((performance.now() - started) / 1000);
+        timer.textContent = String(Math.floor(seconds / 60)).padStart(2,'0') +
+            ':' + String(seconds % 60).padStart(2,'0');
+    }, 1000);
+    window.addEventListener('pagehide', stop);
+}
+const form = box.closest('form');
+if (box.hidden && form) form.addEventListener('submit', start, true);
+else if (!box.hidden && getComputedStyle(box).display !== 'none') start();
+})();
+</script>
+JS
+}
+
+# Classic themes stream the header and the indicator before the command.
+sub disk_wait_finished {
+    return '<style>#bsd-job-running {display:none!important}</style>';
+}
+
 sub disk_action {
-    my ($script,$label,$description,$hidden,$disabled) = @_;
+    my ($script,$label,$description,$hidden,$disabled,$wait_label) = @_;
     my $attr = $disabled ? 'type="button" disabled' : 'type="submit"';
     my $button = '<button class="btn btn-default" style="max-width:100%;white-space:normal;margin:0" '.
         $attr.'>'.html_escape($label).'</button>';
     my $row = action_line($button,$description);
     return $row if $disabled;
     $hidden = join('',map { ui_hidden(@$_) } @$hidden) if ref($hidden);
-    return ui_form_start($script,'post').($hidden // '').$row.ui_form_end();
+    my $wait = $wait_label ? disk_wait_indicator($wait_label) : '';
+    return ui_form_start($script,'post').($hidden // '').$row.$wait.ui_form_end();
 }
 
 # Webmin themes may render a submit control as an input or a button.
@@ -3078,7 +3133,7 @@ sub slice_formats {
     my $type = $slice->{type} // '';
     return data_formats($type) if ($disk->{scheme} // '') eq 'GPT';
     return () unless ($disk->{scheme} // '') eq 'MBR';
-    return data_formats('linux-data') if $type eq 'linux';
+    return data_formats($type) if $type eq 'linux-data';
     my %mbr = (fat12=>'FAT12',fat16=>'FAT16',fat16lba=>'FAT16',
                fat32=>'FAT32',fat32lba=>'FAT32',ntfs=>'NTFS');
     return () unless $mbr{$type};
@@ -3116,7 +3171,8 @@ sub data_format_button {
             push @{$packages{$pkg}},$name;
         }
     }
-    my $preferred = $slice->{type} =~ /^linux/ ? 'EXT4'
+    my $preferred = ($fs // '') eq 'exfat' ? 'exFAT'
+                  : $slice->{type} =~ /^linux/ ? 'EXT4'
                   : $slice->{type} eq 'ntfs' ? 'NTFS'
                   : $slice->{size} >= 64*1048576 ? 'FAT32'
                   : $slice->{size} >= 4*1048576 ? 'FAT16' : 'FAT12';
@@ -3286,16 +3342,18 @@ sub is_zfs_device {
     return get_zfs_device_info($object) ? 1 : 0;
 }
 
-sub get_check_filesystem_command {
-    my ( $disk, $slice, $part, $repair ) = @_;
-    my $device = $part ? $part->{'device'} : $slice->{'device'};
-    my $option = $repair ? '-y' : '-n';
-    my $fstype = detect_filesystem_type($device);
-    my $qdev   = quote_path($device);
-    return undef unless $fstype && $fstype =~ /\A(?:ufs|msdosfs|ext2fs)\z/;
-    return has_command("fsck_$fstype")
-        ? "fsck_$fstype $option $qdev"
-        : "fsck -t $fstype $option $qdev";
+# FreeBSD's fsck dispatcher may not search the ports directory. Resolve
+# the actual checker before offering a check and again on every POST.
+sub filesystem_checker {
+    my ($type) = @_;
+    return unless $type && $type =~ /\A(?:ufs|msdosfs|ext2fs)\z/;
+    my $tool = $type eq 'ext2fs' ? 'e2fsck' : "fsck_$type";
+    return formatter_command($tool) || (has_command("/sbin/$tool") ? "/sbin/$tool" : undef);
+}
+
+sub checker_missing {
+    my ($type) = @_;
+    return $type eq 'ext2fs' ? $text{fsck_ext_missing} : text('data_missing',"fsck_$type");
 }
 
 # fstyp can still see an earlier filesystem at a reused starting block.
@@ -3377,8 +3435,10 @@ sub show_existing_filesystem_buttons {
     return unless $fstype;
     if ($fstype =~ /\A(?:ufs|msdosfs|ext2fs)\z/ && !is_zfs_device($object))
     {
+        my $tool = filesystem_checker($fstype);
         print disk_action( "fsck.cgi", $text{'part_fsck'},
-            $text{'part_fsckdesc'}, $hiddens );
+            $tool ? $text{'part_fsckdesc'} : html_escape(checker_missing($fstype)),
+            $hiddens, !$tool, $text{job_check} );
     }
     return if $check_only;
     if ( !@$st ) {
@@ -3452,8 +3512,7 @@ sub get_type_description {
         'fat32lba'      => 'FAT32 (LBA)',
         'fat32'         => 'FAT32',
         'fat16'         => 'FAT16',
-        'ntfs'          => 'NTFS',
-        'linux'         => 'Linux',
+        'ntfs'          => 'NTFS / exFAT',
         'freebsd'       => 'FreeBSD',
         'freebsd-ufs'   => 'FreeBSD UFS',
         'freebsd-swap'  => 'FreeBSD Swap',
@@ -4017,7 +4076,7 @@ sub list_partition_types {
         if ( defined $scheme && $scheme !~ /GPT/i ) {
             my @mbr_types = (
                 [ 'freebsd',    get_type_description('freebsd') ],
-                map({ [$_,get_type_description($_)] } qw(fat32lba fat32 fat16 ntfs linux)),
+                map({ [$_,get_type_description($_)] } qw(fat32lba fat32 fat16 ntfs linux-data)),
                 [ 'linux-swap', get_type_description('linux-swap') ],
                 [ 'efi',        get_type_description('efi') ],
             );

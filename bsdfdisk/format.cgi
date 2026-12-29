@@ -87,6 +87,7 @@ if (!$apply) {
         ui_hidden('format',$fmt->{name}),ui_hidden('stage','apply'),ui_hidden('snapshot',$snapshot),
         '<p>',($fs eq '' ? first_format_confirmation($path)
             : ui_checkbox('ack',1,$text{data_ack},0,'required').'</p><p>'.confirm_device_field($path)),'</p>',
+        disk_wait_indicator(text('job_format',$fmt->{name},$path)),
         danger_controls(ui_form_end([[undef,text('data_apply',$fmt->{name})]]));
 }
 else {
@@ -96,12 +97,14 @@ else {
     my @fresh = $check->();
     disk_error($text{write_changed}) unless $fresh[-1] eq $snapshot;
     ui_print_unbuffered_header(undef,$text{data_format},'', "intro");
+    print disk_wait_indicator(text('job_format',$fmt->{name},$path),1);
     additional_log('exec',undef,$cmd);
     my $out = backquote_command("$cmd </dev/null 2>&1");
     my $failed = $? || !defined $out;
     my $after = filesystem_signature($path);
     my $verified = !$failed && ($after // '') eq $fmt->{signature};
     end_disk_write();
+    print disk_wait_finished();
     my $action = $failed ? 'format_failed' : $verified ? 'newfs' : 'format_unverified';
     webmin_log($action,'object',$path,{%$slice,filesystem=>$fmt->{name}});
     print '<pre>',html_escape($out),'</pre>' if length($out // '');

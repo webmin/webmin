@@ -155,6 +155,15 @@ is($new->{'device'}, '/dev/ada0p2', 'correct provider');
 is_deeply(slice_free_ranges($gpt), [], 'discard stale free ranges');
 
 my $outer = {number=>4,startblock=>601,blocks=>399,type=>'freebsd'};
+my %types = map { @$_ } list_partition_types('MBR');
+like($types{ntfs},qr/NTFS.*exFAT/,'MBR type 7 identifies both filesystem options');
+ok($types{'linux-data'} && !$types{linux},'offer the gpart Linux data alias');
+for my $type (qw(linux-data ntfs)) {
+    my $data = {%$outer,type=>$type};
+    is(create_slice({%$mbr},$data),undef,"create MBR $type");
+    is($calls[-1],"gpart add -i 4 -t $type -b 601 -s 399 da1 2>&1","correct MBR $type command");
+    ok(!can_initialize_slice($mbr,$data),'no BSD label on a data slice');
+}
 is(create_slice($mbr,$outer), undef, 'MBR non-sequential index');
 is($calls[-1], 'gpart add -i 4 -t freebsd -b 601 -s 399 da1 2>&1', 'no GPT label on MBR');
 is($outer->{'device'}, '/dev/da1s4', 'correct MBR provider');
