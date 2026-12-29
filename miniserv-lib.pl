@@ -2352,6 +2352,11 @@ elsif (@_) {
 	# Keep alive specified by caller
 	$mode = $_[0];
 	}
+elsif ($header{'content-length'} || $header{'transfer-encoding'}) {
+	# Disable because the request has a body that was not read, and which
+	# would otherwise be parsed as the next request on this connection
+	$mode = 0;
+	}
 else {
 	# Keep alive determined by browser
 	$mode = $header{'connection'} =~ /(?:^|,)\s*close\s*(?:,|$)/i ? 0 :
