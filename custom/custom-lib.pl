@@ -556,11 +556,19 @@ if (&foreign_installed("servers")) {
 return ( { 'id' => 0, 'desc' => $text{'edit_this'} } );
 }
 
-# execute_custom_command(&command, environment, exports, string, print-output)
+# execute_custom_command(&command, environment, exports, string, print-output,
+#			 [user])
 # Runs some command, and returns the bytes, output and timeout flag
 sub execute_custom_command
 {
-local ($cmd, $env, $export, $str, $print) = @_;
+local ($cmd, $env, $export, $str, $print, $user) = @_;
+local @user_info = ( "root", undef, 0, 0 );
+if (&supports_users()) {
+	# Look up the user here, as this may be running on another server
+	$user ||= $cmd->{'user'};
+	@user_info = getpwnam($user);
+	@user_info || &error(&text('run_ecmduser', $user));
+	}
 &foreign_require("proc", "proc-lib.pl");
 
 &clean_environment() if ($cmd->{'clear'});

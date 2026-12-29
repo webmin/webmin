@@ -74,7 +74,7 @@ foreach $h (@hosts) {
 		($got, $out, $timeout, $ex) = &execute_custom_command(
 					$cmd, $env, $export, $str,
 					$cmd->{'format'} ne 'redirect' &&
-					$cmd->{'format'} ne 'form');
+					$cmd->{'format'} ne 'form', $user);
 		}
 	else {
 		# Remote foreign call
@@ -88,7 +88,8 @@ foreach $h (@hosts) {
 				     \@user_info, \%in, 1);
 			($got, $out, $timeout, $ex) = &remote_foreign_call(
 			   $server->{'host'}, "custom",
-			   "execute_custom_command", $cmd, $env, $export, $str);
+			   "execute_custom_command", $cmd, $env, $export, $str,
+			   0, $user);
 			};
 		if ($@ =~ /timeout/) {
 			$timeout = 1;
