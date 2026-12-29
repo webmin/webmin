@@ -1,13 +1,19 @@
 ## Changelog
 
-#### 2.691 (December 27, 2026)
-* Update HTTP file downloads to use the standard buffer size instead of reading 1 KB at a time
+#### 2.691 (December 29, 2026)
+* Fix MiniServ to accept only `GET` and `HEAD` requests for static files
+* Fix MiniServ treating leftover data as a new request
+* Fix validation for MiniServ logout IDs
 * Fix database names being read as client options or connection settings in the MySQL/MariaDB and PostgreSQL modules, which let restricted users run commands as root and broke databases with `:` or `=` in their names
 * Fix MySQL/MariaDB client configuration overriding the local file import restriction, which let restricted users read files on the server
 * Fix MySQL/MariaDB imports, SQL file execution, backups and shutdown recording the database password in the Webmin Actions Log when it is passed on the command line
 * Fix PostgreSQL queries and SQL files running in the wrong database, and backups and restores failing, when an SSL mode is set
 * Fix restricted module permission defaults for one Webmin user being applied to other users checked in the same request
 * Fix stray closing anchor tags in disabled page flipper links [#2982](https://github.com/webmin/webmin/pull/2982)
+* Fix Nginx quoting errors that let restricted users add unauthorized directives
+* Fix missing images in HTML email after an embedded image
+* Fix image blocking in HTML email changing alt text and URLs or leaving empty placeholders
+* Update HTTP file downloads to use the standard buffer size instead of reading 1 KB at a time
 
 #### 2.690 (December 21, 2026)
 * Add an ACME Certificates module for Certbot and provider settings
