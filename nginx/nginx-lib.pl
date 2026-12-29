@@ -768,8 +768,8 @@ sub join_words
 {
 my @rv;
 foreach my $w (@_) {
-	# Quote words with spaces, separators, variables or a # comment marker
-	my $quote = $w =~ /\s|;|\$/ && $w !~ /^\$/ || $w =~ /#/;
+	# Keep each value in one Nginx argument, even if it starts with a variable.
+	my $quote = $w =~ /[\s;#{}]|^['"]/ || $w =~ /\$/ && $w !~ /^\$/;
 	if ($w eq "") {
 		push(@rv, '""');
 		}
@@ -777,6 +777,8 @@ foreach my $w (@_) {
 		push(@rv, "\"$w\"");
 		}
 	elsif ($quote) {
+		# We don't escape quotes inside a quoted argument.
+		$w =~ /'/ && &error(&text('opt_equotes', &html_escape($w)));
 		push(@rv, "'$w'");
 		}
 	else {
@@ -1417,6 +1419,9 @@ elsif ($in->{$name."_def"} == 2) {
 else {
 	my $v = $in->{$name};
 	$v eq '' && &error(&text('opt_missing', $text{'opt_'.$name}));
+	# A trailing backslash can escape the closing quote or semicolon.
+	# The config parser can't preserve line breaks in a realm.
+	$v =~ /[\\\r\n]/ && &error($text{'opt_e'.$name});
 	&save_directive($parent, $name, [ $v ]);
 	}
 }
