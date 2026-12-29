@@ -1336,22 +1336,25 @@ my $dump = &quote_path($config{'dump_cmd'}).
 	     ($format eq 'p' ? "" : " -b").
 	     $tablesarg.
 	     " -F".quotemeta($format)." -- ".&dbname_flag($db);
-my $cmd = "$dump | $writer";
+# The pipeline status only reflects the writer, so flag dump failures on stderr.
+my $flag = "|| echo WEBMIN_DUMP_FAILED >&2";
 my $sameunix = $postgres_sameunix && defined(getpwnam($postgres_login));
-if ($user) {
+my $cmd;
+if ($sameunix && !$user) {
+	# Postgres connections have to be made as the 'postgres' Unix user
+	$cmd = &command_with_login(
+		&command_as_user($postgres_login, 0, "($dump $flag) | $writer"));
+	}
+else {
 	# Keep database authentication separate from the file writer's user.
 	$dump = &command_as_user($postgres_login, 0, $dump) if ($sameunix);
-	$cmd = &command_with_login($dump)." | ".
-	       &command_as_user($user, 0, $writer);
+	$writer = &command_as_user($user, 0, $writer) if ($user);
+	$cmd = "(".&command_with_login($dump)." $flag) | $writer";
 	}
-elsif ($sameunix) {
-	# Postgres connections have to be made as the 'postgres' Unix user
-	$cmd = &command_as_user($postgres_login, 0, $cmd);
-	}
-$cmd = &command_with_login($cmd) if (!$user);
-my $out = &backquote_logged("($cmd) 2>&1");
-if ($? || $out =~ /could not|error|failed/i) {
-	return $out;
+my $out = &backquote_logged("( $cmd ) 2>&1");
+my $failed = $out =~ s/WEBMIN_DUMP_FAILED\n//;
+if ($failed || $? || $out =~ /could not|error|failed/i) {
+	return $out || $text{'backup_err'};
 	}
 return undef;
 }
