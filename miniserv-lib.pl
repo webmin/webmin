@@ -1624,7 +1624,7 @@ if (&get_type($full) eq "internal/cgi" && $validated != 4) {
 	}
 else {
 	# A file to output
-	if ($method ne "GET") {
+	if ($method ne "GET" && $method ne "HEAD") {
 		&http_error(500, "Invalid request method for static file");
 		}
 	print DEBUG "handle_request: outputting file $full\n";
