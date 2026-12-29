@@ -105,6 +105,12 @@ subtest 'image settings still apply after an embedded image' => sub {
 
 subtest 'image settings change only source attributes' => sub {
 	my $url = 'https://example.org/photo.png';
+	my $lazy = '<img srcset="large.png 2x" data-src="small.png" alt="Photo">';
+	my @urls;
+	is(disable_html_images(qq{A${lazy}B<img src="$url">C}, 2, \@urls), 'ABC',
+	   'mode 2 removes images with and without src');
+	is_deeply(\@urls, [ $url ], 'Show images still gets only the real src');
+
 	my $alt = 'alt="Example src=photo"';
 	for my $mode (1, 3) {
 		my $attr = $mode == 1 ? 'data-nosrc' : 'data-presrc';

@@ -3076,16 +3076,17 @@ while ($html =~ m{<\s*img(?=[\s/>])}ig) {
 		$img //= $2;
 		push(@sources, $-[1]);
 		}
-	next if (!@sources || $html !~ m{\G[\s/]*>}gc);
-	$img =~ s/^'(.*)'$/$1/s || $img =~ s/^"(.*)"$/$1/s;
-	my $embedded = $img =~ /^data:/i;
-	push(@$urls, $img) if ($urls && !$embedded);
+	next if ($html !~ m{\G[\s/]*>}gc);
 	if ($dis == 2) {
 		$newhtml .= substr($html, $pos, $start - $pos);
 		$pos = pos($html);
 		}
-	elsif (($dis == 1 && $img =~ /^(http|https|ftp):/) ||
-	       ($dis == 3 && !$embedded && $img !~ /^cid:/)) {
+	next if (!@sources);
+	$img =~ s/^'(.*)'$/$1/s || $img =~ s/^"(.*)"$/$1/s;
+	my $embedded = $img =~ /^data:/i;
+	push(@$urls, $img) if ($urls && !$embedded);
+	if (($dis == 1 && $img =~ /^(http|https|ftp):/) ||
+	    ($dis == 3 && !$embedded && $img !~ /^cid:/)) {
 		my $mask = $dis == 1 ? 'data-nosrc' : 'data-presrc';
 		# Browsers use the first src, so mask duplicates too.
 		foreach my $src (@sources) {
