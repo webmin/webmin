@@ -1624,6 +1624,9 @@ if (&get_type($full) eq "internal/cgi" && $validated != 4) {
 	}
 else {
 	# A file to output
+	if ($method ne "GET") {
+		&http_error(500, "Invalid request method for static file");
+		}
 	print DEBUG "handle_request: outputting file $full\n";
 	$gzfile = $full.".gz";
 	$gzipped = 0;
