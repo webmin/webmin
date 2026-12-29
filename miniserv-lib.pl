@@ -450,6 +450,8 @@ foreach my $m (@mobile_prefixes) {
 	}
 
 # check for the logout flag file, and if existent deny authentication
+# The ID is created by switch_user.cgi, and is always a number
+$in{'miniserv_logout_id'} = "" if ($in{'miniserv_logout_id'} !~ /\A\d*\z/);
 if ($config{'logout'} && -r $config{'logout'}.$in{'miniserv_logout_id'}) {
 	print DEBUG "handle_request: logout flag set\n";
 	$deny_authentication++;
