@@ -6402,17 +6402,17 @@ if ($ENV{'HTTP_X_REQUESTED_WITH'} ne "XMLHttpRequest" &&
         $url =~ s/[?|&]$xnav//g;
         $salt =~ tr/A-Za-z0-9//cd;
 
-        if (!$trust) {
-            my @parent_dir = split('/', $url);
-            $url = &get_webprefix() ? $parent_dir[2] : $parent_dir[1];
-            # Redirect to root in case of no module, i.e. /sysinfo.cgi
-            if ($url =~ /\.cgi/) {
-                $url = "/";
-                }
-            # Redirect to module's root, i.e. /apache/
-            else {
-                $url = "/" . $url . "/";
-                }
+        # The theme reopens saved URLs as internal links. Check the
+        # original referrer even for trusted scripts.
+        my $known = $gconfig{'referer'} ||
+                    (!$referer_site ? !$gconfig{'referers_none'} :
+                     &indexof($referer_site, @referers) >= 0 ||
+                     $referer_site eq $http_host &&
+                     (!$referer_port || !$http_port ||
+                      $referer_port == $http_port));
+        if (!$trust || !$known) {
+            # The theme may have changed $module_name while loading a module.
+            $url = $ENV{'SCRIPT_NAME'} =~ /^(\/[^\/]+\/)/ ? $1 : "/";
             }
         $var{$key} = $url;
         
