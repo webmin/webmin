@@ -145,6 +145,7 @@ subtest 'HTML print output respects the selected image mode' => sub {
 	our ($module_name, %in);
 	local $module_name = 'mailbox';
 	local $ENV{'HTTP_HOST'} = 'mail.example.test';
+	local $ENV{'SERVER_PORT'};
 	local $in{'images'} = 0;
 	my $mail = { 'header' => { 'subject' => 'Invoice' },
 		     'attach' => [ { 'header' => { 'content-id' => '<logo>' }, 'idx' => 1 } ] };
@@ -164,6 +165,10 @@ subtest 'HTML print output respects the selected image mode' => sub {
 		   "browser access to external images in mode $mode");
 		is($page =~ m{data-presrc="https://example\.org/photo\.png"} ? 1 : 0,
 		   $mode == 3 ? 1 : 0, "image marked for server download in mode $mode");
+		my $images = $mode == 2 ? "'none'" : 'data: blob: '.($mode == 0 ? '*' :
+			join(' ', map { "$_://mail.example.test/mailbox/detach.cgi" } qw(http https)));
+		like($page, qr/content="default-src 'none'; style-src 'unsafe-inline'; img-src \Q$images\E"/,
+		   "only inline styles and allowed images load in mode $mode");
 		}
 	};
 

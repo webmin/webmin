@@ -3128,9 +3128,6 @@ sub mail_frame_html
 {
 my ($html, $webprefix, $mode) = @_;
 $mode //= 1;
-# Match theme styles and fonts by path. A proxy can hide the public
-# hostname, and CSP cannot list IPv6 addresses.
-my $theme = "http://*:*$webprefix/unauthenticated/";
 # Allow inline images from the request host and trusted referrers.
 my @hosts = ($ENV{'HTTP_HOST'}, map { "$_:*" } split(/\s+/, $gconfig{'referers'}));
 # A proxy may omit the port from the Host header, so allow the server
@@ -3152,9 +3149,11 @@ $html =~ s{(?<=[\s/"'])($attrs)(?=\s*=)}{"&#".ord($1).";".substr($1, 1)}gie;
 # Disable meta tags so the message cannot use them to change the
 # referrer policy or refresh the frame.
 $html =~ s/<meta\b/<link/gi;
+# Allow only inline styles. Allowing a directory would also allow encoded
+# paths that lead out of it, so a message could load any page.
 return &html_escape("<meta name=referrer content=no-referrer>".
 	"<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; ".
-	"style-src 'unsafe-inline' $theme; font-src $theme; img-src $images\">".&trim($html));
+	"style-src 'unsafe-inline'; img-src $images\">".&trim($html));
 }
 
 # iframe_body(body)
