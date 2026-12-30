@@ -54,10 +54,15 @@ if ($in{'action'} eq "fetch") {
                 # Check if download worked
                 &$error("File download failed : $err")
                     if ($err);
-                # Get MIME content type
-                my $mime_type = $response_headers->{'content-type'};
+                # The sender of an email controls this file and its type, so
+                # keep only image types and never open it as a page
+                my ($mime_type) = $response_headers->{'content-type'} =~
+                                  /^\s*(image\/[\w.+-]+)/i;
+                $mime_type ||= "application/octet-stream";
                 print "x-no-links: 1\n";
-                print "Content-type: $mime_type;\n\n";
+                print "X-Content-Type-Options: nosniff\n";
+                print "Content-Disposition: Attachment\n";
+                print "Content-type: $mime_type\n\n";
                 print $img;
                 exit;
                 }
