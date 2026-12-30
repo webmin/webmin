@@ -108,7 +108,7 @@ if ($config{'system_crontab'}) {
 	}
 
 # read package-specific cron files
-opendir(DIR, &translate_filename($config{'cronfiles_dir'}));
+opendir(DIR, $config{'cronfiles_dir'});
 my @files = sort { $a cmp $b } readdir(DIR);
 closedir(DIR);
 foreach my $f (@files) {
@@ -188,7 +188,7 @@ if ($single_user) {
 	@users = ( $single_user );
 	}
 else {
-	opendir(DIR, &translate_filename($config{'cron_dir'}));
+	opendir(DIR, $config{'cron_dir'});
 	@users = grep { !/^\./ } readdir(DIR);
 	closedir(DIR);
 	}
@@ -309,8 +309,7 @@ elsif ($fcron) {
 			 undef, $cron_temp_file, undef);
 	}
 else {
-	system("cp ".quotemeta(
-			&translate_filename("$config{'cron_dir'}/$_[0]->{'user'}")).
+	system("cp ".quotemeta("$config{'cron_dir'}/$_[0]->{'user'}").
 	       " ".quotemeta($cron_temp_file)." 2>/dev/null");
 	}
 }
@@ -725,7 +724,7 @@ sub expand_run_parts
 local $dir = $_[0];
 $dir = "$config{'run_parts_dir'}/$dir"
 	if ($config{'run_parts_dir'} && $dir !~ /^\//);
-opendir(DIR, &translate_filename($dir));
+opendir(DIR, $dir);
 local @rv = readdir(DIR);
 closedir(DIR);
 @rv = grep { /^[a-zA-Z0-9\_\-]+$/ } @rv;
@@ -1706,7 +1705,7 @@ if ($config{'system_crontab'}) {
 	push(@files, $config{'system_crontab'});
 	}
 if ($config{'cronfiles_dir'}) {
-	push(@files, glob(&translate_filename($config{'cronfiles_dir'})."/*"));
+	push(@files, glob($config{'cronfiles_dir'}."/*"));
 	@files = grep { -f $_ } @files;
 	}
 return &unique(@files);
