@@ -24,14 +24,14 @@ elsif ($in{'delete'}) {
 
 	$pinfo = $plist[$in{'part'}];
 	$dname = &mount::device_name($pinfo->{'device'});
-	print "<center><form action=save_part.cgi>\n";
-	print "<input type=hidden name=disk value='$in{'disk'}'>\n";
-	print "<input type=hidden name=part value='$in{'part'}'>\n";
-	print "<input type=hidden name=delete value=1>\n";
-	print "<b>",&text('delete_rusure', $dname,
-			  "<tt>$pinfo->{'device'}</tt>"),"</b><p>\n";
-	print "<input type=submit name=confirm value='$text{'delete_ok'}'>\n";
-	print "</form></center>\n";
+	print &ui_confirmation_form(
+		"save_part.cgi",
+		&text('delete_rusure', $dname,
+                      "<tt>".&html_escape($pinfo->{'device'})."</tt>"),
+		[ [ 'disk', $in{'disk'} ],
+		  [ 'part', $in{'part'} ],
+		  [ 'delete', 1 ] ],
+		[ [ $text{'delete_ok'}, 'confirm' ] ]);
 
 	&ui_print_footer("edit_disk.cgi?device=$dinfo->{'device'}",
 			 $text{'disk_return'});
