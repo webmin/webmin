@@ -943,24 +943,24 @@ ignored for match purposes.
 =cut
 sub recursive_change
 {
-local(@list, $f, @stbuf);
-local $real = &translate_filename($_[0]);
+my ($real, $olduid, $oldgid, $newuid, $newgid) = @_;
+my (@list, $f, @stbuf);
 (@stbuf = stat($real)) || return;
 (-l $real) && return;
-if (($_[1] < 0 || $_[1] == $stbuf[4]) &&
-    ($_[2] < 0 || $_[2] == $stbuf[5])) {
+if (($olduid < 0 || $olduid == $stbuf[4]) &&
+    ($oldgid < 0 || $oldgid == $stbuf[5])) {
 	# Found match..
 	&set_ownership_permissions(
-		$_[3] < 0 ? $stbuf[4] : $_[3],
-	      	$_[4] < 0 ? $stbuf[5] : $_[4], undef, $_[0]);
+		$newuid < 0 ? $stbuf[4] : $newuid,
+	      	$newgid < 0 ? $stbuf[5] : $newgid, undef, $real);
 	}
 if (-d $real) {
 	opendir(DIR, $real);
 	@list = readdir(DIR);
 	closedir(DIR);
 	foreach $f (@list) {
-		if ($f eq "." || $f eq "..") { next; }
-		&recursive_change("$_[0]/$f", $_[1], $_[2], $_[3], $_[4]);
+		next if ($f eq "." || $f eq "..");
+		&recursive_change("$_[0]/$f", $olduid, $oldgid, $newuid, $newgid);
 		}
 	}
 }
@@ -1188,7 +1188,7 @@ elsif (-d $_[0]) {
 	}
 else {
 	# Just a normal file .. copy it
-	local @st = stat(&translate_filename($_[0]));
+	local @st = stat($_[0]);
 	&system_logged("cp ".quotemeta($_[0])." ".quotemeta("$_[1]/$base")." >/dev/null 2>/dev/null");
 	&set_ownership_permissions($_[2], $_[3], $st[2], "$_[1]/$base");
 	$nochown++;
