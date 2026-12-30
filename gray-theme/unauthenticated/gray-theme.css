@@ -1744,6 +1744,21 @@ table:not(.ui_columns):has(> tbody > tr > td > input[name="all_mins"]) {
 	& > tbody > tr > td > table td { padding: 0 4px 0 0; }
 	& > tbody > tr:last-child > td { padding-bottom: 8px; }
 }
+/* Join the lists in each schedule group, including the shorter last list of days. */
+tr:has(> td > input[name="all_mins"], > td > .ui_radio_option > input[name="all_mins"]) > td > table > tbody > tr:has(> td + td) {
+	display: flex;
+	& > td { display: contents; }
+	& > td + td > select {
+		margin-inline-start: -1px;
+		border-start-start-radius: 0;
+		border-end-start-radius: 0;
+	}
+	& > td:not(:last-child) > select {
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
+	}
+	& > td > select:focus { z-index: 1; }
+}
 /* Older directive editors place adjoining fields in a plain bordered table. */
 .ui_form_value > table[border]:not([border="0"]) {
 	display: inline-block;
