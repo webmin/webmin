@@ -6311,6 +6311,9 @@ my $unsafe_index = $unsafe_index_cgi ||
 		   &get_module_variable('$unsafe_index_cgi');
 my $trustvar = $trust_unknown_referers ||
 	       &get_module_variable('$trust_unknown_referers');
+my $image = $ENV{'HTTP_SEC_FETCH_DEST'} eq 'image' ||
+	    !$ENV{'HTTP_SEC_FETCH_DEST'} &&
+	    $ENV{'HTTP_ACCEPT'} =~ m{^image/}i;
 my $trust = 0;
 if (!$0) {
 	# Script name not known
@@ -6364,9 +6367,7 @@ elsif (!$referer_site) {
 		$trust = 0;
 		}
 	}
-elsif ($trustvar != 2 &&
-       ($ENV{'HTTP_SEC_FETCH_DEST'} eq 'image' ||
-        !$ENV{'HTTP_SEC_FETCH_DEST'} && $ENV{'HTTP_ACCEPT'} =~ m{^image/}i) &&
+elsif ($trustvar != 2 && $image &&
        ($r =~ m{^[^?]*/mailbox(?:es)?/(?:view|reply|print)_mail\.cgi(?:\?|$)} ||
         $r =~ m{^https?://[^/]+/?$} && $ENV{'HTTP_SEC_FETCH_SITE'} ne 'same-origin')) {
 	# For images loaded by email CSS, the browser may send the full page
@@ -6387,7 +6388,8 @@ else {
 	$trust = 0;
 	}
 # Check for trigger URL to simply redirect to root: required for Authentic Theme 19.00+
-if ($ENV{'HTTP_X_REQUESTED_WITH'} ne "XMLHttpRequest" &&
+# Images are skipped, as an email could use one to save a URL for the theme.
+if (!$image && $ENV{'HTTP_X_REQUESTED_WITH'} ne "XMLHttpRequest" &&
     $ENV{'REQUEST_URI'} !~ /xhr/  &&
     $ENV{'REQUEST_URI'} !~ /pjax/ &&
     $ENV{'REQUEST_URI'} =~ /xnavigation=1/) {

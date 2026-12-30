@@ -24,7 +24,8 @@ open(my $fh, '>', "$dir/$name") or die $!;
 print $fh $content;
 close($fh) or die $!;
 }
-write_fixture('config', "os_type=generic-linux\nos_version=0\nlang=en\n");
+write_fixture('config', "os_type=generic-linux\nos_version=0\nlang=en\n".
+	"tempdir=$dir/tmp\n");
 write_fixture('miniserv.conf', "root=$root\n");
 write_fixture('webmin.acl', "api: acl\nordinary: acl\n");
 write_fixture('api.acl', "api_only=virtual-server/remote.cgi\nrpc=1\n");
@@ -49,7 +50,7 @@ sub request
 my ($user, $endpoint, $bypass, $cli, $base) = @_;
 local %ENV = %ENV;
 delete @ENV{qw(FOREIGN_MODULE_NAME FOREIGN_ROOT_DIRECTORY
-	FOREIGN_MODULE_SEC_CHECK REMOTE_USER_PROTO)};
+	FOREIGN_MODULE_SEC_CHECK REMOTE_USER_PROTO SERVER_PORT)};
 @ENV{qw(WEBMIN_CONFIG WEBMIN_VAR SERVER_ROOT REMOTE_USER BASE_REMOTE_USER
 	MINISERV_CONFIG)} =
 	($dir, "$dir/var", $root, $user, $base || $user, "$dir/miniserv.conf");
@@ -112,5 +113,23 @@ for my $case (
 	my (undef, $page) = request('ordinary', '');
 	like($page, $allow ? qr/ENTRY_REACHED/ : qr/Security Warning/,
 	     "request from $path (Sec-Fetch-Site='$site', Sec-Fetch-Dest='$dest')");
+	}
+
+# The theme opens a saved URL later, so an image in an email must not save one.
+$script = '/acl/index.cgi';
+for my $case (
+	[ 'image', '*/*', 0 ],
+	[ '', 'image/webp,image/*,*/*;q=0.8', 0 ],
+	[ 'document', 'text/html', 1 ],
+	[ '', 'text/html', 1 ]) {
+	my ($dest, $accept, $count) = @$case;
+	local @ENV{qw(REQUEST_URI SESSION_ID HTTP_HOST HTTP_REFERER HTTP_SEC_FETCH_DEST HTTP_ACCEPT)} =
+		("$script?xnavigation=1", 'abcdef123456', 'example.test',
+		 'http://example.test/mailboxes/view_mail.cgi', $dest, $accept);
+	request('ordinary', '');
+	my @saved = glob("$dir/tmp*/.theme_*");
+	is(scalar(@saved), $count,
+	   "saved URLs (Sec-Fetch-Dest='$dest', Accept='$accept')");
+	unlink(@saved);
 	}
 done_testing();
