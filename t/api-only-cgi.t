@@ -25,7 +25,7 @@ print $fh $content;
 close($fh) or die $!;
 }
 write_fixture('config', "os_type=generic-linux\nos_version=0\nlang=en\n".
-	"tempdir=$dir/tmp\n");
+	"tempdir=$dir/tmp\nrelative_redir=1\n");
 write_fixture('miniserv.conf', "root=$root\n");
 write_fixture('webmin.acl', "api: acl\nordinary: acl\n");
 write_fixture('api.acl', "api_only=virtual-server/remote.cgi\nrpc=1\n");
@@ -126,7 +126,12 @@ for my $case (
 	local @ENV{qw(REQUEST_URI SESSION_ID HTTP_HOST HTTP_REFERER HTTP_SEC_FETCH_DEST HTTP_ACCEPT)} =
 		("$script?xnavigation=1", 'abcdef123456', 'example.test',
 		 'http://example.test/mailboxes/view_mail.cgi', $dest, $accept);
-	request('ordinary', '');
+	my ($exit, $page, $err) = request('ordinary', '');
+	if ($count) {
+		is($exit, 0, 'navigation request completed') or diag($err);
+		like($page, qr{^Location: /\r?$}m, 'navigation redirects to the root');
+		unlike($page, qr/ENTRY_REACHED/, 'redirect stops before the page runs');
+		}
 	my @saved = glob("$dir/tmp*/.theme_*");
 	is(scalar(@saved), $count,
 	   "saved URLs (Sec-Fetch-Dest='$dest', Accept='$accept')");

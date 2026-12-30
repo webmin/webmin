@@ -6433,6 +6433,7 @@ if (!$image && $ENV{'HTTP_X_REQUESTED_WITH'} ne "XMLHttpRequest" &&
         	};
         }
     &redirect("/");
+    exit;
 	}
 if (!$trust) {
 	# Looks like a link from elsewhere .. show an error
