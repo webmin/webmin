@@ -130,6 +130,7 @@ help_eheader=Missing &lt;header&gt; section
 help_einclude3=Failed to include help page $1
 help_eif=$1 failed : $2
 help_eexec=$1 failed : $2
+help_emodule=Module does not exist
 
 referer_title=Security Warning
 referer_warn=<b>Warning!</b> Webmin has detected that the program $2 was linked to from the URL $1, which appears to be outside the Webmin server. This may be an attempt to trick your server into executing a dangerous command.

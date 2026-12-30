@@ -9,11 +9,17 @@ use WebminCore;
 &error_setup($text{'help_err'});
 $ENV{'PATH_INFO'} !~ /[\\\&\;\`\'\"\|\*\?\~\<\>\^\(\)\[\]\{\}\$\n\r]/ ||
 	&error($text{'help_epath'});
-$ENV{'PATH_INFO'} =~ /^\/(\S+)\/(\S+)$/ || &error($text{'help_epath'});
+$ENV{'PATH_INFO'} =~ /^\/([^\/]+)\/(\S+)$/ || &error($text{'help_epath'});
 my $module = $1;
 my $file = $2;
-# The module and file are a local path, never a URL
+
+# Validate module path
 $module !~ /:|^\/|\/\// && $file !~ /:/ || &error($text{'help_epath'});
+$module =~ /\.\./ && &error($text{'help_epath'});
+$file =~ /\.\./ && &error($text{'help_epath'});
+%minfo = &get_module_info($module);
+%tinfo = &get_theme_info($module);
+%minfo || %tinfo || &error($text{'help_emodule'});
 &ReadParse();
 
 # An image name is a direct URL inside the module
