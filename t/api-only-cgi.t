@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use Test::More;
 use File::Temp qw(tempdir);
+use File::Copy qw(copy);
 use FindBin;
 use Cwd qw(abs_path);
 use IPC::Open3;
@@ -41,6 +42,7 @@ init_config();
 print "ENTRY_REACHED rpc=", webmin_user_can_rpc(), "\n";
 PERL
 
+my $server_root = $root;
 my $script = '/acl/index.cgi';
 
 # request(user, endpoint, [bypass], [cli], [base-user])
@@ -53,7 +55,7 @@ delete @ENV{qw(FOREIGN_MODULE_NAME FOREIGN_ROOT_DIRECTORY
 	FOREIGN_MODULE_SEC_CHECK REMOTE_USER_PROTO SERVER_PORT)};
 @ENV{qw(WEBMIN_CONFIG WEBMIN_VAR SERVER_ROOT REMOTE_USER BASE_REMOTE_USER
 	MINISERV_CONFIG)} =
-	($dir, "$dir/var", $root, $user, $base || $user, "$dir/miniserv.conf");
+	($dir, "$dir/var", $server_root, $user, $base || $user, "$dir/miniserv.conf");
 if ($cli) {
 	# Local commands must keep their existing behavior.
 	delete @ENV{qw(SCRIPT_NAME REQUEST_METHOD)};
@@ -115,26 +117,75 @@ for my $case (
 	     "request from $path (Sec-Fetch-Site='$site', Sec-Fetch-Dest='$dest')");
 	}
 
-# The theme opens a saved URL later, so an image in an email must not save one.
+# A theme can save the target before Webmin redirects to the root. Use a
+# different trigger from Authentic Theme so this tests the theme's declaration.
+mkdir("$dir/navigation") or die $!;
+mkdir("$dir/lang") or die $!;
+copy("$root/lang/en", "$dir/lang/en") or die $!;
+write_fixture('miniserv.conf', "root=$root\nextraroot_0=$dir\n");
+write_fixture('navigation/theme.info', "spa=1\nnomodcall=reload=1\n");
+write_fixture('navigation/child.pl', "use WebminCore;\ninit_config();\n1;\n");
+write_fixture('navigation/theme.pl', <<'PERL');
+# Real themes can load modules that call init_config() again.
+foreign_require('navigation', 'child.pl');
+print "Module loaded\n";
+sub theme_save_navigation
+{
+print "Saved: $_[0]\n";
+}
+1;
+PERL
+$server_root = $dir;
 $script = '/acl/index.cgi';
+local @ENV{qw(THEME_DIRS REQUEST_URI HTTP_HOST HTTP_REFERER)} =
+	('navigation', "$script?tab=users&reload=1", 'example.test',
+	 'http://example.test/mailboxes/view_mail.cgi');
+
+(undef, $out) = request('ordinary', '');
+like($out, qr{^Location: /\r?$}m, 'theme without a save hook still redirects');
+unlike($out, qr/Saved:|ENTRY_REACHED/, 'no module call when only the trigger is declared');
+write_fixture('navigation/config', "functions=theme.pl\n");
+
 for my $case (
 	[ 'image', '*/*', 0 ],
 	[ '', 'image/webp,image/*,*/*;q=0.8', 0 ],
 	[ 'document', 'text/html', 1 ],
 	[ '', 'text/html', 1 ]) {
-	my ($dest, $accept, $count) = @$case;
-	local @ENV{qw(REQUEST_URI SESSION_ID HTTP_HOST HTTP_REFERER HTTP_SEC_FETCH_DEST HTTP_ACCEPT)} =
-		("$script?xnavigation=1", 'abcdef123456', 'example.test',
-		 'http://example.test/mailboxes/view_mail.cgi', $dest, $accept);
+	my ($dest, $accept, $save) = @$case;
+	local @ENV{qw(HTTP_SEC_FETCH_DEST HTTP_ACCEPT)} = ($dest, $accept);
 	my ($exit, $page, $err) = request('ordinary', '');
-	if ($count) {
-		is($exit, 0, 'navigation request completed') or diag($err);
+	is($exit, 0, 'request completed') or diag($err);
+	if ($save) {
+		like($page, qr/^Module loaded$/m, 'nested module finished loading before the redirect');
+		like($page, qr{^Saved: \Q$ENV{'REQUEST_URI'}\E$}m, 'passes the full local URL');
 		like($page, qr{^Location: /\r?$}m, 'navigation redirects to the root');
 		unlike($page, qr/ENTRY_REACHED/, 'redirect stops before the page runs');
 		}
-	my @saved = glob("$dir/tmp*/.theme_*");
-	is(scalar(@saved), $count,
-	   "saved URLs (Sec-Fetch-Dest='$dest', Accept='$accept')");
-	unlink(@saved);
+	else {
+		unlike($page, qr/Saved:|Location:/, 'images cannot trigger navigation');
+		like($page, qr/ENTRY_REACHED/, 'image request continues normally');
+		}
+	}
+for my $case (
+	[ '', $ENV{'REQUEST_URI'}, '' ],
+	[ 'navigation', "$script?tab=users", '' ],
+	[ 'navigation', $ENV{'REQUEST_URI'}, 'XMLHttpRequest' ],
+	[ 'navigation', "$script?xhr=1&reload=1", '' ],
+	[ 'navigation', "$script?pjax=1&reload=1", '' ]) {
+	local @ENV{qw(THEME_DIRS REQUEST_URI HTTP_X_REQUESTED_WITH)} = @$case;
+	my (undef, $page) = request('ordinary', '');
+	like($page, qr/ENTRY_REACHED/, 'request without theme navigation runs normally');
+	unlike($page, qr/Saved:|Location:/, 'no navigation request was saved');
+	}
+{
+	local $ENV{'HTTP_REFERER'} = 'http://other.test/';
+	for my $path ('/acl/index.cgi', '/acl/edit_user.cgi') {
+		$script = $path;
+		local $ENV{'REQUEST_URI'} = "$script?tab=users&reload=1";
+		my (undef, $page) = request('ordinary', '');
+		like($page, qr{^Saved: /acl/$}m, "only the module root is saved for an external link to $script");
+		like($page, qr{^Location: /\r?$}m, 'nested initialization leaves the redirect to the original request');
+		unlike($page, qr/ENTRY_REACHED/, 'external link stops before the page runs');
+		}
 	}
 done_testing();

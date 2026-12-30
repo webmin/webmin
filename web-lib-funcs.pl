@@ -6387,53 +6387,38 @@ else {
 	# Unknown link source
 	$trust = 0;
 	}
-# Check for trigger URL to simply redirect to root: required for Authentic Theme 19.00+
-# Images are skipped, as an email could use one to save a URL for the theme.
-if (!$image && $ENV{'HTTP_X_REQUESTED_WITH'} ne "XMLHttpRequest" &&
-    $ENV{'REQUEST_URI'} !~ /xhr/  &&
-    $ENV{'REQUEST_URI'} !~ /pjax/ &&
-    $ENV{'REQUEST_URI'} =~ /xnavigation=1/) {
+# Only the original page request can ask the theme to reopen a URL.
+# Loading the theme can itself call init_config() in another module.
+my $uri = $ENV{'REQUEST_URI'};
+if ($current_theme && !defined($ENV{'FOREIGN_MODULE_NAME'}) && !$image &&
+    $ENV{'HTTP_X_REQUESTED_WITH'} ne 'XMLHttpRequest' &&
+    $uri =~ /\?/ && $uri !~ /xhr|pjax/) {
+	my $trigger = &get_current_theme_info_cached()->{'nomodcall'};
+	if ($trigger && index($uri, $trigger) >= 0) {
+		# A trusted script can still have an unknown referrer. Only
+		# pass the module root to the theme in that case.
+		my $known = $gconfig{'referer'} ||
+		    (!$referer_site ? !$gconfig{'referers_none'} :
+		     &indexof($referer_site, @referers) >= 0 ||
+		     $referer_site eq $http_host &&
+		     (!$referer_port || !$http_port ||
+		      $referer_port == $http_port));
+		my $url = &get_webprefix().$uri;
+		if (!$trust || !$known) {
+			$url = $ENV{'SCRIPT_NAME'} =~ m{^(/[^/]+/)} ? $1 : "/";
+			}
 
-    # Store request URI, if safe
-    if ($main::session_id && $remote_user && !$main::redirect_built++) {
-        my %var;
-        my $key  = 'goto';
-        my $xnav = "xnavigation=1";
-        my $url  = "@{[&get_webprefix()]}$ENV{'REQUEST_URI'}";
-        my $salt = substr(&encode_base64($main::session_id), 0, 6);
-        $url =~ s/[?|&]$xnav//g;
-        $salt =~ tr/A-Za-z0-9//cd;
-
-        # The theme reopens saved URLs as internal links. Check the
-        # original referrer even for trusted scripts.
-        my $known = $gconfig{'referer'} ||
-                    (!$referer_site ? !$gconfig{'referers_none'} :
-                     &indexof($referer_site, @referers) >= 0 ||
-                     $referer_site eq $http_host &&
-                     (!$referer_port || !$http_port ||
-                      $referer_port == $http_port));
-        if (!$trust || !$known) {
-            # The theme may have changed $module_name while loading a module.
-            $url = $ENV{'SCRIPT_NAME'} =~ /^(\/[^\/]+\/)/ ? $1 : "/";
-            }
-        $var{$key} = $url;
-        
-        # Store unique file name
-        my $url_to_filename = $url;
-        $url_to_filename =~ s/cgi//g;
-        $url_to_filename =~ s/[^A-Za-z0-9]//g;
-        $url_to_filename = time() . &encode_base64($url_to_filename, 'noeol');
-        $url_to_filename =~ s/[^A-Za-z0-9]//g;
-        $url_to_filename = substr($url_to_filename, 0, 128);
-
-        # Write URL for the theme to read and open
-        eval {
-            $main::error_must_die = 1;
-	        &write_file(&tempname('.theme_' . $salt . '_' . $url_to_filename . '_' . get_product_name() . '_' . $key . '_' . $remote_user), \%var);
-        	};
-        }
-    &redirect("/");
-    exit;
+		# The target is now fixed. Modules loaded by the theme must
+		# not process the same referrer a second time.
+		local $main::no_referers_check = 1;
+		&load_theme_library();
+		if (defined(&theme_save_navigation)) {
+			&theme_save_navigation($url);
+			}
+		# A theme declaring nomodcall must never run the original CGI.
+		&redirect("/");
+		exit;
+		}
 	}
 if (!$trust) {
 	# Looks like a link from elsewhere .. show an error
