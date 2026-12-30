@@ -49,6 +49,18 @@ subtest 'HTML preview keeps formatting but is isolated' => sub {
 	unlike($body, qr/<script>/, 'script element filtered');
 	};
 
+subtest 'keeping mailto links still filters other URLs' => sub {
+	my $mail = 'mailto:reader+tag@example.test?subject=Report';
+	for my $quote ('', q{'}, q{"}) {
+		my $link = "<a href=$quote$mail$quote>Mail</a>";
+		is(main::safe_urls($link.'<a href="/help/index.cgi">Help</a>', 1),
+		   $link.'<a href="_unsafe_link_">Help</a>',
+		   "keeps the full address with quote '$quote' and filters the local link");
+		}
+	like(main::safe_urls('<a href="mailto:reader@example.test">Mail</a>'),
+	     qr/href="reply_mail\.cgi\?new=1&to=/, 'mailbox still links to its compose page by default');
+	};
+
 subtest 'overrides cannot enable active content or inject headers' => sub {
 	foreach my $override ('text/plain', 'text/html', 'application/xml',
 			     "text/html\r\nX-Injected: yes") {

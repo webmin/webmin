@@ -1516,7 +1516,9 @@ return $r;
 }
 
 # link_urls_and_escape(text, separate)
-# HTML escapes some text, as well as properly linking URLs in it
+# HTML escapes some text, as well as properly linking URLs in it. Web links come
+# from the sender, so they always open in a new window without a referrer, which
+# would make a link to this server look like the user's own action.
 sub link_urls_and_escape
 {
 local $l = $_[0];
@@ -1524,7 +1526,8 @@ local $rv;
 local $tar = $_[1] ? " target=_blank" : "";
 while($l =~ /^(.*?)((http|ftp|https|mailto):[^><"'\s]+[^><"'\s\.\)])(.*)/) {
 	local ($before, $url, $after) = ($1, $2, $4);
-	$rv .= &eucconv_and_escape($before)."<a href='$url' $tar>".
+	my $attrs = $url =~ /^mailto:/ ? $tar : " target=_blank rel=noreferrer";
+	$rv .= &eucconv_and_escape($before)."<a href='$url'$attrs>".
 	       &html_escape($url)."</a>";
 	$l = $after;
 	}

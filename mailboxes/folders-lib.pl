@@ -2696,21 +2696,22 @@ $bodystuff = &safe_html($bodystuff) if ($bodystuff);
 return wantarray ? ($html, $bodystuff) : $html;
 }
 
-# safe_urls(html)
-# Replaces dangerous-looking URLs in HTML
+# safe_urls(html, [keep-mailto])
+# Filter links in HTML. Callers without a local compose page can keep mailto links.
 sub safe_urls
 {
-my ($html) = @_;
-$html =~ s/((src|href|background)\s*=\s*)([^ '">]+)()/&safe_url($1, $3, $4)/gei;
-$html =~ s/((src|href|background)\s*=\s*')([^']+)(')/&safe_url($1, $3, $4)/gei;
-$html =~ s/((src|href|background)\s*=\s*")([^"]+)(")/&safe_url($1, $3, $4)/gei;
+my ($html, $keep_mailto) = @_;
+$html =~ s/((src|href|background)\s*=\s*)([^ '">]+)()/&safe_url($1, $3, $4, $keep_mailto)/gei;
+$html =~ s/((src|href|background)\s*=\s*')([^']+)(')/&safe_url($1, $3, $4, $keep_mailto)/gei;
+$html =~ s/((src|href|background)\s*=\s*")([^"]+)(")/&safe_url($1, $3, $4, $keep_mailto)/gei;
 return $html;
 }
 
-# safe_url(before, url, after)
+# safe_url(before, url, after, [keep-mailto])
+# Filter one URL and restore the surrounding attribute text.
 sub safe_url
 {
-local ($before, $url, $after) = @_;
+my ($before, $url, $after, $keep_mailto) = @_;
 if ($url =~ /^#/) {
 	# Relative link - harmless
 	return $before.$url.$after;
@@ -2732,6 +2733,9 @@ elsif ($url =~ /^(http:|https:)/) {
 	else {
 		return $before."_unsafe_link_".$after;
 		}
+	}
+elsif ($keep_mailto && $url =~ /^mailto:/i) {
+	return $before.$url.$after;
 	}
 elsif ($url =~ /^mailto:([a-z0-9\.\-\_\@\%]+)/i) {
 	# A mailto link which is URL-escaped
