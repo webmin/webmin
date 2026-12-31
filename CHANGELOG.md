@@ -8,6 +8,8 @@
 * Fix requests from HTML emails, plain-text emails and HTML attachments being trusted as actions by the logged-in user
 * Fix links from other websites being reopened as trusted Webmin pages
 * Fix Custom Commands running as root on remote servers instead of as the configured user
+* Fix Custom Commands file editor following links in user directories, which let users read and change files as root
+* Fix temporary copies of locked files being readable and writable by other users
 * Fix path traversal in help pages, which let restricted users run commands as root
 * Fix unescaped form values on the partition deletion page
 * Fix HTML email loading external stylesheets and fonts, and printing images that the user had blocked
