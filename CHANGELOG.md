@@ -5,7 +5,7 @@
 * Fix MiniServ to accept only `GET` and `HEAD` requests for static files
 * Fix MiniServ treating leftover data as a new request
 * Fix validation for MiniServ logout IDs
-* Fix requests from HTML and plain-text emails being trusted as actions by the logged-in user
+* Fix requests from HTML emails, plain-text emails and HTML attachments being trusted as actions by the logged-in user
 * Fix links from other websites being reopened as trusted Webmin pages
 * Fix Custom Commands running as root on remote servers instead of as the configured user
 * Fix path traversal in help pages, which let restricted users run commands as root
