@@ -6307,6 +6307,11 @@ if ($http_host =~ s/:(\d+)$//) {
 	$http_port = $1;
 	}
 $http_host =~ s/^\[(\S+)\]$/$1/;
+# A sandboxed page, such as an HTML attachment, sends this host as its referrer
+# but the browser reports it as another site.
+my $own_site = $referer_site eq $http_host &&
+	       (!$referer_port || !$http_port || $referer_port == $http_port) &&
+	       $ENV{'HTTP_SEC_FETCH_SITE'} ne 'cross-site';
 my $unsafe_index = $unsafe_index_cgi ||
 		   &get_module_variable('$unsafe_index_cgi');
 my $trustvar = $trust_unknown_referers ||
@@ -6378,8 +6383,7 @@ elsif (&indexof($referer_site, @referers) >= 0) {
 	# Site is on the trusted list
 	$trust = 1;
 	}
-elsif ($referer_site eq $http_host &&
-       (!$referer_port || !$http_port || $referer_port == $http_port)) {
+elsif ($own_site) {
 	# Link came from this website
 	$trust = 1;
 	}
@@ -6399,10 +6403,7 @@ if ($current_theme && !defined($ENV{'FOREIGN_MODULE_NAME'}) && !$image &&
 		# pass the module root to the theme in that case.
 		my $known = $gconfig{'referer'} ||
 		    (!$referer_site ? !$gconfig{'referers_none'} :
-		     &indexof($referer_site, @referers) >= 0 ||
-		     $referer_site eq $http_host &&
-		     (!$referer_port || !$http_port ||
-		      $referer_port == $http_port));
+		     &indexof($referer_site, @referers) >= 0 || $own_site);
 		my $url = &get_webprefix().$uri;
 		if (!$trust || !$known) {
 			$url = $ENV{'SCRIPT_NAME'} =~ m{^(/[^/]+/)} ? $1 : "/";

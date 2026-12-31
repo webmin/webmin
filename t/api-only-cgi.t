@@ -107,7 +107,10 @@ for my $case (
 	[ '', '', '/mailbox/print_mail.cgi', 0 ],
 	[ '', '', '/', 0 ],
 	[ 'image', 'same-origin', '/man/view_doc.cgi', 1 ],
-	[ 'document', 'same-origin', '/mailboxes/view_mail.cgi', 1 ]) {
+	[ 'document', 'same-origin', '/mailboxes/view_mail.cgi', 1 ],
+	[ 'document', 'cross-site', '/', 0 ],
+	[ 'document', 'cross-site', '/mailbox/detach.cgi/page.html', 0 ],
+	[ '', '', '/mailboxes/list_mail.cgi', 1 ]) {
 	my ($dest, $site, $path, $allow) = @$case;
 	local $ENV{'HTTP_ACCEPT'} = 'image/webp,image/*,*/*;q=0.8';
 	local @ENV{qw(HTTP_HOST HTTP_REFERER HTTP_SEC_FETCH_DEST HTTP_SEC_FETCH_SITE)} =
@@ -177,8 +180,10 @@ for my $case (
 	like($page, qr/ENTRY_REACHED/, 'request without theme navigation runs normally');
 	unlike($page, qr/Saved:|Location:/, 'no navigation request was saved');
 	}
-{
-	local $ENV{'HTTP_REFERER'} = 'http://other.test/';
+for my $referer ('http://other.test/', 'http://example.test/') {
+	# A sandboxed page has the same host but the browser calls it another site.
+	local $ENV{'HTTP_REFERER'} = $referer;
+	local $ENV{'HTTP_SEC_FETCH_SITE'} = 'cross-site';
 	for my $path ('/acl/index.cgi', '/acl/edit_user.cgi') {
 		$script = $path;
 		local $ENV{'REQUEST_URI'} = "$script?tab=users&reload=1";
