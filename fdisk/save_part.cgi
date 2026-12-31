@@ -31,7 +31,7 @@ elsif ($in{'delete'}) {
 		[ [ 'disk', $in{'disk'} ],
 		  [ 'part', $in{'part'} ],
 		  [ 'delete', 1 ] ],
-		[ [ $text{'delete_ok'}, 'confirm' ] ]);
+		[ [ 'confirm', $text{'delete_ok'} ] ]);
 
 	&ui_print_footer("edit_disk.cgi?device=$dinfo->{'device'}",
 			 $text{'disk_return'});
