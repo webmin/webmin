@@ -521,10 +521,39 @@ $file =~ s{\$\{([A-Za-z_][A-Za-z0-9_]*)\}|
 $template =~ s/\$.*$//;
 $template =~ s/\/[^\/]*$// if ($template ne "/");
 $template = &simplify_path(&resolve_links($template));
-$file = &simplify_path(&resolve_links($file));
-$template && $file && &is_under_directory($template, $file) ||
+local $real = &simplify_path(&resolve_links($file));
+$template && $real && &is_under_directory($template, $real) ||
 	&error($text{'view_ecannot'});
 return $file;
+}
+
+# edit_as_owner(file, &code)
+# Run as the first non-root owner on the path, including link targets.
+sub edit_as_owner
+{
+my ($file, $code) = @_;
+return &$code() if ($>);
+my ($path, $links) = ($file =~ m{^/} ? "" : ".", 0);
+my @parts = split(/\/+/, $file);
+while (@parts) {
+	my $next = $path."/".shift(@parts);
+	my $uid = (lstat($next))[4];
+	if ($uid) {
+		my $user = getpwuid($uid) // &error($text{'view_ecannot'});
+		# The shell used for logging may revert to the real UID.
+		local $< = $uid;
+		return &eval_as_unix_user($user, $code);
+		}
+	my $link = readlink($next);
+	if (defined($link) && $links++ < 64) {
+		$path = "" if ($link =~ /^\//);
+		unshift(@parts, split(/\/+/, $link));
+		}
+	else {
+		$path = $next;
+		}
+	}
+return &$code();
 }
 
 # list_dbi_drivers()

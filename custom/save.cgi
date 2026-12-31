@@ -31,21 +31,17 @@ if ($edit->{'before'}) {
 
 # Save the file
 $in{'data'} =~ s/\r//g;
-&open_lock_tempfile(FILE, ">$file", 1) ||
-	&error(&text('view_efile', &html_escape($file), &html_escape("$!")));
-&print_tempfile(FILE, $in{'data'});
-&close_tempfile(FILE);
+&edit_as_owner($file, sub {
+	&open_lock_tempfile(FILE, ">$file", 1) ||
+		&error(&text('view_efile', &html_escape($file), &html_escape("$!")));
+	&print_tempfile(FILE, $in{'data'});
+	&close_tempfile(FILE);
 
-# Set file ownership and permissions without invoking a shell
-if ($edit->{'user'}) {
-	# Apply the configured owner and group
-	&set_ownership_permissions($edit->{'user'}, $edit->{'group'},
-				   undef, $file);
-	}
-if ($edit->{'perms'}) {
-	# Apply the configured file permissions
-	&set_ownership_permissions(undef, undef, oct($edit->{'perms'}), $file);
-	}
+	&set_ownership_permissions($edit->{'user'}, $edit->{'group'}, undef, $file)
+		if ($edit->{'user'});
+	&set_ownership_permissions(undef, undef, oct($edit->{'perms'}), $file)
+		if ($edit->{'perms'});
+	});
 
 # Run the after-command
 if ($edit->{'after'}) {

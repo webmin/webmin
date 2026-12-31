@@ -29,6 +29,10 @@ if ($edit->{'beforeedit'}) {
 	&error(&text('view_ebeforeedit', &html_escape($out))) if ($?);
 	}
 
+# Never show an unreadable file as empty, as saving would then clear it
+$data = &edit_as_owner($file, sub { &read_file_contents($file) });
+defined($data) || !-e $file || &error($text{'view_ecannot'});
+
 # Show the editor form
 &ui_print_header(undef, $text{'view_title'}, "");
 
@@ -39,7 +43,6 @@ print &ui_table_start(&text('view_header', "<tt>$displayfile</tt>"), undef, 2);
 foreach my $i (keys %in) {
 	print &ui_hidden($i, $in{$i}),"\n";
 	}
-$data = &read_file_contents($file);
 print &ui_table_row(undef, &ui_textarea("data", $data, $h, $w, $config{'wrap'}),
 		    2);
 print &ui_table_end();
