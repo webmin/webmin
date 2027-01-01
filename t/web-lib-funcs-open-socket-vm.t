@@ -146,6 +146,13 @@ for my $case (
 for my $ssl (0, 1) {
     my $protocol = $ssl ? 'HTTPS' : 'HTTP';
     my $port_prefix = lc($protocol);
+    subtest "$protocol stalled response body" => sub {
+        my ($body, $error);
+        http_download('four.invalid', $ports->{$port_prefix.'4'}, '/stall',
+            \$body, \$error, undef, $ssl, undef, undef,
+            { header => 1, body => 1 }, 0, 1);
+        is($error, 'Download timed out', 'stops waiting after a partial response');
+    };
     for my $family (4, 6) {
         subtest "$protocol forced IPv$family" => sub {
             my $reply = download('dual.invalid',
