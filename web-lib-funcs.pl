@@ -7753,12 +7753,10 @@ if (exists($main::locked_file_data{$realfile})) {
 		unlink($realfile) if ($delete_file);
 		}
 
-	if ($gconfig{'logfullfiles'}) {
-		# Add file details to list of those to fully log
-		$main::orig_file_data{$realfile} //=
-			$main::locked_file_data{$realfile};
-		$main::orig_file_type{$realfile} ||=
-			$main::locked_file_type{$realfile};
+	if ($gconfig{'logfullfiles'} && !exists($main::orig_file_data{$realfile})) {
+		# Keep the first state for rollback, even if the file did not exist.
+		$main::orig_file_data{$realfile} = $main::locked_file_data{$realfile};
+		$main::orig_file_type{$realfile} = $main::locked_file_type{$realfile};
 		}
 
 	delete($main::locked_file_data{$realfile});

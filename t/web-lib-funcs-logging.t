@@ -56,6 +56,32 @@ is($diffs[0]->{'diff'}, 'libvirt API: fixture', 'command data is preserved');
 is($diffs[0]->{'input'}, 'safe input', 'command input remains attached');
 is_deeply([main::list_diffs($actions[2])], [], 'later actions inherit no blank record');
 
+# Rollback needs the state before the first change to each path.
+{
+    local $main::gconfig{'logfullfiles'} = 1;
+    my $file = "$tmp/empty";
+    my $target = "$tmp/new";
+    write_text($file, '');
+    for my $value ('first', 'second') {
+        main::lock_file($target) or die $!;
+        write_text($target, $value);
+        main::unlock_file($target);
+    }
+    main::lock_file($file) or die $!;
+    unlink($file) or die $!;
+    symlink($target, $file) or die $!;
+    main::unlock_file($file);
+    main::lock_file($file) or die $!;
+    main::unlock_file($file);
+    main::webmin_log('update', undef, undef, {});
+    my @lines = split(/\n/, read_text($main::webmin_logfile));
+    my $action = main::parse_logline($lines[-1]);
+    my %original = map { $_->{'file'} => [$_->{'type'}, $_->{'data'} // ''] }
+                       main::list_files($action);
+    is_deeply($original{$file}, [0, ''], 'rollback remembers the empty file replaced by a link');
+    is_deeply($original{$target}, [-1, ''], 'rollback remembers the new file was absent');
+}
+
 # Existing empty records are ignored in both supported directory layouts.
 for my $layout ('old', 'new') {
     my $id = '1700000000.123.'.($layout eq 'old' ? '0' : '1');
