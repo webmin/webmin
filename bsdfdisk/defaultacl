@@ -1,0 +1,4 @@
+datasets=1
+partitions=1
+destroy_table=1
+install_tools=1

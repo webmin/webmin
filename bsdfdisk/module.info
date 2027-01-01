@@ -1,5 +1,5 @@
 desc=Partitions on Local Disks
 os_support=freebsd
 category=hardware
-depends=mount fdisk
-longdesc=Create and edit paritions on local SCSI and IDE disks on FreeBSD.
+depends=mount fdisk 2.620
+longdesc=Manage local FreeBSD disk partitions, table backups, filesystems and ZFS storage.

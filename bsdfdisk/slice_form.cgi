@@ -7,57 +7,41 @@ no warnings 'redefine';
 no warnings 'uninitialized';
 require './bsdfdisk-lib.pl';
 our ( %in, %text, $module_name );
-&ReadParse();
+read_disk_inputs();
+our $bsdfdisk_reads;
+local $bsdfdisk_reads = {};
 
 # Get the disk
 my @disks = &list_disks_partitions();
 $in{'device'} =~ /^[a-zA-Z0-9_\/.-]+$/
-  or &error( $text{'disk_edevice'} || 'Invalid device' );
-$in{'device'} !~ /\.\./ or &error( $text{'disk_edevice'} || 'Invalid device' );
+  or disk_error( $text{'disk_edevice'} || 'Invalid device' );
+$in{'device'} !~ /\.\./ or disk_error( $text{'disk_edevice'} || 'Invalid device' );
 my ($disk) = grep { $_->{'device'} eq $in{'device'} } @disks;
-$disk || &error( $text{'disk_egone'} );
+$disk || disk_error( $text{'disk_egone'} );
 
 my $url_device = &urlize( $in{'device'} );
 
-&ui_print_header( $disk->{'desc'}, $text{'nslice_title'}, "" );
+&ui_print_header( html_escape($disk->{'desc'}), $text{'nslice_title'}, "", "intro");
 
-# Determine scheme for read-only behavior and note
-my $base_device = $disk->{'device'};
-$base_device =~ s{^/dev/}{};
-my $disk_structure = get_disk_structure($base_device);
-my $is_gpt =
-  (      is_using_gpart()
-      && $disk_structure
-      && ( $disk_structure->{'scheme'} || '' ) =~ /GPT/i );
-
-# Check if there is any free space on the device
-my $has_free_space = 0;
-if ( $disk_structure && $disk_structure->{'entries'} ) {
-    foreach my $entry ( @{ $disk_structure->{'entries'} } ) {
-        if ( $entry->{'type'} eq 'free' && $entry->{'size'} > 0 ) {
-            $has_free_space = 1;
-            last;
-        }
-    }
-}
-
-# If no free space, show error and return
-if ( !$has_free_space ) {
-    print "<p><b>$text{'nslice_enospace'}</b></p>\n";
+my $scheme = $disk->{'scheme'} || '';
+my $is_gpt = $scheme eq 'GPT';
+print mbr_slot_notice($disk);
+my $new = new_slice_defaults($disk, $in{'start'}, $in{'end'});
+if ($new->{'error'}) {
+    print disk_result(0,$new->{'error'});
     &ui_print_footer( "edit_disk.cgi?device=$url_device", $text{'disk_return'} );
     exit;
 }
 
+my ($n, $start, $end) = @$new{qw(number start end)};
+$start = aligned_start($start,$end,$disk->{'sectorsize'},0)
+    if is_using_gpart() && !defined $in{'start'};
 print &ui_form_start( "create_slice.cgi", "post" );
 print &ui_hidden( "device", $in{'device'} );
+print &ui_hidden( "scheme", $scheme );
 print &ui_table_start( $text{'nslice_header'}, undef, 2 );
 
 # Slice number (first free)
-my %used = map { $_->{'number'}, $_ } @{ $disk->{'slices'} };
-my $n    = 1;
-while ( $used{$n} ) {
-    $n++;
-}
 my $num_field =
   $is_gpt
   ? "<input type='text' name='number' value='"
@@ -68,37 +52,20 @@ my $num_field =
   : &ui_textbox( "number", $n, 6 );
 print &ui_table_row( $text{'nslice_number'}, $num_field );
 
-# Disk size in blocks (prefer GPART total blocks)
-my $disk_blocks =
-  ( $disk_structure && $disk_structure->{'total_blocks'} )
-  ? $disk_structure->{'total_blocks'}
-  : ( $disk->{'blocks'} || 0 );
+my $disk_blocks = $disk->{'end_exclusive'} || $disk->{'blocks'};
 print &ui_table_row( $text{'nslice_diskblocks'}, $disk_blocks );
 
-# Start and end blocks (defaults to last slice+1). Allow prefill from query.
-my ( $start, $end ) = ( 2048, $disk_blocks > 0 ? $disk_blocks - 1 : 0 );
-foreach my $s ( sort { $a->{'startblock'} <=> $b->{'startblock'} }
-    @{ $disk->{'slices'} } )
-{
-    $start = $s->{'startblock'} + $s->{'blocks'};    # leave 1 block (512B) gap
-}
-if ( defined $in{'start'} && $in{'start'} =~ /^\d+$/ ) {
-    $start = $in{'start'};
-}
-if ( defined $in{'end'} && $in{'end'} =~ /^\d+$/ ) { $end = $in{'end'}; }
 print &ui_table_row( $text{'nslice_start'},
     &ui_textbox( "start", $start, 10 ) );
 print &ui_table_row( $text{'nslice_end'}, &ui_textbox( "end", $end, 10 ) );
+print creation_size_row($disk->{'sectorsize'}, is_using_gpart() ? 'size_hint' : 'fdisk_size_hint');
 
 # Slice type
 if ( is_using_gpart() ) {
-    my $scheme =
-      ( $disk_structure && $disk_structure->{'scheme'} )
-      ? $disk_structure->{'scheme'}
-      : 'GPT';
     my $default_stype = ( $scheme =~ /GPT/i ) ? 'freebsd-zfs' : 'freebsd';
     print &ui_table_row( $text{'nslice_type'},
         &ui_select( "type", $default_stype, [ list_partition_types($scheme) ] )
+        . '<br><small>'.html_escape($is_gpt ? $text{nslice_gpt_hint} : $text{nslice_mbr_hint}).'</small>'
     );
 }
 else {
@@ -108,7 +75,7 @@ else {
             "type", 'a5',
             [
                 sort { $a->[1] cmp $b->[1] }
-                map  { [ $_, &fdisk::tag_name($_) ] } &fdisk::list_tags()
+                map  { [ $_, &fdisk::tag_name($_) ] } fdisk_slice_tags()
             ]
         )
     );
@@ -116,7 +83,7 @@ else {
 
 # Also create partition? (only for MBR slices with BSD disklabel support)
 if ( !$is_gpt ) {
-    print &ui_table_row( $text{'slice_add'}, &ui_yesno_radio( "makepart", 1 ) );
+    print &ui_table_row( $text{'nslice_bsd_init'}, &ui_yesno_radio( "makepart", 1 ) );
 }
 
 print &ui_table_end();
@@ -135,8 +102,9 @@ print &ui_columns_start(
 foreach
   my $s ( sort { $a->{'number'} <=> $b->{'number'} } @{ $disk->{'slices'} } )
 {
-    my $stype = get_type_description( $s->{'type'} ) || $s->{'type'};
-    my $szb   = bytes_from_blocks( $s->{'device'}, $s->{'blocks'} );
+    my $stype = is_using_gpart() ? get_type_description($s->{type})
+                                 : fdisk::tag_name($s->{type}) || $s->{type};
+    my $szb   = $s->{'size'};
     my $sz    = defined $szb ? safe_nice_size($szb) : '-';
     print &ui_columns_row(
         [
@@ -156,7 +124,7 @@ foreach
     next unless @{ $s->{'parts'} || [] };
     foreach my $p ( @{ $s->{'parts'} } ) {
         my $ptype = get_type_description( $p->{'type'} ) || $p->{'type'};
-        my $pb    = bytes_from_blocks( $p->{'device'}, $p->{'blocks'} );
+        my $pb    = $p->{'size'};
         my $psz   = defined $pb ? safe_nice_size($pb) : '-';
         push @parts_rows,
           [

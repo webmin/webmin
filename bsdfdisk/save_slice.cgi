@@ -7,51 +7,34 @@ no warnings 'redefine';
 no warnings 'uninitialized';
 require './bsdfdisk-lib.pl';
 our ( %in, %text, $module_name );
-&ReadParse();
+read_disk_inputs();
+begin_disk_write();
 &error_setup( $text{'slice_err'} );
 
 # Get the disk and slice
 my @disks = &list_disks_partitions();
 $in{'device'} =~ /^[a-zA-Z0-9_\/.-]+$/
-  or &error( $text{'disk_edevice'} || 'Invalid device' );
-$in{'device'} !~ /\.\./  or &error( $text{'disk_edevice'} || 'Invalid device' );
-$in{'slice'}  =~ /^\d+$/ or &error( $text{'slice_egone'} );
+  or disk_error( $text{'disk_edevice'} || 'Invalid device' );
+$in{'device'} !~ /\.\./  or disk_error( $text{'disk_edevice'} || 'Invalid device' );
+$in{'slice'}  =~ /^\d+$/ or disk_error( $text{'slice_egone'} );
 my ($disk) = grep { $_->{'device'} eq $in{'device'} } @disks;
-$disk || &error( $text{'disk_egone'} );
+$disk || disk_error( $text{'disk_egone'} );
 my ($slice) = grep { $_->{'number'} eq $in{'slice'} } @{ $disk->{'slices'} };
-$slice || &error( $text{'slice_egone'} );
+$slice || disk_error( $text{'slice_egone'} );
 
 # Apply changes
 my $oldslice = {%$slice};
 $in{'type'} =~ /^[a-zA-Z0-9._-]+$/
-  or &error( $text{'nslice_etype'} || 'Invalid slice type' );
+  or disk_error( $text{'nslice_etype'} || 'Invalid slice type' );
 $slice->{'type'}   = $in{'type'};
-$slice->{'active'} = $in{'active'} if ( defined $in{'active'} );
-
-# Apply active flag for MBR disks via gpart set/unset when it changed
-my $base = $disk->{'device'};
-$base =~ s{^/dev/}{};
-my $ds = get_disk_structure($base);
-if ( is_using_gpart() && $ds && $ds->{'scheme'} && $ds->{'scheme'} !~ /GPT/i ) {
-    my $idx = _safe_uint( slice_number($slice) );
-    &error( $text{'slice_egone'} ) unless defined $idx;
-    if (   defined $oldslice->{'active'}
-        && defined $slice->{'active'}
-        && $oldslice->{'active'} != $slice->{'active'} )
-    {
-        my $cmd =
-          $slice->{'active'}
-          ? "gpart set -a active -i $idx " . quote_path($base)
-          : "gpart unset -a active -i $idx " . quote_path($base);
-        my $out = backquote_command("$cmd 2>&1");
-        if ( $? != 0 ) {
-            &error( "Failed to change active flag: " . &html_escape($out) );
-        }
-    }
+if (defined $in{'active'} && ($disk->{'scheme'} || '') eq 'MBR') {
+    $in{'active'} =~ /\A[01]\z/ or disk_error($text{'nslice_etype'});
+    $slice->{'active'} = $in{'active'};
 }
 
 my $err = &modify_slice( $disk, $oldslice, $slice );
-&error( &html_escape($err) ) if ($err);
+end_disk_write();
+disk_error($err) if ($err);
 
 &webmin_log( "modify", "slice", $slice->{'device'}, $slice );
 my $url_device = &urlize( $in{'device'} );

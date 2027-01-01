@@ -1,28 +1,81 @@
 <header>Partitions on Local Disks</header>
 
-This module allows you to create slices and partitions on disks attached to
-a FreeBSD system. There are three levels of objects that have to be taken
-managed on a FreeBSD system, compared to only two on Linux :<p>
+<p>Select a disk to see its partition table. Check the device name, model,
+size and identifier before making changes.</p>
 
 <dl>
-<dt><b>Disks</b>
-<dd>A disk is a physical drive attached to the system, either internally or via
-    an external bus like USB. Disks can be either SCSI or IDE. <p>
-
-<dt><b>Slices</b>
-<dd>A slice is part of a disk whose extents are stored in the disk's partition
-    table. On a Linux or Windows system these are called "Partitions". <p>
-
-<dt><b>Partition</b>
-<dd>A slice can contain up to four partitions, each of which can contain either
-    a filesystem or be used for virtual memory. <p>
+<dt><b>Disk Layout</b></dt>
+<dd>Small regions are enlarged by default. Use the button to switch to
+proportional sizes. Select a partition to view its details. A free region
+may be an alignment gap.</dd>
+<dt><b>Slices and partitions</b></dt>
+<dd>On GPT disks, a slice is a partition. An MBR slice can contain BSD
+partitions. Choosing a partition type does not format it. Check the detected
+filesystem before reusing space.</dd>
+<dt><b>ZFS</b></dt>
+<dd>Partition size and pool capacity can differ. Check the pool capacity
+after growing a partition. An active pool member is protected against
+deletion. Export takes the entire pool offline and leaves the partition
+intact. Deletion requires separate confirmation.</dd>
+<dt><b>Disk tools</b></dt>
+<dd>The module uses gpart by default. If it is absent, FreeBSD fdisk
+can manage up to four primary MBR slices. BSD partitions inside a FreeBSD
+slice also require bsdlabel or disklabel. A failed gpart probe does not
+switch tools. If a table cannot be read, check the device and tool output
+before proceeding. GPT, table restoration and partition growth require gpart.</dd>
+<dt><b>Disk details</b></dt>
+<dd>GEOM reports read, write and exclusive access counts (r, w, e).
+Zero counts describe the current instant. Check mounts, swap and pools
+before changing a disk. SMART output depends on the drive and adapter.</dd>
+<dt><b>Partition table backups</b></dt>
+<dd>Compare or download a backup before deleting it. Deletion covers the
+whole set including nested tables. Deleting older sets keeps the selected
+set and newer ones for the same device name. A name can be reused by a
+different USB drive. Verify the physical disk, sector size and ranges before
+restoring a gpart set. Check UUID references afterwards. Boot code is
+excluded. Legacy fdisk summaries are for reference only.</dd>
+<dt><b>Formatting and growth</b></dt>
+<dd>Old filesystem signatures can survive deletion. Check the target and
+back up files before formatting. Review missing package dependencies before
+installing tools. Size limits still apply. Growth extends the end into
+adjacent free space. Check UFS expansion or ZFS pool capacity separately.
+Other filesystems may need an external resize tool or a verified file
+backup, reformat and restore to use the extra space.</dd>
+<dt><b>Waiting for a format or filesystem check</b></dt>
+<dd>The moving bar and elapsed time show how long you have been waiting.
+Keep the drive connected until the result appears. The bar does not measure
+the percentage of blocks processed. For unmounted EXT2, EXT3 and EXT4 volumes
+the module runs e2fsck from e2fsprogs-core in read-only mode. If the checker
+reports uncorrected errors, review the output and back up your files before
+confirming a separate repair.</dd>
+<dt><b>Datasets</b></dt>
+<dd>Pool counts exclude the root filesystem and snapshots. A blank mount
+point inherits the parent setting, including none. Applying directory ACL
+flags requires a mounted NFSv4 ACL filesystem. Check the dataset list
+after a partial success before trying again.</dd>
+<dt><b>Permissions and results</b></dt>
+<dd>Webmin permissions control partition changes, dataset operations,
+table destruction and package installation separately. Green indicates
+success. Red indicates an error. Read the command output before retrying,
+as some changes may already have taken effect.</dd>
 </dl>
 
-After adding a new disk to a system, you will need to first add a slice
-to it (or change the existing slice type to BSD/386), and then add a partition
-of type 4.2BSD within that slice. <p>
+<p><b>Back up your data before making changes.</b> A partition table backup
+records the disk layout. It cannot restore overwritten files or ZFS data.</p>
 
-The sizes and ranges of disks, slices and partitions are all measured in blocks,
-which are typically 512 bytes in size. <p>
+<p>With gpart on an MBR disk, choose Linux Data (0x83) for EXT2, EXT3
+or EXT4. NTFS and exFAT share the NTFS / exFAT entry (0x07).
+Save the slice, reopen it and use Format Partition to choose the filesystem.
+Only FreeBSD slices use the BSD table option. Formatting overwrites data.</p>
 
+<p>Reusing a partition start can expose an old exFAT volume. The GPT type
+describes the intended use. On an idle FreeBSD ZFS partition with an exFAT
+signature and no ZFS labels, Edit Slice checks the two boot regions and
+compares the reported volume size with the partition. This does not verify
+the files. If the volume extends past the partition, do not mount it.</p>
+<p>To preserve a matching exFAT volume, select Microsoft Basic Data and save.
+To start over, back up your files separately, select Create ZFS Pool and
+review the command. Replacing exFAT requires the full device path and
+explicit approval. The module stops if the boot regions cannot be read,
+change during review or ZFS rejects the device.</p>
 <footer>
