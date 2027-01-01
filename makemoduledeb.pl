@@ -541,7 +541,7 @@ if [ "$post_config" = "1" ]; then
 	mods=`grep \$user: /etc/$product/webmin.acl | cut -f 2 -d :`
 	echo \$mods | grep " $mod" >/dev/null
 	if [ "\$?" != "0" ]; then
-		rand=`mktemp XXXXXXXX`
+		rand=`mktemp -u XXXXXXXX`
 		grep -v ^\$user: /etc/$product/webmin.acl > /tmp/$rand.webmin.acl.tmp
 		echo \$user: \$mods $mod > /etc/$product/webmin.acl
 		cat /tmp/$rand.webmin.acl.tmp >> /etc/$product/webmin.acl
