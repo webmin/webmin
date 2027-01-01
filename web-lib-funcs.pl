@@ -11745,7 +11745,7 @@ for(my $i=0; $i<@p; $i++) {
 		# Link is absolute..
 		return &resolve_links($lnk."/".join("/", @p[$i+1 .. $#p]), $seen);
 		}
-	elsif ($lnk) {
+	elsif (defined($lnk)) {
 		# Link is relative
 		return &resolve_links("/".join("/", @p[0..$i-1])."/".$lnk."/".join("/", @p[$i+1 .. $#p]), $seen);
 		}

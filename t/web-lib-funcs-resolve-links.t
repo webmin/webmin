@@ -73,6 +73,18 @@ ok(main::is_under_directory("$root/data", "$root/data/monthly..summary.txt"),
 ok(!main::is_under_directory("$root/data", "$root/data/../target"),
 	'a .. component is still rejected');
 
+# A link whose target is named 0 must be followed like any other relative link.
+make_path("$root/zero/0", "$root/outside");
+symlink('0', "$root/zero/link") or die "symlink: $!";
+($resolved) = resolve_counted("$root/zero/link/file");
+is($resolved, "$root/zero/0/file", 'follows a link whose target is named 0');
+
+# Directory checks must see where that link really leads.
+rmdir("$root/zero/0") or die "rmdir: $!";
+symlink('../outside', "$root/zero/0") or die "symlink: $!";
+ok(!main::is_under_directory("$root/zero", "$root/zero/link/file"),
+	'a link to 0 cannot hide a path outside its directory');
+
 # Revisiting a directory link with a shorter remaining path is not a cycle.
 ($resolved) = resolve_counted("$root/alias/../alias/file");
 is($resolved, "$root/data/../data/file",
