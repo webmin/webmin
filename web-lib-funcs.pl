@@ -7692,7 +7692,7 @@ if (exists($main::locked_file_data{$realfile})) {
 	my $type = defined($lnk) ? 2 : -d _ ? 1 : 0;
 	my $oldtype = $main::locked_file_type{$realfile};
 	my $new = !defined($main::locked_file_data{$realfile});
-	if ($new && !-e _) {
+	if ($new && !-e _ && !defined($lnk)) {
 		# file doesn't exist, and never did! do nothing ..
 		}
 	elsif ($new && $type == 1 || !$new && $oldtype == 1) {
