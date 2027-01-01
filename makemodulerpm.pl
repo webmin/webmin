@@ -504,11 +504,13 @@ if [ "$post_config" = "1" ]; then
 	mods=`grep \$user: /etc/$prog/webmin.acl | cut -f 2 -d :`
 	echo \$mods | grep " $mod" >/dev/null
 	if [ "\$?" != "0" ]; then
-		rand=`mktemp -u XXXXXXXX`
-		grep -v ^\$user: /etc/$prog/webmin.acl > /tmp/$rand.webmin.acl.tmp
-		echo \$user: \$mods $mod > /etc/$prog/webmin.acl
-		cat /tmp/$rand.webmin.acl.tmp >> /etc/$prog/webmin.acl
-		rm -f /tmp/$rand.webmin.acl.tmp
+		tmp=`mktemp /tmp/webmin.acl.XXXXXXXX` || exit 1
+		trap 'rm -f "\$tmp"' EXIT
+		{
+			echo \$user: \$mods $mod || exit 1
+			grep -v ^\$user: /etc/$prog/webmin.acl || [ "\$?" = "1" ]
+		} > "\$tmp" || exit 1
+		cat "\$tmp" > /etc/$prog/webmin.acl || exit 1
 	fi
 fi
 if [ "$force_theme" != "" -a "$istheme" = "1" ]; then
