@@ -3731,6 +3731,7 @@ if ($rcode >= 300 && $rcode < 400) {
 	}
 else {
 	# read data
+	my $err;
 	if (ref($destfile)) {
 		# Append to a variable
 		while(defined($buf = &read_http_connection($h, 1024))) {
@@ -3753,13 +3754,27 @@ else {
 			$got += length($buf);
 			&$cbfunc(3, $got) if ($cbfunc);
 			}
-		&close_tempfile(PFILE);
-		if ($header{'content-length'} &&
-		    $got != $header{'content-length'}) {
-			&close_http_connection($h);
-			if ($error) { ${$error} = "Download incomplete"; return; }
-			else { &error("Download incomplete"); }
+		$err ||= "Download incomplete"
+			if ($header{'content-length'} &&
+			    $got != $header{'content-length'});
+		if ($err) {
+			# Discard the temp file, so that any existing file is kept
+			close(PFILE);
+			my $file = delete($main::open_temphandles{'PFILE'});
+			my $tmp = $file && delete($main::open_tempfiles{$file});
+			if ($tmp && unlink($tmp)) {
+				@main::temporary_files = grep { $_ ne $tmp }
+					@main::temporary_files;
+				}
 			}
+		else {
+			&close_tempfile(PFILE);
+			}
+		}
+	if ($err) {
+		&close_http_connection($h);
+		if ($error) { $$error = $err; return 0; }
+		else { &error($err); }
 		}
 	&$cbfunc(4) if ($cbfunc);
 	}

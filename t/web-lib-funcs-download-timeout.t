@@ -1,19 +1,23 @@
 #!/usr/bin/perl
-# Check stalled response headers without contacting a network service.
+# Check stalled and incomplete responses without contacting a network service.
 use strict;
 use warnings;
 no warnings qw(once redefine);
 use FindBin;
+use File::Temp qw(tempdir);
 use Test::More;
 use Socket;
 use Time::HiRes qw(sleep);
 use POSIX ();
 
 require "$FindBin::Bin/../web-lib-funcs.pl";
+require "$FindBin::Bin/test-lib.pl";
 local %main::gconfig;
 local *main::get_module_acl = sub { () };
+local *main::get_buffer_size = sub { 1024 };
 local *main::has_command = sub { 0 };
 local $main::error_must_die = 1;
+my $tmp = tempdir(CLEANUP => 1);
 my $block = 'x' x 100;
 my $stall_headers = 0;
 
@@ -56,8 +60,14 @@ is($?, 0, 'client closed before the server gave up') if ($stall_headers);
 return ($error, $done);
 }
 
-my $out = '';
+my $file = "$tmp/download";
+write_text($file, 'previous');
+my ($error, $done) = download($file, 1, 0);
+is($error, 'Download incomplete', 'early close fails');
+ok(!$done, 'no completion callback on early close');
+is(read_text($file), 'previous', 'failed downloads did not replace an existing file');
+is(scalar(@main::temporary_files), 0, 'discarded files are no longer pending cleanup');
 $stall_headers = 1;
-my ($error) = download(\$out, 1, 0, 0, 0);
+($error) = download($file, 1, 0, 0, 0);
 is($error, 'Download timed out', 'stalled headers fail');
 done_testing();
