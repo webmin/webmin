@@ -7622,7 +7622,7 @@ while(1) {
 				$main::locked_file_type{$realfile} = 1;
 				$main::locked_file_data{$realfile} = '';
 				}
-			elsif (!$forcefile && ($lnk = readlink($realfile))) {
+			elsif (!$forcefile && defined($lnk = readlink($realfile))) {
 				$main::locked_file_type{$realfile} = 2;
 				$main::locked_file_data{$realfile} = $lnk;
 				}
@@ -7689,7 +7689,7 @@ if (exists($main::locked_file_data{$realfile})) {
 	# Diff the new file with the old
 	stat($realfile);
 	my $lnk = readlink($realfile);
-	my $type = -d _ ? 1 : $lnk ? 2 : 0;
+	my $type = -d _ ? 1 : defined($lnk) ? 2 : 0;
 	my $oldtype = $main::locked_file_type{$realfile};
 	my $new = !defined($main::locked_file_data{$realfile});
 	if ($new && !-e _) {
@@ -7708,12 +7708,12 @@ if (exists($main::locked_file_data{$realfile})) {
 		}
 	elsif ($new && $type == 2 || !$new && $oldtype == 2) {
 		# is (or was) a symlink ..
-		if ($lnk && !defined($main::locked_file_data{$realfile})) {
+		if (defined($lnk) && !defined($main::locked_file_data{$realfile})) {
 			push(@main::locked_file_diff,
 			     { 'type' => 'symlink', 'object' => $realfile,
 			       'data' => $lnk });
 			}
-		elsif (!$lnk && defined($main::locked_file_data{$realfile})) {
+		elsif (!defined($lnk) && defined($main::locked_file_data{$realfile})) {
 			push(@main::locked_file_diff,
 			     { 'type' => 'unsymlink', 'object' => $realfile,
 			       'data' => $main::locked_file_data{$realfile} });
@@ -7755,7 +7755,7 @@ if (exists($main::locked_file_data{$realfile})) {
 
 	if ($gconfig{'logfullfiles'}) {
 		# Add file details to list of those to fully log
-		$main::orig_file_data{$realfile} ||=
+		$main::orig_file_data{$realfile} //=
 			$main::locked_file_data{$realfile};
 		$main::orig_file_type{$realfile} ||=
 			$main::locked_file_type{$realfile};
