@@ -3079,7 +3079,7 @@ parameters are :
 
 =item height - Height in pixels
 
-=item scrollbars - Set to 1 if the window should have scrollbars
+=item scrollbars - Set to "yes" if the window should have scrollbars, or "no" if not
 
 =item fields - See below
 
@@ -3096,7 +3096,7 @@ sub popup_window_link
 {
 return &theme_popup_window_link(@_) if (defined(&theme_popup_window_link));
 my ($url, $title, $w, $h, $scrollyn, $fields) = @_;
-my $scrollyn = $scroll ? "yes" : "no";
+$scrollyn //= "no";
 my $rv = "onClick='";
 foreach my $m (@$fields) {
 	$rv .= "$m->[0] = form.$m->[1]; ";
