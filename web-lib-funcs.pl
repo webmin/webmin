@@ -3727,7 +3727,7 @@ else {
 	# read data
 	if (ref($destfile)) {
 		# Append to a variable
-		while(defined($buf = &read_http_connection($h, 1024))) {
+		while(defined($buf = &read_http_body($h, 1024, $timeout))) {
 			${$destfile} .= $buf;
 			&$cbfunc(3, length(${$destfile})) if ($cbfunc);
 			}
@@ -3742,22 +3742,53 @@ else {
 			}
 		binmode(PFILE);		# For windows
 		my $bufsize = &get_buffer_size();
-		while(defined($buf = &read_http_connection($h, $bufsize))) {
+		while(defined($buf = &read_http_body($h, $bufsize,
+						     $timeout))) {
 			&print_tempfile(PFILE, $buf);
 			$got += length($buf);
 			&$cbfunc(3, $got) if ($cbfunc);
 			}
 		&close_tempfile(PFILE);
-		if ($header{'content-length'} &&
+		if (!$main::download_timed_out &&
+		    $header{'content-length'} &&
 		    $got != $header{'content-length'}) {
 			&close_http_connection($h);
 			if ($error) { ${$error} = "Download incomplete"; return; }
 			else { &error("Download incomplete"); }
 			}
 		}
+	if ($main::download_timed_out) {
+		&close_http_connection($h);
+		if ($error) { ${$error} = $main::download_timed_out; return 0; }
+		else { &error($main::download_timed_out); }
+		}
 	&$cbfunc(4) if ($cbfunc);
 	}
 &close_http_connection($h);
+}
+
+# read_http_body(&handle, bytes, timeout)
+# Reads one block of a response body. If it doesn't arrive within the timeout,
+# sets $main::download_timed_out and returns undef.
+sub read_http_body
+{
+my ($h, $want, $timeout) = @_;
+return &read_http_connection($h, $want) if (!$timeout);
+my $buf;
+my $ok = eval {
+	local $SIG{'__DIE__'};
+	# Perl resumes an interrupted read, so the handler has to die
+	local $SIG{ALRM} = sub { &download_timeout(); die "timeout\n"; };
+	alarm($timeout);
+	$buf = &read_http_connection($h, $want);
+	alarm(0);
+	1;
+	};
+my $err = $@;
+alarm(0);
+return undef if ($main::download_timed_out);
+die $err if (!$ok);
+return $buf;
 }
 
 
