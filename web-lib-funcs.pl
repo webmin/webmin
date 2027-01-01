@@ -3096,7 +3096,7 @@ sub popup_window_link
 {
 return &theme_popup_window_link(@_) if (defined(&theme_popup_window_link));
 my ($url, $title, $w, $h, $scrollyn, $fields) = @_;
-$scrollyn //= "no";
+$scrollyn ||= "no";
 my $rv = "onClick='";
 foreach my $m (@$fields) {
 	$rv .= "$m->[0] = form.$m->[1]; ";
