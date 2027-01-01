@@ -1,0 +1,63 @@
+#!/usr/bin/perl
+# Check stalled response headers without contacting a network service.
+use strict;
+use warnings;
+no warnings qw(once redefine);
+use FindBin;
+use Test::More;
+use Socket;
+use Time::HiRes qw(sleep);
+use POSIX ();
+
+require "$FindBin::Bin/../web-lib-funcs.pl";
+local %main::gconfig;
+local *main::get_module_acl = sub { () };
+local *main::has_command = sub { 0 };
+local $main::error_must_die = 1;
+my $block = 'x' x 100;
+my $stall_headers = 0;
+
+# Simulate a download with optional pauses before each block of data.
+sub download
+{
+my ($dest, $timeout, @pauses) = @_;
+socketpair(my $client, my $server, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
+my $pid = fork();
+die $! unless defined $pid;
+if (!$pid) {
+	close($client);
+	$server->autoflush(1);
+	# The client may already have closed a connection that timed out.
+	local $SIG{PIPE} = 'IGNORE';
+	print $server "HTTP/1.0 200 OK\r\n";
+	if ($stall_headers) {
+		# Wait for the client to close without sending the remaining headers.
+		my $read = '';
+		vec($read, fileno($server), 1) = 1;
+		POSIX::_exit(select($read, undef, undef, 4) > 0 ? 0 : 1);
+		}
+	print $server "Content-Length: 300\r\n\r\n";
+	for my $pause (@pauses) {
+		sleep($pause);
+		print $server $block;
+		}
+	POSIX::_exit(0);
+	}
+close($server);
+local *main::make_http_connection = sub { { fh => $client } };
+my ($error, $done);
+main::http_download('fixture.invalid', 80, '/', $dest, \$error,
+	sub { $done++ if $_[0] == 4 },
+	0, undef, undef, $timeout, 0, 1);
+ok(!defined(fileno($client)), 'connection closed');
+is(alarm(0), 0, 'no timer left running');
+waitpid($pid, 0);
+is($?, 0, 'client closed before the server gave up') if ($stall_headers);
+return ($error, $done);
+}
+
+my $out = '';
+$stall_headers = 1;
+my ($error) = download(\$out, 1, 0, 0, 0);
+is($error, 'Download timed out', 'stalled headers fail');
+done_testing();

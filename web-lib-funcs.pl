@@ -3650,10 +3650,14 @@ local ($line, %header, @headers, $s);
 
 # read headers
 $timeout = 60 if (!defined($timeout));
+# Perl resumes an interrupted read, so end it by closing the read side.
+my $oldalrm = $SIG{ALRM};
+local $SIG{ALRM} = sub { &download_timeout(); shutdown($h->{'fh'}, 0); };
 alarm($timeout) if ($timeout);
 ($line = &read_http_connection($h)) =~ tr/\r\n//d;
 if ($line !~ /^HTTP\/1\..\s+(20[0-9]|30[0-9]|400)(\s+|$)/) {
-	$line ||= "Failed to read HTTP response line";
+	$line = $main::download_timed_out || $line ||
+		"Failed to read HTTP response line";
 	alarm(0) if ($timeout);
 	&close_http_connection($h);
 	if ($error) { ${$error} = $line; return; }
@@ -3672,6 +3676,8 @@ while(1) {
 $$response_headers = \%header
 	if (defined($response_headers));
 alarm(0) if ($timeout);
+# Restore the previous handler so later alarms cannot shut down the socket.
+$SIG{ALRM} = $oldalrm || 'DEFAULT';
 if ($main::download_timed_out) {
 	&close_http_connection($h);
 	if ($error) { ${$error} = $main::download_timed_out; return 0; }
