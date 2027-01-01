@@ -7618,7 +7618,7 @@ while(1) {
 			# Grab a copy of this file for later diffing
 			my $lnk;
 			$main::locked_file_data{$realfile} = undef;
-			if (-d $realfile) {
+			if (-d $realfile && ($forcefile || !-l $realfile)) {
 				$main::locked_file_type{$realfile} = 1;
 				$main::locked_file_data{$realfile} = '';
 				}
@@ -7689,7 +7689,7 @@ if (exists($main::locked_file_data{$realfile})) {
 	# Diff the new file with the old
 	stat($realfile);
 	my $lnk = readlink($realfile);
-	my $type = -d _ ? 1 : defined($lnk) ? 2 : 0;
+	my $type = defined($lnk) ? 2 : -d _ ? 1 : 0;
 	my $oldtype = $main::locked_file_type{$realfile};
 	my $new = !defined($main::locked_file_data{$realfile});
 	if ($new && !-e _) {
