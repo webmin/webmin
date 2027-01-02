@@ -1,6 +1,7 @@
 index_elink=No URL to tunnel to has been set yet.
 index_url=Enter URL to open:
 index_open=Open
+index_return=module index
 
 link_eurl=Invalid tunnel URL : $1
 link_efixedurl=A fixed login can only be used when a URL to connect to is set

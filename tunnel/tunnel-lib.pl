@@ -20,7 +20,7 @@ sub fix_end_url {
         # check: http://aa.com/bb/cc.html
         my $host_test = $2;
         $host_test =~ s/\/?[^\/]*\/*$//;
-        if ( $host_test eq '' ) {
+        if ( $host_test eq '' && $host !~ /\/$/ ) {
             $url = "$schema$host/";
         }
         return $url;
