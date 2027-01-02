@@ -104,6 +104,8 @@ subtest 'backups keep the database name out of the options' => sub {
 	local *main::quote_path = sub { "'$_[0]'" };
 	local *main::supports_pgpass = sub { 1 };
 	local *main::command_with_login = sub { $_[0] };
+	local *main::clean_language = sub { };
+	local *main::reset_environment = sub { };
 	local *main::backquote_logged = sub { $cmd = $_[0]; return ''; };
 	main::backup_database('--file=x', '/tmp/out.sql', 'p', [ ], undef, 0);
 	my @words = shell_words($cmd =~ /^\( \((.*?) \|\|/);
@@ -134,6 +136,9 @@ subtest 'failed dumps are reported' => sub {
 	local *main::has_command = sub { 1 };
 	local *main::command_with_login = sub { "PGPASSFILE=/dev/null $_[0]" };
 	local *main::command_as_user = sub { '/bin/sh -c '.quotemeta($_[2]) };
+	local $ENV{'LANGUAGE'} = 'de';
+	local *main::clean_language = sub { $ENV{'LANGUAGE'} = ''; };
+	local *main::reset_environment = sub { $ENV{'LANGUAGE'} = 'de'; };
 	local *main::backquote_logged = sub { return `$_[0]`; };
 	for my $case ([ 'password login', 0, undef ],
 		      [ 'postgres user', 1, undef ],
@@ -151,6 +156,11 @@ subtest 'failed dumps are reported' => sub {
 			$set_dump->('echo "Zugriff verweigert" >&2; exit 1');
 			is($backup->(), "Zugriff verweigert\n",
 			   "$label: a translated error is returned");
+			$set_dump->('echo "language: $LANGUAGE" >&2; exit 1');
+			is($backup->(), "language: \n",
+			   "$label: the dump runs without the system language");
+			is($ENV{'LANGUAGE'}, 'de',
+			   "$label: the language is restored");
 			$set_dump->('exit 1');
 			is($backup->(), 'Failed to backup database',
 			   "$label: a failure without a message is reported");

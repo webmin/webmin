@@ -1351,7 +1351,9 @@ else {
 	$writer = &command_as_user($user, 0, $writer) if ($user);
 	$cmd = "(".&command_with_login($dump)." $flag) | $writer";
 	}
+&clean_language();
 my $out = &backquote_logged("( $cmd ) 2>&1");
+&reset_environment();
 my $failed = $out =~ s/WEBMIN_DUMP_FAILED\n//;
 if ($failed || $? || $out =~ /could not|error|failed/i) {
 	return $out || $text{'backup_err'};
