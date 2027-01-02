@@ -1943,6 +1943,7 @@ sub allowed_auth_file
 {
 my ($file) = @_;
 return 0 if ($file =~ /\.\./);
+return 0 if ($file =~ /\r|\n/);
 my $f = &server_root($file);
 return 1 if ($access{'dir'} eq '/');
 return &is_under_directory($access{'dir'}, $f);
