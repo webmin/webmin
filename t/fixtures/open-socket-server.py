@@ -10,6 +10,7 @@ import ssl
 import subprocess
 import sys
 import threading
+import time
 
 if sys.platform != 'linux' or os.geteuid() != 0:
     raise SystemExit('Disposable root Linux VM required')
@@ -70,6 +71,12 @@ class Handler(socketserver.BaseRequestHandler):
                 connection = context.wrap_socket(connection, server_side=True)
                 continue
             posted = reader.read(int(headers.get('content-length', 0))).decode()
+            if request.startswith('GET /stall '):
+                connection.sendall(b'HTTP/1.0 200 OK\r\nContent-Length: 30000\r\n\r\n' + b'x' * 20000)
+                time.sleep(2)
+                reader.close()
+                connection.close()
+                return
             body = json.dumps({'request': request, 'host': headers.get('host'),
                 'peer': connection.getpeername()[0], 'sni': getattr(connection, 'fixture_sni', None),
                 'tunnel': tunnel, 'posted': posted}).encode()

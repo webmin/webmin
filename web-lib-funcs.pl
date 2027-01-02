@@ -3522,7 +3522,7 @@ Downloads data from a HTTP url to a local file or string. The parameters are :
 
 =item pass - The HTTP password to use with the username above.
 
-=item timeout - A timeout in seconds to wait for the TCP connection to be established before failing.
+=item timeout - Seconds to wait for the connection, and then for the response headers. Defaults to 60. Zero disables the timeout. After a redirect, a number is not used and the new server gets the default. This can also be a hash ref with header and body keys. The body key limits each wait for more response data, which is otherwise unlimited. Both also apply after a redirect.
 
 =item osdn-convert - If set to 1, URL for downloads from sourceforge are converted to use an appropriate mirror site.
 
@@ -3609,14 +3609,14 @@ foreach my $hname (keys %$headers) {
 # Actually download it
 $main::download_timed_out = undef;
 local $SIG{ALRM} = \&download_timeout;
-$timeout = 60 if (!defined($timeout));
-alarm($timeout) if ($timeout);
+my $header_timeout = (ref($timeout) ? $timeout->{'header'} : $timeout) // 60;
+alarm($header_timeout) if ($header_timeout);
 my $certreqs = $ssl >= 2 ? { 'checkhost' => $host, 'default_ca' => 1 } : undef;
 # The callback sees each address before anything connects to it
 my $h = &make_http_connection($host, $port, $ssl, "GET", $page, \@headers,
 			      undef, $certreqs, $family,
 			      $cbfunc && sub { &$cbfunc(7, $_[0]) });
-alarm(0) if ($timeout);
+alarm(0) if ($header_timeout);
 $h = $main::download_timed_out if ($main::download_timed_out);
 if (!ref($h)) {
 	$h ||= "Unknown error";
@@ -3649,12 +3649,18 @@ my ($h, $destfile, $error, $cbfunc, $osdn, $oldhost, $oldport, $headers,
 local ($line, %header, @headers, $s);
 
 # read headers
-$timeout = 60 if (!defined($timeout));
-alarm($timeout) if ($timeout);
+my $header_timeout = (ref($timeout) ? $timeout->{'header'} : $timeout) // 60;
+# A number does not limit the body, as remote commands can stay silent.
+my $body_timeout = ref($timeout) ? $timeout->{'body'} : 0;
+# Perl resumes an interrupted read, so end it by closing the read side.
+my $oldalrm = $SIG{ALRM};
+local $SIG{ALRM} = sub { &download_timeout(); shutdown($h->{'fh'}, 0); };
+alarm($header_timeout) if ($header_timeout);
 ($line = &read_http_connection($h)) =~ tr/\r\n//d;
 if ($line !~ /^HTTP\/1\..\s+(20[0-9]|30[0-9]|400)(\s+|$)/) {
-	$line ||= "Failed to read HTTP response line";
-	alarm(0) if ($timeout);
+	$line = $main::download_timed_out || $line ||
+		"Failed to read HTTP response line";
+	alarm(0) if ($header_timeout);
 	&close_http_connection($h);
 	if ($error) { ${$error} = $line; return; }
 	else { &error("Download failed : ".&html_escape($line)); }
@@ -3671,7 +3677,9 @@ while(1) {
 	}
 $$response_headers = \%header
 	if (defined($response_headers));
-alarm(0) if ($timeout);
+alarm(0) if ($header_timeout);
+# Restore the previous handler so later alarms cannot shut down the socket.
+$SIG{ALRM} = $oldalrm || 'DEFAULT';
 if ($main::download_timed_out) {
 	&close_http_connection($h);
 	if ($error) { ${$error} = $main::download_timed_out; return 0; }
@@ -3719,15 +3727,22 @@ if ($rcode >= 300 && $rcode < 400) {
 	($page, $params) = split(/\?/, $page);
 	$page =~ s/ /%20/g;
 	$page .= "?".$params if (defined($params));
+	# A number has never applied to the redirect target
 	&http_download($host, $port, $page, $destfile, $error, $cbfunc, $ssl,
-		       undef, undef, undef, $osdn, $nocache, $headers, undef,
-		       $family);
+		       undef, undef, ref($timeout) ? $timeout : undef, $osdn,
+		       $nocache, $headers, undef, $family);
 	}
 else {
-	# read data
-	if (ref($destfile)) {
+	# A blocking read can wait for a full buffer even while data arrives.
+	my $err;
+	if ($body_timeout &&
+	    !defined(IO::Handle::blocking($h->{'fh'}, 0))) {
+		$err = "Cannot make download socket nonblocking : $!";
+		}
+	elsif (ref($destfile)) {
 		# Append to a variable
-		while(defined($buf = &read_http_connection($h, 1024))) {
+		while(defined($buf = &read_http_body($h, 1024, $body_timeout,
+						    \$err))) {
 			${$destfile} .= $buf;
 			&$cbfunc(3, length(${$destfile})) if ($cbfunc);
 			}
@@ -3742,24 +3757,65 @@ else {
 			}
 		binmode(PFILE);		# For windows
 		my $bufsize = &get_buffer_size();
-		while(defined($buf = &read_http_connection($h, $bufsize))) {
+		while(defined($buf = &read_http_body($h, $bufsize, $body_timeout,
+						    \$err))) {
 			&print_tempfile(PFILE, $buf);
 			$got += length($buf);
 			&$cbfunc(3, $got) if ($cbfunc);
 			}
-		&close_tempfile(PFILE);
-		if ($header{'content-length'} &&
-		    $got != $header{'content-length'}) {
-			&close_http_connection($h);
-			if ($error) { ${$error} = "Download incomplete"; return; }
-			else { &error("Download incomplete"); }
+		$err ||= "Download incomplete"
+			if ($header{'content-length'} &&
+			    $got != $header{'content-length'});
+		if ($err) {
+			# Discard the temp file, so that any existing file is kept
+			close(PFILE);
+			my $file = delete($main::open_temphandles{'PFILE'});
+			my $tmp = $file && delete($main::open_tempfiles{$file});
+			if ($tmp && unlink($tmp)) {
+				@main::temporary_files = grep { $_ ne $tmp }
+					@main::temporary_files;
+				}
 			}
+		else {
+			&close_tempfile(PFILE);
+			}
+		}
+	if ($err) {
+		&close_http_connection($h);
+		if ($error) { $$error = $err; return 0; }
+		else { &error($err); }
 		}
 	&$cbfunc(4) if ($cbfunc);
 	}
 &close_http_connection($h);
 }
 
+# read_http_body(&handle, bytes, timeout, &error)
+# Read buffered data first. Only wait when the socket would block.
+sub read_http_body
+{
+my ($h, $size, $timeout, $error) = @_;
+my $deadline;
+while(1) {
+	local $! = 0;
+	my $buf = &read_http_connection($h, $size);
+	return $buf if (defined($buf) || !$timeout ||
+			!($!{EAGAIN} || $!{EWOULDBLOCK}));
+	# TLS may need to write before it can read more data.
+	my $ssl = $h->{'ssl_con'};
+	my $writing = $ssl && Net::SSLeay::want($ssl) == Net::SSLeay::WRITING();
+	my $mask = '';
+	vec($mask, fileno($h->{'fh'}), 1) = 1;
+	my ($read, $write) = $writing ? (undef, $mask) : ($mask, undef);
+	# Keep the same deadline across interrupted waits.
+	my $now = &ssl_connection_time();
+	$deadline ||= $now + $timeout;
+	my $ready = $now < $deadline ? select($read, $write, undef, $deadline - $now) : 0;
+	next if ($ready > 0 || $ready < 0 && $!{EINTR});
+	$$error = $ready < 0 ? "Download failed : $!" : "Download timed out";
+	return undef;
+	}
+}
 
 =head2 http_post(host, port, page, content, destfile, [&error], [&callback], [sslmode],
 		 [user, pass], [timeout], [osdn-convert], [no-cache], [&headers],
@@ -3787,7 +3843,7 @@ Posts data to an HTTP url and downloads the response to a local file or string. 
 
 =item pass - The HTTP password to use with the username above.
 
-=item timeout - A timeout in seconds to wait for the TCP connection to be established before failing.
+=item timeout - Seconds to wait for the connection, and then for the response headers. Defaults to 60. Zero disables the timeout. After a redirect, a number is not used and the new server gets the default. This can also be a hash ref with header and body keys. The body key limits each wait for more response data, which is otherwise unlimited. Both also apply after a redirect.
 
 =item osdn-convert - If set to 1, URL for downloads from sourceforge are converted to use an appropriate mirror site.
 
@@ -3842,10 +3898,10 @@ foreach my $hname (keys %$headers) {
 # Actually download it
 $main::download_timed_out = undef;
 local $SIG{ALRM} = \&download_timeout;
-$timeout = 60 if (!defined($timeout));
-alarm($timeout) if ($timeout);
+my $header_timeout = (ref($timeout) ? $timeout->{'header'} : $timeout) // 60;
+alarm($header_timeout) if ($header_timeout);
 my $h = &make_http_connection($host, $port, $ssl, "POST", $page, \@headers);
-alarm(0) if ($timeout);
+alarm(0) if ($header_timeout);
 $h = $main::download_timed_out if ($main::download_timed_out);
 if (!ref($h)) {
 	if ($error) { $$error = $h; return; }
