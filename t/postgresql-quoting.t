@@ -104,15 +104,78 @@ subtest 'backups keep the database name out of the options' => sub {
 	local *main::quote_path = sub { "'$_[0]'" };
 	local *main::supports_pgpass = sub { 1 };
 	local *main::command_with_login = sub { $_[0] };
+	local *main::clean_language = sub { };
+	local *main::reset_environment = sub { };
 	local *main::backquote_logged = sub { $cmd = $_[0]; return ''; };
 	main::backup_database('--file=x', '/tmp/out.sql', 'p', [ ], undef, 0);
-	my @words = shell_words($cmd =~ /^\((.*?) \|/);
+	my @words = shell_words($cmd =~ /^\( \((.*?) \|\|/);
 	is_deeply([ @words[-2, -1] ], [ '--', "dbname='--file=x' sslmode=verify-ca" ],
 		  'pg_dump receives the literal database name and SSL mode together');
 	main::restore_database('host=x', '/tmp/in.post');
 	@words = shell_words($cmd =~ /^(.*) 2>&1$/);
 	is_deeply([ @words[-3, -2] ], [ '-d', "dbname='host=x' sslmode=verify-ca" ],
 		  'pg_restore receives the literal database name and SSL mode together');
+};
+
+subtest 'failed dumps are reported' => sub {
+	no warnings 'redefine';
+	my $tmp = tempdir(CLEANUP => 1);
+	my $dump = "$tmp/pg_dump";
+	my $me = getpwuid($<);
+	# set_dump(commands) installs a client that writes a header first.
+	my $set_dump = sub {
+		open(my $fh, '>', $dump) or die $!;
+		print $fh "#!/bin/sh\necho '-- PostgreSQL dump'\n$_[0]\n";
+		close($fh);
+		chmod(0755, $dump);
+	};
+	local $main::postgres_login = $me;
+	local $main::text{'backup_err'} = 'Failed to backup database';
+	local *main::quote_path = sub { quotemeta($_[0]) };
+	local *main::supports_pgpass = sub { 1 };
+	local *main::has_command = sub { 1 };
+	local *main::command_with_login = sub { "PGPASSFILE=/dev/null $_[0]" };
+	local *main::command_as_user = sub { '/bin/sh -c '.quotemeta($_[2]) };
+	local $ENV{'LANGUAGE'} = 'de';
+	local *main::clean_language = sub { $ENV{'LANGUAGE'} = ''; };
+	local *main::reset_environment = sub { $ENV{'LANGUAGE'} = 'de'; };
+	local *main::backquote_logged = sub { return `$_[0]`; };
+	for my $case ([ 'password login', 0, undef ],
+		      [ 'postgres user', 1, undef ],
+		      [ 'password login and writer user', 0, $me ],
+		      [ 'postgres user and writer user', 1, $me ]) {
+		my ($name, $sameunix, $user) = @$case;
+		local $main::postgres_sameunix = $sameunix;
+		for my $compress (0, 1) {
+			my $backup = sub {
+				local %main::config = (dump_cmd => $_[0] || $dump);
+				return main::backup_database('testdb', "$tmp/out", 'p',
+							     [ ], $user, $compress);
+			};
+			my $label = "$name, compression $compress";
+			$set_dump->('echo "Zugriff verweigert" >&2; exit 1');
+			is($backup->(), "Zugriff verweigert\n",
+			   "$label: a translated error is returned");
+			$set_dump->('echo "language: $LANGUAGE" >&2; exit 1');
+			is($backup->(), "language: \n",
+			   "$label: the dump runs without the system language");
+			is($ENV{'LANGUAGE'}, 'de',
+			   "$label: the language is restored");
+			$set_dump->('exit 1');
+			is($backup->(), 'Failed to backup database',
+			   "$label: a failure without a message is reported");
+			$set_dump->('kill -9 $$');
+			ok($backup->(), "$label: a killed dump is reported");
+			ok($backup->("$tmp/missing"),
+			   "$label: a missing dump command is reported");
+			$set_dump->('echo "warning: circular foreign keys" >&2');
+			is($backup->(), undef,
+			   "$label: a warning alone does not fail a dump");
+			my $cat = $compress ? 'gzip -dc' : 'cat';
+			is(`$cat <$tmp/out`, "-- PostgreSQL dump\n",
+			   "$label: the dump is written unchanged");
+			}
+		}
 };
 
 # sent_sql(sql, [param, ...])
